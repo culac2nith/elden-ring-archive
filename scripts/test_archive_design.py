@@ -39,6 +39,20 @@ def chromium(pw):
     return pw.chromium.launch(executable_path=exe)
 
 
+def check_scenery(page, image):
+    scene = page.locator('.world-landscape')
+    expect(scene).to_have_attribute('src',re.compile(image))
+    scene.evaluate('(img)=>img.decode()')
+    assert scene.evaluate("""img=>{
+        const r=img.getBoundingClientRect();
+        return img.naturalWidth>0 && img.alt==='' && getComputedStyle(img).objectFit==='cover'
+          && getComputedStyle(img.parentElement).position==='fixed'
+          && Math.abs(r.x)<1 && Math.abs(r.y)<1 && Math.abs(r.width-innerWidth)<1 && Math.abs(r.height-innerHeight)<1;
+    }"""),page.viewport_size
+    expect(page.locator('.cover-plate, .brand-sigil, .record-stamp, .brand svg, .archive-cover img')).to_have_count(0)
+    expect(page.locator('link[rel~="icon"]')).to_have_attribute('href','data:,')
+
+
 def check_pages(url, pictures):
     parsed = urlparse(url)
     assert parsed.hostname in ('127.0.0.1','localhost','culac2nith.github.io')
@@ -72,14 +86,18 @@ def check_pages(url, pictures):
                 for l in page.locator(selector).all():
                     assert l.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), (selector,page.viewport_size)
         expect(page.get_by_role('heading',level=1,name='全收集')).to_be_visible()
-        page.locator('.cover-landscape').evaluate('(el)=>el.decode()')
-        page.locator('.cover-plate img').evaluate('(el)=>el.decode()')
         assert page.evaluate("""async()=>{const a=await document.fonts.load('700 24px "Archive Song"','全收集');return a.length>0&&a[0].status==='loaded';}""")
         for w in (1440,1024,768,390,320):
             page.set_viewport_size({'width':w,'height':844 if w<500 else 900})
             contained()
+            check_scenery(page,'bg-snow-bridge')
             if w==1440:shot('全收集-桌面')
             if w==390:shot('全收集-手机')
+        panel=page.locator('.jr-panel')
+        panel.evaluate('(el)=>el.scrollTop=el.scrollHeight')
+        assert panel.evaluate('(el)=>el.scrollTop>window.innerHeight')
+        check_scenery(page,'bg-snow-bridge')
+        panel.evaluate('(el)=>el.scrollTop=0')
         page.set_viewport_size({'width':1360,'height':900})
         search=page.locator('.jr-search input')
         page.keyboard.press('/')
@@ -106,11 +124,11 @@ def check_pages(url, pictures):
         expect(page.locator('html')).to_have_attribute('data-theme','eternal')
         expect(page.get_by_role('button',name='永恒星空')).to_have_attribute('aria-pressed','true')
         go('全成就')
-        expect(page.locator('.cover-landscape')).to_have_attribute('src', re.compile('bg-eternal-city'))
+        check_scenery(page,'bg-eternal-city')
         for label in ('存档概览','交界地舆图'):
             go(label)
             for w in (768,390,320):
-                page.set_viewport_size({'width':w,'height':844});contained()
+                page.set_viewport_size({'width':w,'height':844});contained();check_scenery(page,'bg-eternal-city')
         stage=page.locator('.map-stage')
         stage.focus();stage.press('+')
         expect(page.locator('.map-plane')).to_have_attribute('style',re.compile(r'scale\(1\.25\)'))
@@ -128,7 +146,7 @@ def check_pages(url, pictures):
         page.get_by_role('button',name='查看攻略').click()
         expect(page.locator('.tactic-title')).to_be_focused()
         assert not bad,bad[:8]
-    print('Passed theme persistence, local fonts/art, 320–1440px layouts, search shortcut, map navigation and dialog focus.')
+    print('Passed full-window scenery across themes and scrolling, text-only branding, 320–1440px layouts, search, maps and focus.')
 
 
 def check_desktop(url):
@@ -138,6 +156,7 @@ def check_desktop(url):
         expect(p.get_by_role('heading',name='尚未导入角色')).to_be_visible()
         for theme in ('雪原云海','永恒星空'):
             p.get_by_role('button',name=theme).click()
+            check_scenery(p,'bg-snow-bridge' if theme=='雪原云海' else 'bg-eternal-city')
             opener=p.get_by_role('button',name='AI 顾问')
             opener.click()
             drawer=p.get_by_role('dialog',name='AI 攻略顾问')

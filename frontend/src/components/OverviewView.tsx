@@ -1,9 +1,9 @@
 import {useRef} from 'react';
-import {AlertTriangle, ArrowUpRight, BookMarked, Check, ChevronRight, Compass, FileArchive, Flame, FolderCog, RefreshCw, ShieldCheck, Swords, Trophy, Upload, UserRound} from 'lucide-react';
+import {AlertTriangle, ArrowUpRight, Check, ChevronRight, Compass, FileArchive, Flame, FolderCog, RefreshCw, ShieldCheck, Swords, Trophy, Upload, UserRound} from 'lucide-react';
 import type {SaveAnalysisPayload} from '@shared/contract';
 import {journeyLabel} from '../../../shared/endings';
 import {hosted} from '../runtime';
-import {ArchiveCover, ArchiveStamp} from './ArchiveCover';
+import {ArchiveCover} from './ArchiveCover';
 
 interface OverviewViewProps {
   payload:SaveAnalysisPayload;loading:boolean;onRefresh:()=>void;onSelectSlot:(slotIndex:number)=>void;onUploadFile:(file:File)=>void;onOpenSettings:()=>void;
@@ -38,8 +38,8 @@ export function OverviewView({payload,loading,onRefresh,onSelectSlot,onUploadFil
         <section className="record-section"><div className="section-title"><h2>{c?'角色能力':'角色档案'}</h2>{c&&<span>Lv. {c.level}</span>}</div>
           {c?<div className="character-page"><dl className="stats-strip">{stats.map(([label,k])=><div className="stat-cell" key={k}><dt>{label}</dt><dd>{c.stats[k]}</dd><i aria-hidden><b style={{width:Math.min(100,c.stats[k]/99*100)+'%'}}/></i></div>)}</dl>
             <p className="record-foot"><Compass size={16}/>已踏足 {m.exploredRegionCount} / {m.totalRegionCount} 个舆图分区</p></div>:
-            <div className="record-empty"><div className="record-stamp" aria-hidden><ArchiveStamp/></div><div><h3>尚未导入角色</h3><p>选择无缝联机的 .co2、原版的 .sl2 或相应的 .bak 备份，即可查看这个角色的记录。</p></div>
-              <button className="record-link" type="button" onClick={()=>onNavigate('collection')}><BookMarked size={17}/>先浏览全收集 <ArrowUpRight size={15}/></button></div>}
+            <div className="record-empty"><div><h3>尚未导入角色</h3><p>选择无缝联机的 .co2、原版的 .sl2 或相应的 .bak 备份，即可查看这个角色的记录。</p></div>
+              <button className="record-link" type="button" onClick={()=>onNavigate('collection')}>先浏览全收集 <ArrowUpRight size={15}/></button></div>}
         </section>
         <section className="progress-section"><div className="section-title"><h2>{c?'探索进度':'本体图鉴'}</h2><span>{c?'当前角色':'收录范围'}</span></div>
           <div className="metrics-deck">{metrics.map(v=><button className="metric-card" type="button" key={v.label} onClick={v.go}>

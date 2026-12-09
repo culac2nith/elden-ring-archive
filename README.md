@@ -10,7 +10,7 @@
 
 打开图鉴即可浏览。选择「全收集」或「全成就」，点击「导入存档」并选择 PC 原版的 `.sl2` 或无缝联机的 `.co2`。使用角色选择框切换槽位，再按游戏版本、地区和进度筛选。可以用中文或英文名搜索。
 
-右上角可以在浅色「雪原云海」和深色「永恒星空」之间切换。桌面左侧是分类目录，手机可用搜索框下的「类别」选择。按 `/` 可以直接检索，按 Esc 可从条目地图返回原来的按钮。[查看手机界面](previews/全收集-手机.png)。
+右上角可切换「雪原云海」与「永恒星空」。风景铺满整个窗口，滚动清单时保持原位。雪原用浅色清单，星空用深色清单。桌面左侧是分类目录，手机可用搜索框下的「类别」选择。按 `/` 可以直接检索，按 Esc 可从条目地图返回原来的按钮。[查看手机界面](previews/全收集-手机.png)。
 
 在线版只在当前浏览器里读取玩家选择的文件。不会上传存档，也无法自动查找电脑上的存档。刷新或关闭页面后需要重新选择文件。手动补记保留在当前浏览器中，分别按角色记录。清除站点数据会删除补记。网站显示存档中能确认的游戏进度，无法读取平台账号的成就历史。
 
@@ -56,6 +56,6 @@
 
 - 运行 `python scripts/test_archive_design.py --local-layout` 可验证双主题、长名称排版、地图键盘操作和本机弹窗焦点。测试仅使用隔离的本机配置。
 
-封面的黄金树线描由 `scripts/draw_archive_seal.py` 绘制。中文标题使用随站点提供的 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto%2BSerif%2BSC) 字体子集，授权见 [SIL Open Font License](licenses/noto-serif-sc.txt)。
+中文标题使用随站点提供的 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto%2BSerif%2BSC) 字体子集，授权见 [SIL Open Font License](licenses/noto-serif-sc.txt)。
 
 本项目为非官方玩家工具。游戏、地图及游戏内名称归各自权利人所有。第三方组件和数据的归属见 [licenses](licenses/) 与[数据来源](data/SOURCES.md)。

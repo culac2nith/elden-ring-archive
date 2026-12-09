@@ -1,6 +1,6 @@
 import { hosted } from '../runtime';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, ShieldCheck, Sprout, Trophy, Upload, UserRound, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, ShieldCheck, Sprout, Trophy, Upload, UserRound, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
 import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
@@ -243,7 +243,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
       {counts.total>0&&<div className="jr-meter"><span>{payload.currentCharacter?'角色进度':'图鉴收录'}</span><b>{payload.currentCharacter?counts.checked+' / ':''}{counts.total}</b>{payload.currentCharacter?<span className="jr-track"><i style={{width:(counts.checked/counts.total*100)+'%'}}/></span>:<span>项</span>}</div>}
     </div>
     {achievements&&edition==='dlc'?<div className="jr-blank"><Trophy size={32}/><h2>幽影之地没有独立的平台成就</h2><p>本体的 42 项成就单独统计。幽影之地的首领、地牢、装备和支线可以在全收集中查看。</p><button className="jr-action" onClick={onCollection}>查看 DLC 全收集 <ArrowRight size={15}/></button></div>:
-    <div className="jr-layout"><aside className="jr-index" aria-label={achievements?'成就分类':'收集目录'}><h2><BookOpen size={18}/>{achievements?'成就分类':'收集目录'}</h2>
+    <div className="jr-layout"><aside className="jr-index" aria-label={achievements?'成就分类':'收集目录'}><h2>{achievements?'成就分类':'收集目录'}</h2>
       {indexButton('all',achievements?'全部成就':'全部类别',counts.total)}
       {(achievements?trophySections:collectionSections).map(([title,ids])=><div className="index-group" key={title}><h3>{title}</h3>{ids.filter(id=>counts.c[id]).map(id=>indexButton(id,sectionNames.get(id)!,counts.c[id]))}</div>)}</aside>
       <div className="jr-main"><div className="jr-tools" ref={listTop}><div className="jr-search"><Search size={18} aria-hidden/><input ref={searchRef} aria-label={achievements?'检索成就或条件':'检索收集条目'} value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder={achievements?'搜索成就、传说物品或地区':'搜索物品、NPC、地点或英文名'}/>{query?<button aria-label="清空检索" onClick={()=>{setQuery('');reset();searchRef.current?.focus();}}><X size={15}/></button>:<kbd aria-hidden="true">/</kbd>}</div>

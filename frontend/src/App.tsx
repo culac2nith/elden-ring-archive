@@ -1,4 +1,4 @@
-import { hosted } from './runtime';
+import { hosted, siteAsset } from './runtime';
 import { withJourneyHistory } from './journeyHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -9,7 +9,6 @@ import type {
 } from '@shared/contract';
 import { fetchAutoSave, fetchHealth, fetchStaticAtlas, uploadSaveFile, fetchJournal } from './api';
 import type { Edition, JournalCatalog } from '@shared/journal';
-import { ArchiveTheme } from './components/ArchiveCover';
 import { TopBar } from './components/TopBar';
 import { OverviewView } from './components/OverviewView';
 import { JournalView } from './components/JournalView';
@@ -163,9 +162,13 @@ export function App() {
   }, [payload, activeView, selectedRegionId, selectedBossId, focusedAchievementId]);
 
   return (
-    <ArchiveTheme.Provider value={theme}>
+    <>
       <a className="skip-content" href="#archive-content">跳到主要内容</a>
       <div className="app-shell">
+        <div className="world-scenery" aria-hidden="true">
+          <img className="world-landscape" alt="" draggable={false} fetchPriority="high"
+            src={siteAsset(theme==='eternal'?'assets/backgrounds/bg-eternal-city.jpg':'assets/backgrounds/bg-snow-bridge.jpg')}/>
+        </div>
         <TopBar
           activeView={activeView}
           onViewChange={v=>{setAchInitialFilter('all');setActiveView(v);}}
@@ -189,8 +192,8 @@ export function App() {
 
         <main className="viewport" id="archive-content" tabIndex={-1}>
           {!payload ? (
-            <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
-              {errorBanner ? <button className="ctrl-btn" type="button" onClick={()=>{void loadAutoSave();void loadCatalog();}}>重新载入</button> : hosted ? '正在载入交界地图鉴…' : '正在只读解析本机存档与交界地典籍…'}
+            <div className="scene-loading">
+              {errorBanner ? <button className="ctrl-btn" type="button" onClick={()=>{void loadAutoSave();void loadCatalog();}}>重新载入</button> : <span role="status">{hosted ? '正在载入交界地图鉴…' : '正在只读解析本机存档与交界地典籍…'}</span>}
             </div>
           ) : activeView === 'overview' ? (
             <OverviewView
@@ -275,6 +278,6 @@ export function App() {
           loadAutoSave({ force: true });
         }}
       />
-    </ArchiveTheme.Provider>
+    </>
   );
 }

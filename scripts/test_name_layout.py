@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='永恒星空').click()
     expect(page.locator('html')).to_have_attribute('data-theme','eternal')
     expect(page.get_by_role('button',name='永恒星空')).to_have_attribute('aria-pressed','true')
-    expect(page.locator('.cover-landscape')).to_have_attribute('src',re.compile('bg-eternal-city'))
+    expect(page.locator('.world-landscape')).to_have_attribute('src',re.compile('bg-eternal-city'))
     expect(trophy.locator('strong').first).to_have_css('color','rgb(245, 244, 252)')
     picture('achievement-desktop')
     section('交界地舆图')
