@@ -9,7 +9,8 @@
 | [Elden Ring Compass 的 NPC 事件资料](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/apps/web/src/lib/quests/lines) | 核对对话、领取奖励与分支事件的含义。支线采用本项目编写的中文阶段摘要。 |
 | [SoulsRandomizers 的地点和拾取记录](https://github.com/thefifthmatt/SoulsRandomizers/tree/f59da2306fe78564e2a0dd479d781bd02b5efb80/diste/Base) | 从原版物品位置读取所属区域、附近赐福、战利品组合与一次性事件编号。程序不随机化游戏。 |
 | [Elden Ring Unpacked Msg](https://github.com/HigorFr/Elden-Ring-Unpacked-msg/tree/4c9b6171e1820af9d3a75a740fd8a9ebe1e806ff/Xml_msg) | 按游戏编号匹配简体中文名与英文名，只提取名称。 |
-| [Roundtable Hold 分类清单](https://github.com/RoundtableHold/roundtablehold.github.io/tree/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists) | 补核可刷取装备的地点与套装组成。 |
+| [Roundtable Hold 分类清单](https://github.com/RoundtableHold/roundtablehold.github.io/tree/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists) | 补核可刷取装备的地点与套装组成，并从获取说明中核对参考地标。 |
+| [er-guide 地图坐标](https://github.com/aether-auto/er-guide/tree/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/scripts/cache/map)与[底图说明](https://github.com/aether-auto/er-guide/blob/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/public/tiles/README.md) | 四个图层的地图与坐标。按名称、类别、实际获取地区和图层关联。附近的赐福和地标单独标为参考位置。游戏美术与第三方地图的归属见[地图资料说明](../licenses/journal-map.md)。 |
 | [Steam 成就清单](https://steamcommunity.com/achievements/1245620)、[事件标记参考](https://soulsmodding.com/doku.php?id=er-refmat:event-flag-list) | 核对本体成就总数、结局与关键剧情标记。 |
 | [PC 存档格式参考](https://github.com/ClayAmore/EldenRingSaveTemplate/blob/master/SL2.bt) | 核对角色槽、物品、木箱、已装战灰及事件标记的读取方法。 |
 
@@ -20,4 +21,6 @@
 在安装了 Python 3 与 PyYAML 的环境中运行 `python scripts/catalog/build.py`。脚本按固定的 Git 提交下载参考文件并缓存到 `.catalog-cache`。它还会更新满级失色武器的编号表。人工核对的地点和支线分别位于 `scripts/catalog/supplements.py`、`scripts/catalog/questlines.txt`。测试会检查中英名称、地区、唯一编号、可寻址的事件标记和跨条目引用。
 
 浏览器核验使用了[公开的多角色 PC 测试存档](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/save-parser/test/fixtures)和本项目生成的多槽位 CO2 测试文件。发布包不包含游戏存档。
+
+更新地图时，先运行 `python scripts/catalog/map_index.py` 生成索引，再运行 `python scripts/catalog/map_art.py` 生成四个图层的 WebP 预览和高清分块。前者需要 PyYAML，后者需要 Pillow。两者均从固定版本重建，生成的文件位于 `assets/journal-map/`。站点运行时不请求第三方地图服务。
 

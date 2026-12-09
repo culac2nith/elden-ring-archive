@@ -1,10 +1,14 @@
 import { hosted } from '../runtime';
-import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, MapPin, Search, Trophy, Upload, UserRound, X } from 'lucide-react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, Search, Trophy, Upload, UserRound, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
 import { achievementNames, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
+import {entryTarget, questTarget, trophyTarget, type MapTarget} from '../journalMapModel';
 import '../styles/journal.css';
+const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
+const MapDialog=lazy(()=>import('./JournalMap').then(m=>({default:m.MapDialog})));
+type Focus={kind:'entry'|'quest'|'achievement';id:string;step?:string};
 
 type Filter='all'|'missing'|'done'|'unknown'|'explored'|'missable';
 interface Props {
@@ -28,11 +32,12 @@ function readMarks(key:string|null):Set<string>{
   if(!key)return new Set();
   try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string'):[]);}catch{return new Set();}
 }
-function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial}:Props){
+function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void}){
   const achievements=mode==='achievements';
   const [kind,setKind]=useState('all'),[reg,setReg]=useState('all'),[query,setQuery]=useState('');
   const [filter,setFilter]=useState<Filter>(initial==='incomplete'?'missing':initial??'all');
   const [page,setPage]=useState(0),[expanded,setExpanded]=useState<string|null>(null),[fullSet,setFullSet]=useState(false);
+  const [focusMap,setFocusMap]=useState<Focus|null>(null);
   const input=useRef<HTMLInputElement>(null),listTop=useRef<HTMLDivElement>(null);
   const storage=payload.journal?.profileKey?'er.journal.v1.'+payload.source.fileType+'.'+payload.journal.profileKey:null;
   const [markState,setMarkState]=useState(()=>({profile:storage,values:readMarks(storage)}));
@@ -102,6 +107,31 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   function toggle(id:string){setExpanded(expanded===id?null:id);setFullSet(false);}
   const size=achievements?trophyRows.length:results.length;
   const pages=Math.max(1,Math.ceil(size/PAGE)),p=Math.min(page,pages-1);
+  function trophyLocations(a:AchievementEntry,steps:AchievementEntry['allSteps']):MapTarget[]{
+    if(steps.length)return steps.map(s=>trophyTarget(a,s,model,payload));
+    return [{id:a.id,owner:a.id,name:a.name,group:'成就',status:model.achStates.get(a.id)??'static',keys:[],locations:[]}];
+  }
+  const mapTargets=useMemo(()=>!mapOpen?[]:achievements?trophyRows.flatMap(({a,matched})=>trophyLocations(a,matched)):results.map(e=>entryTarget(e,model)),[mapOpen,achievements,trophyRows,results,model,payload]);
+  const focused=useMemo(()=>{
+    if(!focusMap)return null;
+    if(focusMap.kind==='achievement'){
+      const a=payload.achievements.find(v=>v.id===focusMap.id);if(!a)return null;
+      const steps=focusMap.step?a.allSteps.filter(s=>s.id===focusMap.step):a.allSteps;
+      return {title:focusMap.step?steps[0]?.name??a.name:a.name,targets:trophyLocations(a,steps)};
+    }
+    const e=model.byId.get(focusMap.id);if(!e)return null;
+    const s=focusMap.kind==='quest'?e.steps?.find(v=>v.id===focusMap.step):undefined;
+    return {title:s?.name??e.name,targets:[s?questTarget(e,s,model):entryTarget(e,model)]};
+  },[focusMap,model,payload]);
+  function reveal(id:string){
+    const i=achievements?trophyRows.findIndex(v=>v.a.id===id):results.findIndex(e=>e.id===id);
+    if(i<0)return;
+    setPage(Math.floor(i/PAGE));setExpanded(id);setFullSet(false);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const row=document.getElementById('jr-row-'+id);row?.scrollIntoView({block:'center'});row?.querySelector<HTMLButtonElement>('.jr-row-head')?.focus({preventScroll:true});}));
+  }
+  function mapLink(label:string,focus:Focus,quick=false){
+    return <button type="button" className={quick?'jr-quick-map':'jr-link jr-open-map'} aria-label={'显示「'+label+'」的地图'} title={'显示「'+label+'」的地图'} onClick={()=>setFocusMap(focus)}><MapPin size={quick?16:13} aria-hidden="true"/><span>{quick?'地图':'显示地图'}</span></button>;
+  }
   function turn(n:number){setPage(n);setExpanded(null);listTop.current?.scrollIntoView({block:'start'});}
   const options=achievements?Object.entries(achievementNames):orderedKinds.map(k=>[k,kindNames[k]]);
   function details(e:JournalEntry){
@@ -111,7 +141,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
       {e.kind==='quest'?<>
         <p className="jr-detail-title">支线步骤{terminals.length>1?' · 完成任一结局即可':''}</p>
         <ol className="jr-steps">{e.steps?.map(t=><li key={t.id}>
-          <div><strong>{t.name}</strong><small>{names.get(t.region)}　{t.place}</small>{t.branch&&<em>{t.branch}</em>}</div>
+          <div><strong>{t.name}</strong><small>{names.get(t.region)}　{t.place}</small>{t.branch&&<em>{t.branch}</em>}{mapLink(t.name,{kind:'quest',id:e.id,step:t.id})}</div>
           {t.terminal&&!done(model.state(t.id))&&terminals.some(v=>v.id!==t.id&&model.state(v.id)==='flag')?<span className="jr-state">本周目已走另一分支</span>:controls(t.id,model.state(t.id),t.terminal?terminals.filter(v=>v!==t).map(v=>v.id):[])}
         </li>)}</ol>
       </>:e.kind==='dungeon'?<>
@@ -119,7 +149,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
         {(e.bosses??[]).length>0?<><p className="jr-detail-title">地牢首领</p>{e.bosses!.map(id=><div className="jr-fact" key={id}><span><strong className="jr-fact-name">{model.byId.get(id)?.name}</strong>{e.finalBosses?.includes(id)&&<small className="jr-fact-note">通关目标</small>}</span>{controls(id,model.state(id))}</div>)}</>:
         <div className="jr-fact"><span>{e.subtype==='锻造遗迹'?'调查最深处的祭坛':'探索终点'}</span>{controls(e.id,st)}</div>}
         <p className="jr-detail-title">地牢奖励 <span>{(e.rewards??[]).filter(id=>done(model.state(id))).length} / {(e.rewards??[]).length}</span></p>
-        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small>{item.enName}</small></div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
+        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small>{item.enName}</small>{mapLink(item.name,{kind:'entry',id})}</div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
       </>:<>
         <p className="jr-detail-title">{e.kind==='grace'?'赐福所在地点':e.kind==='boss'?'首领所在地点':'获取地点'}</p>
         <ul className="jr-places">{e.locations.map((l,i)=><li key={i}><MapPin size={14}/><strong>{l.place||names.get(l.region)}</strong>{l.place&&l.place!==names.get(l.region)&&<span>{names.get(l.region)}</span>}{l.method&&<small>{l.method}</small>}</li>)}</ul>
@@ -130,12 +160,12 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   function renderEntry(e:JournalEntry){
     const st=model.entry(e);const local=(reg==='all'?e.locations:e.locations.filter(l=>l.region===reg))[0];
     const isOpen=expanded===e.id;const r=e.rewards??[];
-    return <article className={'jr-row'+(isOpen?' is-open':'')} key={e.id}>
+    return <article className={'jr-row'+(isOpen?' is-open':'')} key={e.id} id={'jr-row-'+e.id}><div className="jr-row-line">
       <button className="jr-row-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(e.id)}>
         <EntryName name={e.name} english={e.enName} context={[e.subtype??kindNames[e.kind],names.get(local?.region)].filter(Boolean).join('　')}/>
         <span className="jr-side-status">{e.kind==='dungeon'?<><Evidence s={st} label={done(st)?'已通关':st==='open'?'未通关':stateLabels[st]}/><small>奖励 {r.filter(id=>done(model.state(id))).length} / {r.length}</small></>:<Evidence s={st}/>}</span>
         <ChevronDown size={16} className="jr-caret"/>
-      </button>{isOpen&&details(e)}
+      </button>{mapLink(e.name,{kind:'entry',id:e.id},true)}</div>{isOpen&&details(e)}
     </article>;
   }
   function renderTrophy({a,s,matched}:typeof trophyRows[number]){
@@ -143,16 +173,16 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     const localList=reg!=='all'||!!query.trim()||(a.category.startsWith('legendary_')&&['done','missing','unknown'].includes(filter));
     const showSteps=fullSet||!localList?a.allSteps:matched;
     const autoPreview=!isOpen&&localList&&a.category.startsWith('legendary_');
-    return <article className={'jr-row'+(isOpen?' is-open':'')} key={a.id}>
+    return <article className={'jr-row'+(isOpen?' is-open':'')} key={a.id} id={'jr-row-'+a.id}><div className="jr-row-line">
       <button className="jr-row-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(a.id)}>
         <EntryName name={a.name} english={a.enName} context={achievementNames[a.category]}/>
         <span className="jr-side-status"><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>全套 {a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</span><ChevronDown size={16} className="jr-caret"/>
-      </button>
+      </button>{mapLink(a.name,{kind:'achievement',id:a.id},true)}</div>
       {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}</span>)}</div>}
       {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>{a.missableWarning&&<p className="jr-warning">{a.missableWarning}</p>}
         {localList&&matched.length<a.allSteps.length&&<button className="jr-link" type="button" onClick={()=>setFullSet(!fullSet)}>{fullSet?'仅看当前匹配':'查看完整清单（'+a.allSteps.length+'）'}</button>}
         <ol className="jr-steps">{showSteps.map(t=>{const linked=t.collectionId?model.byId.get(t.collectionId):null;return <li key={t.id}><div><strong>{t.name}</strong><small>{[...new Set(model.locations(a,t).map(l=>names.get(l.region)??l.place))].join(' / ')}</small>{linked&&<small lang="en">{linked.enName}</small>}<p>{t.route}</p>
-          {t.missableWarning&&<em>{t.missableWarning}</em>}<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看地区舆图</button></div>
+          {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
           {controls(model.stepId(a,t),model.step(a,t))}
         </li>;})}</ol>
         {(!a.category.startsWith('legendary_')&&a.category!=='boss'&&a.id!=='elden_ring')&&<div className="jr-fact"><span>整项成就</span>{controls('a-'+a.id,s)}</div>}
@@ -181,14 +211,18 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
         <label>进度<select aria-label="筛选进度" value={filter} onChange={e=>{setFilter(e.target.value as Filter);reset();}}><option value="all">全部状态</option><option value="missing">尚未确认完成</option><option value="done">已完成</option><option value="unknown">待确认</option>{achievements&&<><option value="explored">已探索地区遗漏</option><option value="missable">可错过</option></>}</select></label></div></div>
         <p className="jr-caption">{!payload.currentCharacter?(hosted?'选择 .co2 或 .sl2 即可核对进度。存档仅在你的浏览器内解析。':'当前为图鉴模式。导入 .co2 或 .sl2 后即可核对角色进度。'):!payload.journal.readable?'当前槽位的物品和事件数据未通过校验。可以查看清单或手动补记。':'物品栏、仓库或事件记录可确认进度。没有可靠记录的条目可在展开后补记。'}{achievements?' 此处显示角色记录，无法读取 Steam 账号的成就历史。':''}</p>
         {storageError&&<p role="alert" className="jr-warning">浏览器无法保存补记，本次打开页面期间仍可使用。</p>}
-        <div className="jr-results"><h2>{reg==='all'?'全部地区':names.get(reg)}{kind==='all'?'':' / '+(achievements?achievementNames[kind as AchievementEntry['category']]:kindNames[kind as JournalEntry['kind']])}</h2><span aria-live="polite">{size} 项</span></div>
+        <div className="jr-results"><h2>{reg==='all'?'全部地区':names.get(reg)}{kind==='all'?'':' / '+(achievements?achievementNames[kind as AchievementEntry['category']]:kindNames[kind as JournalEntry['kind']])}</h2><div className="jr-result-actions"><span aria-live="polite">{size} 项</span><button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
+        {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,reg,filter,query.trim(),payload.journal?.profileKey])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
         {!size?<div className="jr-blank"><Compass size={27}/><h3>没有匹配的条目</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={()=>{setQuery('');setReg('all');setKind('all');setFilter('all');reset();}}>清除筛选</button></div>:
         <div className="jr-list">{achievements?trophyRows.slice(p*PAGE,(p+1)*PAGE).map(renderTrophy):results.slice(p*PAGE,(p+1)*PAGE).map(renderEntry)}</div>}
         {size>PAGE&&<div className="jr-pagination"><button disabled={p===0} onClick={()=>turn(p-1)}><ArrowLeft size={14}/>上一页</button><span>{p+1} / {pages}</span><button disabled={p>=pages-1} onClick={()=>turn(p+1)}>下一页<ArrowRight size={14}/></button></div>}
-      </div></div>}</div></section>;
+      </div></div>}</div>
+    {focusMap&&focused&&<Suspense fallback={<p className="jr-map-loading" role="status">正在载入条目地图…</p>}><MapDialog title={focused.title} onClose={()=>setFocusMap(null)}><JournalMap targets={focused.targets} region="all" edition={edition} viewKey={JSON.stringify(focusMap)} names={names} individual conditions={focusMap.kind==='achievement'}/></MapDialog></Suspense>}
+    </section>;
 }
 export function JournalView(props:Props) {
+  const [mapOpen,setMapOpen]=useState(false);
   // Keep a comparison on the same region, query and expanded row when switching characters.
-  return <JournalBody key={[props.mode,props.edition].join('/')} {...props}/>;
+  return <JournalBody key={[props.mode,props.edition].join('/')} {...props} mapOpen={mapOpen} setMapOpen={setMapOpen}/>;
 }
 

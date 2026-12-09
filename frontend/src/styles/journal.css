@@ -46,6 +46,16 @@
 .jr-results {border-bottom:1px solid var(--border-medium);padding:6px 0 12px;}
 .jr-results h2 {font-size:1.125rem;font-weight:700;color:var(--accent-bright);}
 .jr-row {border-bottom:1px solid var(--border-subtle);}
+.jr-row-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;}
+.jr-result-actions,.jr-wrapper .jr-toggle-map,.jr-wrapper .jr-quick-map,.jr-wrapper .jr-open-map {display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.jr-result-actions {gap:12px;flex:none;}
+.jr-result-actions>span {font:11px/1.5 var(--font-mono);color:var(--text-muted);}
+.jr-wrapper .jr-toggle-map {background:var(--surface-panel-strong);color:var(--accent-bright);border:1px solid var(--border-medium);border-radius:4px;padding:6px 10px;font:600 .875rem/1.45 var(--font-name);}
+.jr-wrapper .jr-toggle-map[aria-expanded=true],.jr-wrapper .jr-toggle-map:hover {background:var(--accent-soft);}
+.jr-wrapper .jr-quick-map {min-width:38px;min-height:36px;border:1px solid var(--border-subtle);border-radius:4px;padding:4px 8px;background:transparent;color:var(--text-secondary);font:500 .8rem/1.4 var(--font-name);}
+.jr-wrapper .jr-quick-map:hover {border-color:var(--border-medium);color:var(--accent-bright);background:var(--surface-hover);}
+.jr-wrapper .jr-open-map {margin-right:12px;}
+.jr-map-loading {position:fixed;z-index:60;bottom:20px;left:50%;transform:translateX(-50%);padding:9px 13px;background:#151922;color:var(--text-primary);border:1px solid var(--border-medium);border-radius:4px;}
 .jr-row-head {width:100%;border:0;background:none;color:inherit;text-align:left;gap:12px;padding:14px 5px;}
 .jr-item-text {min-width:0;flex:1;display:grid;gap:4px;}
 .jr-item-text>strong {font:700 var(--name-list-size)/1.4 var(--font-name);color:var(--text-name);overflow-wrap:anywhere;}
@@ -98,6 +108,8 @@
   .topbar .nav-tab {padding:5px 6px;gap:4px;font-size:.875rem;}.topbar .brand-sub {display:none;}
 }
 @media (max-width:700px) {
+  .jr-row-line {gap:3px;}.jr-wrapper .jr-quick-map {padding:3px;min-width:32px;}.jr-quick-map>span {display:none;}
+  .jr-result-actions {gap:6px;}.jr-wrapper .jr-toggle-map {padding:5px 7px;}
   .jr-index {display:none;}.jr-layout {display:block;}
   .jr-header {align-items:flex-start;flex-wrap:wrap;gap:12px;}.jr-header p {margin-top:4px;}
   .jr-editionbar {margin:15px 0 12px;gap:5px;flex-wrap:wrap;}.jr-editions button {padding:6px 8px;}.jr-track {display:none;}
