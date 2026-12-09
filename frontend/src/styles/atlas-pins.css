@@ -1,0 +1,160 @@
+/* Map Plane */
+.map-plane {
+  position: relative;
+  transform-origin: center center;
+  border-radius: 2px;
+  flex-shrink: 0;
+  box-shadow:
+    0 26px 72px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(216, 185, 122, 0.28);
+  will-change: transform;
+}
+
+.map-base-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.map-parchment-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 46px rgba(10, 7, 5, 0.56);
+  border: 1px solid rgba(216, 185, 122, 0.22);
+  border-radius: inherit;
+}
+
+.map-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.map-markers-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* Refined Boss Medallion Markers */
+.marker-boss {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 0;
+  background: rgba(13, 12, 11, 0.88);
+  border: 1.5px solid var(--boss-region);
+  color: var(--boss-region);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+  transition: transform 0.28s var(--ease-spring), opacity 0.25s ease, box-shadow 0.25s ease;
+}
+
+.marker-boss.tier-main {
+  width: 27px;
+  height: 27px;
+  font-size: 10.5px;
+  border-color: var(--boss-main);
+  color: var(--boss-main);
+  box-shadow: 0 0 0 2px rgba(222, 185, 106, 0.24), 0 4px 12px rgba(0, 0, 0, 0.76);
+}
+
+.marker-boss.tier-night {
+  border-radius: 6px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-color: var(--boss-night);
+  color: var(--boss-night);
+}
+.marker-boss.tier-night > span {
+  transform: rotate(-45deg);
+}
+
+.marker-boss.defeated {
+  opacity: 0.42;
+  border-color: rgba(168, 174, 184, 0.42);
+  color: rgba(190, 196, 206, 0.72);
+  box-shadow: none;
+}
+
+.marker-boss:hover,
+.marker-boss.hovered {
+  z-index: 18;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.22);
+  box-shadow: 0 0 0 4px rgba(236, 207, 145, 0.22), 0 6px 16px rgba(0, 0, 0, 0.82);
+}
+.marker-boss.tier-night:hover,
+.marker-boss.tier-night.hovered {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
+}
+
+.marker-boss.selected {
+  z-index: 22;
+  opacity: 1;
+  background: #efda9c;
+  color: #11100e;
+  border-color: #fff1bf;
+  transform: translate(-50%, -50%) scale(1.28);
+  box-shadow: 0 0 0 5px var(--accent-glow), 0 8px 20px rgba(0, 0, 0, 0.85);
+}
+.marker-boss.tier-night.selected {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.28);
+}
+
+/* Bespoke In-Game Site of Grace Marker */
+.marker-grace {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 0;
+  z-index: 7;
+  transition: transform 0.28s var(--ease-spring), filter 0.25s ease;
+}
+.marker-grace:hover {
+  z-index: 19;
+  transform: translate(-50%, -50%) scale(1.28);
+}
+.marker-grace.route-origin {
+  z-index: 20;
+  transform: translate(-50%, -50%) scale(1.32);
+}
+
+.marker-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(9, 11, 16, 0.94);
+  border: 1px solid var(--border-medium);
+  color: #fff6df;
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+  z-index: 30;
+}

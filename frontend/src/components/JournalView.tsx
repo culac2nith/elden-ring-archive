@@ -1,6 +1,6 @@
 import { hosted } from '../runtime';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, Search, Trophy, Upload, UserRound, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, ShieldCheck, Sprout, Trophy, Upload, UserRound, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
 import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
@@ -8,6 +8,8 @@ import {journeyLabel} from '../../../shared/endings';
 import {entryTarget, questTarget, trophyTarget, materialRouteTarget, type MapTarget} from '../journalMapModel';
 import { editionEntry, entriesForEdition, materialOrder, materialGrade, materialSearch, materialAliases } from '../materialModel';
 import { MaterialFilters, MaterialDetails } from './MaterialDetails';
+import { ArchiveCover } from './ArchiveCover';
+import { CatalogGlyph } from './CatalogGlyph';
 import '../styles/journal.css';
 const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
 const MapDialog=lazy(()=>import('./JournalMap').then(m=>({default:m.MapDialog})));
@@ -24,6 +26,8 @@ interface Props {
 const stateLabels:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
 const orderedKinds=['quest','dungeon','material','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
 const PAGE=30;
+const collectionSections=[['探索',['quest','dungeon','boss','grace']],['物品',['material','tear','cookbook','key']],['装备与法术',['weapon','shield','armor','talisman','ash','spirit','sorcery','incantation']]] as const;
+const trophySections=[['成就要素',['legendary_weapons','legendary_ashes','legendary_spells','legendary_talismans']],['冒险历程',['boss','ending','progression']]] as const;
 function EntryName({name,english,context}:{name:string;english:string;context:string}){
   return <span className="jr-item-text"><strong>{name}</strong>
     <span className="jr-item-meta"><span>{context}</span>{english&&<small lang="en">{english}</small>}</span>
@@ -44,6 +48,14 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   const [page,setPage]=useState(0),[expanded,setExpanded]=useState<string|null>(null),[fullSet,setFullSet]=useState(false);
   const [focusMap,setFocusMap]=useState<Focus|null>(null);
   const input=useRef<HTMLInputElement>(null),listTop=useRef<HTMLDivElement>(null);
+  const searchRef=useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    function shortcut(ev:KeyboardEvent){
+      if(ev.key!=='/'||ev.defaultPrevented||ev.isComposing||ev.altKey||ev.ctrlKey||ev.metaKey||document.querySelector('dialog[open]')||(ev.target instanceof Element&&ev.target.closest('input,textarea,select,[contenteditable="true"]')))return;
+      if(!searchRef.current)return;ev.preventDefault();searchRef.current.focus();searchRef.current.select();
+    }
+    document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
+  },[]);
   const storage=payload.journal?.profileKey?'er.journal.v1.'+payload.source.fileType+'.'+payload.journal.profileKey:null;
   const [markState,setMarkState]=useState(()=>({profile:storage,values:readMarks(storage)}));
   const marks=useMemo(()=>markState.profile===storage ? markState.values : readMarks(storage),[markState,storage]);
@@ -151,6 +163,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   }
   function turn(n:number){setPage(n);setExpanded(null);listTop.current?.scrollIntoView({block:'start'});}
   const options=achievements?Object.entries(achievementNames):orderedKinds.map(k=>[k,kindNames[k]]);
+  const sectionNames=new Map(options.map(([id,n])=>[id,n]));
+  const resetFilters=()=>{setQuery('');setReg('all');pickKind('all');setFilter('all');};
+  function indexButton(id:string,label:string,n:number){return <button type="button" key={id} aria-pressed={kind===id} onClick={()=>pickKind(id)}><CatalogGlyph kind={id}/><span>{label}</span><small>{n}</small></button>;}
   function details(e:JournalEntry){
     const st=model.entry(e),terminals=e.steps?.filter(t=>t.terminal)??[];
     return <div className="jr-details">
@@ -185,8 +200,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     const isOpen=expanded===e.id;const r=e.rewards??[];
     return <article className={'jr-row'+(isOpen?' is-open':'')} key={e.id} id={'jr-row-'+e.id}><div className="jr-row-line">
       <button className="jr-row-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(e.id)}>
+        <span className="entry-glyph"><CatalogGlyph kind={e.kind} size={20}/></span>
         <EntryName name={e.name} english={e.enName} context={[e.subtype??kindNames[e.kind],names.get(local?.region)].filter(Boolean).join('　')}/>
-        <span className="jr-side-status">{e.kind==='dungeon'?<><Evidence s={st} label={done(st)?'已通关':st==='open'?'未通关':stateLabels[st]}/><small>奖励 {r.filter(id=>done(model.state(id))).length} / {r.length}</small></>:<Evidence s={st}/>}</span>
+        <span className="jr-side-status">{st==='static'?<small>{e.steps?.length?e.steps.length+' 个步骤':e.kind==='dungeon'?r.length+' 项奖励':e.material?e.material.routes.length+' 条路线':new Set(e.locations.map(l=>l.region+'|'+l.place)).size+' 处地点'}</small>:e.kind==='dungeon'?<><Evidence s={st} label={done(st)?'已通关':st==='open'?'未通关':stateLabels[st]}/><small>奖励 {r.filter(id=>done(model.state(id))).length} / {r.length}</small></>:<Evidence s={st}/>}</span>
         <ChevronDown size={16} className="jr-caret"/>
       </button>{mapLink(e.name,{kind:'entry',id:e.id},true)}</div>{isOpen&&details(e)}
     </article>;
@@ -198,8 +214,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     const autoPreview=!isOpen&&localList&&a.category.startsWith('legendary_');
     return <article className={'jr-row'+(isOpen?' is-open':'')} key={a.id} id={'jr-row-'+a.id}><div className="jr-row-line">
       <button className="jr-row-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(a.id)}>
+        <span className="entry-glyph trophy-glyph"><CatalogGlyph kind={a.category} size={20}/></span>
         <EntryName name={a.name} english={a.enName} context={achievementNames[a.category]}/>
-        <span className="jr-side-status"><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>全套 {a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</span><ChevronDown size={16} className="jr-caret"/>
+        <span className="jr-side-status">{s==='static'?<small>{a.category.startsWith('legendary_')?'全套 '+a.allSteps.length+' 件':a.allSteps.length?a.allSteps.length+' 项条件':'成就条件'}</small>:<><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>全套 {a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</>}</span><ChevronDown size={16} className="jr-caret"/>
       </button>{mapLink(a.name,{kind:'achievement',id:a.id},true)}</div>
       {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}</span>)}</div>}
       {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>
@@ -217,27 +234,26 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     </article>;
   }
   return <section className="view-panel jr-panel" aria-label={achievements?'全成就':'全收集'}>
-    <div className="jr-wrapper"><header className="jr-header"><div>
-      <h1>{achievements?<Trophy aria-hidden/>:<BookOpen aria-hidden/>}{achievements?'全成就':'全收集'}</h1>
-      <p>{achievements?'逐地区核对成就条件与传说物品。':'按地区查找装备、支线与地牢，核对这个角色还缺什么。'}</p></div>
+    <ArchiveCover kind={achievements?'achievements':'collection'} title={achievements?'全成就':kind==='material'?'强化材料':'全收集'} english={achievements?'Achievements':kind==='material'?'Upgrade materials':'Collection catalogue'}
+      description={achievements?'逐项核对传说收藏、首领与结局，查看达成条件。':kind==='material'?'按等级查看强化用量、拾取路线与铃珠。':'按地区查找装备、人物支线与地牢。'} actions={<>
       <div className="jr-save">{payload.slots.length>0&&<label><UserRound size={15}/><select aria-label="当前角色" value={payload.selectedSlotIndex} disabled={loading} onChange={e=>onSlot(Number(e.target.value))}>{payload.slots.map(c=><option value={c.slotIndex} key={c.slotIndex}>{c.name} · Lv.{c.level} · 槽位 {c.slotIndex+1} · {journeyLabel(c.ngPlus)}</option>)}</select></label>}
       <button type="button" disabled={loading} onClick={()=>input.current?.click()}><Upload size={14}/>{loading?'读取中…':'导入存档'}</button><input aria-label="导入无缝联机或本体存档" hidden ref={input} type="file" accept=".co2,.sl2,.bak" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f);e.target.value='';}}/></div>
-    </header>
-    <div className="jr-editionbar"><div className="jr-editions" role="group" aria-label="游戏内容">{(['base','dlc'] as const).map(x=><button key={x} type="button" aria-pressed={edition===x} onClick={()=>{if(edition!==x)changeEdition(x);}}>{x==='base'?'游戏本体':'黄金树幽影 DLC'}</button>)}</div>
-      {counts.total>0&&<div className="jr-meter"><span>{payload.currentCharacter?'角色进度':'图鉴收录'}</span><b>{payload.currentCharacter?counts.checked+' / ':''}{counts.total}</b><span className="jr-track"><i style={{width:(counts.checked/counts.total*100)+'%'}}/></span></div>}
+      {!payload.currentCharacter&&<span className="cover-privacy"><ShieldCheck size={14}/>{hosted?'存档仅在浏览器内读取':'只读导入游戏存档'}</span>}</>}/>
+    <div className="jr-wrapper"><div className="jr-editionbar"><div className="jr-editions" role="group" aria-label="游戏内容">{(['base','dlc'] as const).map(x=><button key={x} type="button" aria-pressed={edition===x} onClick={()=>{if(edition!==x)changeEdition(x);}}>{x==='base'?<Sprout size={17}/>:<MoonStar size={16}/>}<span>{x==='base'?'游戏本体':'黄金树幽影 DLC'}</span></button>)}</div>
+      {counts.total>0&&<div className="jr-meter"><span>{payload.currentCharacter?'角色进度':'图鉴收录'}</span><b>{payload.currentCharacter?counts.checked+' / ':''}{counts.total}</b>{payload.currentCharacter?<span className="jr-track"><i style={{width:(counts.checked/counts.total*100)+'%'}}/></span>:<span>项</span>}</div>}
     </div>
     {achievements&&edition==='dlc'?<div className="jr-blank"><Trophy size={32}/><h2>幽影之地没有独立的平台成就</h2><p>本体的 42 项成就单独统计。幽影之地的首领、地牢、装备和支线可以在全收集中查看。</p><button className="jr-action" onClick={onCollection}>查看 DLC 全收集 <ArrowRight size={15}/></button></div>:
-    <div className="jr-layout"><aside className="jr-index"><h2>{achievements?'成就分类':'收集目录'}</h2>
-      <button type="button" aria-pressed={kind==='all'} onClick={()=>pickKind('all')}>全部{achievements?'成就':'类别'}<span>{counts.total}</span></button>
-      {options.filter(([id])=>counts.c[id]).map(([id,n])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>pickKind(id)}>{n}<span>{counts.c[id]}</span></button>)}</aside>
-      <div className="jr-main"><div className="jr-tools" ref={listTop}><label className="jr-search"><Search size={16}/><input aria-label={achievements?'检索成就或条件':'检索收集条目'} value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder={achievements?'搜索成就、传说物品或地区':'搜索物品、NPC、地点或英文名'}/>{query&&<button aria-label="清空检索" onClick={()=>{setQuery('');reset();}}><X size={14}/></button>}</label>
+    <div className="jr-layout"><aside className="jr-index" aria-label={achievements?'成就分类':'收集目录'}><h2><BookOpen size={18}/>{achievements?'成就分类':'收集目录'}</h2>
+      {indexButton('all',achievements?'全部成就':'全部类别',counts.total)}
+      {(achievements?trophySections:collectionSections).map(([title,ids])=><div className="index-group" key={title}><h3>{title}</h3>{ids.filter(id=>counts.c[id]).map(id=>indexButton(id,sectionNames.get(id)!,counts.c[id]))}</div>)}</aside>
+      <div className="jr-main"><div className="jr-tools" ref={listTop}><div className="jr-search"><Search size={18} aria-hidden/><input ref={searchRef} aria-label={achievements?'检索成就或条件':'检索收集条目'} value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder={achievements?'搜索成就、传说物品或地区':'搜索物品、NPC、地点或英文名'}/>{query?<button aria-label="清空检索" onClick={()=>{setQuery('');reset();searchRef.current?.focus();}}><X size={15}/></button>:<kbd aria-hidden="true">/</kbd>}</div>
         <div className="jr-selects"><label className="jr-mobile-kind">类别<select value={kind} onChange={e=>pickKind(e.target.value)}><option value="all">全部类别</option>{options.filter(([id])=>counts.c[id]).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
         <label>地区<select aria-label="按实际地点筛选地区" value={reg} onChange={e=>{setReg(e.target.value);if(kind==='material')setPage(0);else reset();}}><option value="all">全部地区</option>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         <label>进度<select aria-label="筛选进度" value={filter} onChange={e=>{setFilter(e.target.value as Filter);reset();}}><option value="all">全部状态</option><option value="missing">尚未确认完成</option><option value="done">已完成</option><option value="unknown">待确认</option>{achievements&&<><option value="explored">已探索地区遗漏</option><option value="missable">可错过</option></>}</select></label></div></div>
-        <p className="jr-caption">{!payload.currentCharacter?(hosted?'选择 .co2 或 .sl2 即可核对进度。存档仅在你的浏览器内解析。':'当前为图鉴模式。导入 .co2 或 .sl2 后即可核对角色进度。'):!payload.journal.readable?'当前槽位的物品和事件数据未通过校验。可以查看清单或手动补记。':'物品栏、仓库或事件记录可确认进度。没有可靠记录的条目可在展开后补记。'}{achievements?' 此处显示角色记录，无法读取 Steam 账号的成就历史。':''}</p>
+        {(!payload.currentCharacter||!payload.journal.readable||achievements)&&<p className="jr-caption">{!payload.currentCharacter?'可直接查阅图鉴。导入 .co2 或 .sl2 后可核对角色进度。':!payload.journal.readable?'此槽位的物品或事件数据未通过校验，仍可查看或补记。':''}{achievements?' 成就按角色存档核对，不含 Steam 账号历史。':''}</p>}
         {!achievements&&kind==='material'&&<MaterialFilters entries={entries} family={family} grade={grade} onFamily={f=>{setSelection({active:true,family:f,grade:'all'});setReg('all');reset();}} onGrade={g=>{setSelection({active:true,family,grade:g});reset();}}/>}
         {storageError&&<p role="alert" className="jr-warning">浏览器无法保存补记，本次打开页面期间仍可使用。</p>}
-        <div className="jr-results"><h2>{reg==='all'?'全部地区':names.get(reg)}{kind==='all'?'':' / '+(achievements?achievementNames[kind as AchievementEntry['category']]:kindNames[kind as JournalEntry['kind']])}</h2><div className="jr-result-actions"><span aria-live="polite">{size} 项</span><button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
+        <div className="jr-results"><div className="jr-result-title"><h2>{kind==='all'?(achievements?'成就清单':'收集清单'):sectionNames.get(kind)}</h2><span aria-live="polite">{size} 项</span>{reg!=='all'&&<small>{names.get(reg)}</small>}</div><div className="jr-result-actions">{(query||reg!=='all'||filter!=='all'||grade!=='all'||family!=='all')&&<button className="jr-reset" onClick={resetFilters} type="button">重置筛选</button>}<button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
         {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,family,grade,reg,filter,query.trim(),payload.journal?.profileKey])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
         {!size?<div className="jr-blank"><Compass size={27}/><h3>没有匹配的条目</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={()=>{setQuery('');setReg('all');pickKind('all');setFilter('all');}}>清除筛选</button></div>:
         <div className="jr-list">{achievements?trophyRows.slice(p*PAGE,(p+1)*PAGE).map(renderTrophy):results.slice(p*PAGE,(p+1)*PAGE).map(renderEntry)}</div>}

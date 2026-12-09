@@ -1,323 +1,55 @@
-import { hosted } from '../runtime';
-import { useRef } from 'react';
-import { AlertTriangle, Compass, FolderCog, RefreshCw, ShieldCheck, Trophy, Upload } from 'lucide-react';
-import type { SaveAnalysisPayload } from '@shared/contract';
-import { journeyLabel } from '../../../shared/endings';
+import {useRef} from 'react';
+import {AlertTriangle, ArrowUpRight, BookMarked, Check, ChevronRight, Compass, FileArchive, Flame, FolderCog, RefreshCw, ShieldCheck, Swords, Trophy, Upload, UserRound} from 'lucide-react';
+import type {SaveAnalysisPayload} from '@shared/contract';
+import {journeyLabel} from '../../../shared/endings';
+import {hosted} from '../runtime';
+import {ArchiveCover, ArchiveStamp} from './ArchiveCover';
 
 interface OverviewViewProps {
-  payload: SaveAnalysisPayload;
-  loading: boolean;
-  onRefresh: () => void;
-  onSelectSlot: (slotIndex: number) => void;
-  onUploadFile: (file: File) => void;
-  onOpenSettings: () => void;
-  onNavigate: (view: 'achievements' | 'atlas', filter?: 'explored' | 'missable') => void;
+  payload:SaveAnalysisPayload;loading:boolean;onRefresh:()=>void;onSelectSlot:(slotIndex:number)=>void;onUploadFile:(file:File)=>void;onOpenSettings:()=>void;
+  onNavigate:(view:'collection'|'achievements'|'atlas',filter?:'explored'|'missable')=>void;
 }
-
-function formatPlaytime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
-
-function formatTimestamp(iso: string | null): string {
-  if (!iso) return '未读取';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('zh-CN', { hour12: false });
-}
-
-function ProgressRing({ current, total }: { current: number; total: number }) {
-  const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
-  const r = 17;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - pct / 100);
-  return (
-    <div className="metric-ring">
-      <svg width="42" height="42" viewBox="0 0 42 42">
-        <circle cx="21" cy="21" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="2.4" />
-        <circle
-          cx="21"
-          cy="21"
-          r={r}
-          fill="none"
-          stroke="var(--accent-primary)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <span>{pct}%</span>
-    </div>
-  );
-}
-
-export function OverviewView({
-  payload,
-  loading,
-  onRefresh,
-  onSelectSlot,
-  onUploadFile,
-  onOpenSettings,
-  onNavigate,
-}: OverviewViewProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const { source, slots, currentCharacter, metrics } = payload;
-
-  const activeSlots = slots.filter((s) => s.active);
-
-  const handleCardPointer = (e: React.PointerEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
-  return (
-    <section className="view-panel">
-      <div className="overview-stage">
-        <div className="save-status-strip">
-          <div className="save-sync-pill">
-            <ShieldCheck size={14} strokeWidth={1.8} style={{ color: 'var(--accent-primary)' }} />
-            <span>
-              {source.sourceKind === 'auto_local'
-                ? '本机只读同步'
-                : source.sourceKind === 'uploaded'
-                  ? '手动导入档案'
-                  : '静态典籍视图'}
-            </span>
-            <code>{source.fileName}</code>
-            {source.isSeamlessCoop && (
-              <span className="ach-tag missed" style={{ padding: '1px 7px', fontSize: '10.5px' }}>
-                无缝联机 .co2
-              </span>
-            )}
-            {source.modifiedAt && (
-              <span style={{ color: 'var(--text-muted)', fontSize: '11.5px' }}>
-                {formatTimestamp(source.modifiedAt)}
-              </span>
-            )}
-          </div>
-
-          <div className="save-controls">
-            {activeSlots.length > 0 && (
-              <select
-                aria-label="切换角色槽位"
-                className="slot-select"
-                value={payload.selectedSlotIndex}
-                onChange={(e) => onSelectSlot(Number(e.target.value))}
-              >
-                {activeSlots.map((slot) => (
-                  <option key={slot.slotIndex} value={slot.slotIndex} style={{ background: '#0e1118' }}>
-                    槽位 {slot.slotIndex + 1} · {slot.name}（Lv.{slot.level}）· {journeyLabel(slot.ngPlus)}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {!hosted&&<button type="button" className="ctrl-btn" onClick={onRefresh} disabled={loading}>
-              <RefreshCw size={13} className={loading ? 'spin-icon' : undefined} />
-              <span>刷新本机存档</span>
-            </button>}
-
-            <button
-              type="button"
-              className="ctrl-btn"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-            >
-              <Upload size={13} />
-              <span>导入 .co2 / .sl2</span>
-            </button>
-
-            {!hosted&&<button
-              type="button"
-              className="ctrl-btn"
-              onClick={onOpenSettings}
-              disabled={loading}
-            >
-              <FolderCog size={13} />
-              <span>路径配置</span>
-            </button>}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".co2,.sl2,.bak"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) onUploadFile(file);
-                e.currentTarget.value = '';
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="overview-hero">
-          <div className="hero-eyebrow">
-            {currentCharacter ? `SLOT 0${currentCharacter.slotIndex + 1} · TARNISHED RECORD` : 'LANDS BETWEEN ARCHIVE'}
-          </div>
-          <h1 className="hero-title">
-            {currentCharacter ? currentCharacter.name : '交界地个人存档分析馆'}
-          </h1>
-          <div className="hero-meta-row">
-            {currentCharacter ? (
-              <>
-                <span>
-                  等级<strong>Lv.{currentCharacter.level}</strong>
-                </span>
-                <span className="meta-dot" />
-                <span>
-                  历时<strong>{formatPlaytime(currentCharacter.playtimeSeconds)}</strong>
-                </span>
-                <span className="meta-dot" />
-                <span>
-                  周目<strong>{journeyLabel(currentCharacter.ngPlus,true)}</strong>
-                </span>
-                <span className="meta-dot" />
-                <span>
-                  已踏足<strong>{metrics.exploredRegionCount} / {metrics.totalRegionCount}</strong> 区域
-                </span>
-              </>
-            ) : (
-              <span>{hosted?'可直接浏览图鉴，或选择 .co2 / .sl2 查看角色进度。文件只在当前浏览器内读取。':'未检测到本机存档，当前可直接浏览本体全 10 区舆图或导入 .co2 / .sl2 存档。'}</span>
-            )}
-          </div>
-        </div>
-
-        <div className="overview-grid">
-          <div className="metrics-deck">
-            <button
-              type="button"
-              className="glass-card metric-card"
-              onPointerMove={handleCardPointer}
-              onClick={() => onNavigate('achievements', 'explored')}
-            >
-              <div className="metric-head">
-                <span className="metric-label">本体成就</span>
-                <ProgressRing current={metrics.achievementsUnlocked} total={metrics.achievementsTotal} />
-              </div>
-              <div className="metric-val-row">
-                <span className="metric-val">{metrics.achievementsUnlocked}</span>
-                <span className="metric-total">/ {metrics.achievementsTotal}</span>
-              </div>
-              <div className="metric-foot">
-                <span>已探索漏项 {metrics.exploredMissedAchievements}</span>
-                <span className="link-accent">查看路线 →</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className="glass-card metric-card"
-              onPointerMove={handleCardPointer}
-              onClick={() => onNavigate('atlas')}
-            >
-              <div className="metric-head">
-                <span className="metric-label">区域首领</span>
-                <ProgressRing current={metrics.bossesDefeated} total={metrics.bossesTotal} />
-              </div>
-              <div className="metric-val-row">
-                <span className="metric-val">{metrics.bossesDefeated}</span>
-                <span className="metric-total">/ {metrics.bossesTotal}</span>
-              </div>
-              <div className="metric-foot">
-                <span>尚余 {Math.max(0, metrics.bossesTotal - metrics.bossesDefeated)} 位</span>
-                <span className="link-accent">打开舆图 →</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className="glass-card metric-card"
-              onPointerMove={handleCardPointer}
-              onClick={() => onNavigate('atlas')}
-            >
-              <div className="metric-head">
-                <span className="metric-label">赐福点亮</span>
-                <ProgressRing current={metrics.gracesUnlocked} total={metrics.gracesTotal} />
-              </div>
-              <div className="metric-val-row">
-                <span className="metric-val">{metrics.gracesUnlocked}</span>
-                <span className="metric-total">/ {metrics.gracesTotal}</span>
-              </div>
-              <div className="metric-foot">
-                <span>10 卷分区全覆盖</span>
-                <span className="link-accent">核对赐福 →</span>
-              </div>
-            </button>
-          </div>
-
-          <div className="glass-card overview-side-card" onPointerMove={handleCardPointer}>
-            {currentCharacter ? (
-              <>
-                <div className="tactic-block-head">
-                  <span>角色八维能力</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
-                    LV.{currentCharacter.level}
-                  </span>
-                </div>
-                <div className="stats-strip">
-                  {[
-                    ['生命', currentCharacter.stats.vigor],
-                    ['集中', currentCharacter.stats.mind],
-                    ['耐力', currentCharacter.stats.endurance],
-                    ['力气', currentCharacter.stats.strength],
-                    ['灵巧', currentCharacter.stats.dexterity],
-                    ['智力', currentCharacter.stats.intelligence],
-                    ['信仰', currentCharacter.stats.faith],
-                    ['感应', currentCharacter.stats.arcane],
-                  ].map(([label, val]) => (
-                    <div key={label as string} className="stat-cell">
-                      <span>{label}</span>
-                      <strong>{val}</strong>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="tactic-block-head">
-                <span>本体图鉴就绪</span>
-                <Compass size={14} />
-              </div>
-            )}
-
-            {metrics.missableUrgentCount > 0 ? (
-              <div
-                className="urgent-banner"
-                role="button"
-                tabIndex={0}
-                onClick={() => onNavigate('achievements', 'missable')}
-                onKeyDown={(e) => e.key === 'Enter' && onNavigate('achievements', 'missable')}
-              >
-                <div>
-                  <div className="urgent-title">
-                    <AlertTriangle size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                    {metrics.missableUrgentCount} 项烧树 / 灰城前绝版成就尚未完成
-                  </div>
-                  <div className="urgent-sub">击败黑剑玛利喀斯前优先补齐，避免二周目返工</div>
-                </div>
-                <span className="locate-btn">排查</span>
-              </div>
-            ) : (
-              <div className="metric-foot" style={{ paddingTop: 4 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Trophy size={13} style={{ color: 'var(--accent-primary)' }} />
-                  当前无高危绝版缺口
-                </span>
-                <button
-                  type="button"
-                  className="locate-btn"
-                  onClick={() => onNavigate('atlas')}
-                >
-                  进入交界地舆图
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+function playtime(s:number){return Math.floor(s/3600)+' 小时 '+Math.floor(s%3600/60)+' 分钟';}
+function timestamp(s:string){const d=new Date(s);return Number.isNaN(d.getTime())?s:d.toLocaleString('zh-CN',{hour12:false});}
+const stats=[['生命','vigor'],['集中','mind'],['耐力','endurance'],['力气','strength'],['灵巧','dexterity'],['智力','intelligence'],['信仰','faith'],['感应','arcane']] as const;
+export function OverviewView({payload,loading,onRefresh,onSelectSlot,onUploadFile,onOpenSettings,onNavigate}:OverviewViewProps){
+  const {source,slots,currentCharacter:c,metrics:m}=payload,input=useRef<HTMLInputElement>(null);
+  const metrics=[
+    {label:'本体成就',Icon:Trophy,have:m.achievementsUnlocked,total:m.achievementsTotal,note:c?'已探索地区尚缺 '+m.exploredMissedAchievements+' 项':'按条件查看传说收藏与结局',go:()=>onNavigate('achievements',c?'explored':undefined)},
+    {label:'区域首领',Icon:Swords,have:m.bossesDefeated,total:m.bossesTotal,note:c?'查找尚未击败的首领':'查看首领位置、打法与掉落',go:()=>onNavigate('atlas')},
+    {label:'赐福点亮',Icon:Flame,have:m.gracesUnlocked,total:m.gracesTotal,note:c?'核对赐福与出发路线':'在本体舆图中查找赐福',go:()=>onNavigate('atlas')},
+  ];
+  return <section className="view-panel overview-view" aria-label="存档概览">
+    <ArchiveCover kind="overview" title={c?c.name:'存档概览'} english="Character record"
+      description={c?undefined:'读取一名褪色者的旅程，核对周目、角色能力与探索记录。'}
+      actions={<><div className="jr-save">
+        {slots.length>0&&<label><UserRound size={16}/><select aria-label="切换角色槽位" disabled={loading} value={payload.selectedSlotIndex} onChange={e=>onSelectSlot(Number(e.target.value))}>{slots.filter(s=>s.active).map(s=><option key={s.slotIndex} value={s.slotIndex}>槽位 {s.slotIndex+1}　{s.name}　{journeyLabel(s.ngPlus)}</option>)}</select></label>}
+        <button type="button" className="import-primary" disabled={loading} onClick={()=>input.current?.click()}><Upload size={15}/>{loading?'读取中…':'导入 .co2 / .sl2'}</button>
+        <input aria-label="选择角色存档" hidden type="file" ref={input} accept=".co2,.sl2,.bak" onChange={e=>{const f=e.target.files?.[0];if(f)onUploadFile(f);e.currentTarget.value='';}}/></div>
+        {!hosted&&<><button type="button" disabled={loading} onClick={onRefresh}><RefreshCw size={15}/>刷新本机存档</button><button type="button" disabled={loading} onClick={onOpenSettings}><FolderCog size={15}/>路径配置</button></>}
+      </>}>
+      {c&&<div className="hero-meta-row"><span>等级 <strong>{c.level}</strong></span><span>周目 <strong>{journeyLabel(c.ngPlus,true)}</strong></span><span>游玩 <strong>{playtime(c.playtimeSeconds)}</strong></span></div>}
+    </ArchiveCover>
+    <div className="overview-inner">
+      <div className="save-ledger"><span><ShieldCheck size={16}/>{c?(source.sourceKind==='auto_local'?'本机只读同步':'手动导入存档'):'图鉴模式'}</span>
+        {c?<><code>{source.fileName}</code>{source.isSeamlessCoop&&<small>无缝联机</small>}{source.modifiedAt&&<time dateTime={source.modifiedAt}>{timestamp(source.modifiedAt)}</time>}</>:<small>{hosted?'选择的文件仅在当前浏览器内读取。':'导入文件后可以切换角色，原存档保持不变。'}</small>}
       </div>
-    </section>
-  );
+      <div className="overview-grid">
+        <section className="record-section"><div className="section-title"><h2>{c?'角色能力':'角色档案'}</h2>{c&&<span>Lv. {c.level}</span>}</div>
+          {c?<div className="character-page"><dl className="stats-strip">{stats.map(([label,k])=><div className="stat-cell" key={k}><dt>{label}</dt><dd>{c.stats[k]}</dd><i aria-hidden><b style={{width:Math.min(100,c.stats[k]/99*100)+'%'}}/></i></div>)}</dl>
+            <p className="record-foot"><Compass size={16}/>已踏足 {m.exploredRegionCount} / {m.totalRegionCount} 个舆图分区</p></div>:
+            <div className="record-empty"><div className="record-stamp" aria-hidden><ArchiveStamp/></div><div><h3>尚未导入角色</h3><p>选择无缝联机的 .co2、原版的 .sl2 或相应的 .bak 备份，即可查看这个角色的记录。</p></div>
+              <button className="record-link" type="button" onClick={()=>onNavigate('collection')}><BookMarked size={17}/>先浏览全收集 <ArrowUpRight size={15}/></button></div>}
+        </section>
+        <section className="progress-section"><div className="section-title"><h2>{c?'探索进度':'本体图鉴'}</h2><span>{c?'当前角色':'收录范围'}</span></div>
+          <div className="metrics-deck">{metrics.map(v=><button className="metric-card" type="button" key={v.label} onClick={v.go}>
+            <span className="metric-icon"><v.Icon size={22}/></span><span className="metric-head"><strong className="metric-label">{v.label}</strong><small>{v.note}</small></span>
+            <span className="metric-val-row"><b>{c?v.have:v.total}</b>{c&&<small>/ {v.total}</small>}</span><ChevronRight size={16}/>
+            {c&&<i className="metric-track" aria-hidden><i style={{width:Math.min(100,v.have/Math.max(v.total,1)*100)+'%'}}/></i>}
+          </button>)}</div>
+          {c&&m.missableUrgentCount>0?<button className="urgent-banner" onClick={()=>onNavigate('achievements','missable')} type="button"><AlertTriangle size={18}/><span><b>{m.missableUrgentCount} 项可错过的成就仍待核对</b><small>在王城变为灰城前查看这些条件。</small></span><ChevronRight size={16}/></button>:c?<p className="record-foot"><Check size={16}/>当前没有需要优先处理的可错过成就。</p>:<p className="record-foot"><FileArchive size={16}/>导入存档后，这里会显示角色的实际进度。</p>}
+        </section>
+      </div>
+    </div>
+  </section>;
 }

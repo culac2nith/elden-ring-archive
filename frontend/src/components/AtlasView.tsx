@@ -1,6 +1,6 @@
 import { hosted, siteAsset } from '../runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Crosshair, Minus, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, Compass, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-react';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 
@@ -39,6 +39,8 @@ export function AtlasView({
     py: 0,
   });
 
+  const railRef=useRef<HTMLElement>(null);
+  const tacticsTitle=useRef<HTMLHeadingElement>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stageSize, setStageSize] = useState({ w: 820, h: 640 });
@@ -60,11 +62,16 @@ export function AtlasView({
   }, [region, selectedBossId]);
 
   useEffect(() => {
+    const rail=railRef.current, tab=rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if(rail && tab){
+      const r=rail.getBoundingClientRect(),t=tab.getBoundingClientRect();
+      if(t.left<r.left||t.right>r.right)rail.scrollLeft+=t.left-r.left-(r.width-t.width)/2;
+    }
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setHoveredBossId(null);
     setHoveredGrace(null);
-  }, [selectedRegionId]);
+  }, [selectedRegionId, region?.id]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -76,14 +83,14 @@ export function AtlasView({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [region?.id]);
 
   const planeDims = useMemo(() => {
     const mapW = region?.mapWidth || 760;
     const mapH = region?.mapHeight || 421;
     const ratio = mapW / mapH;
-    const maxW = Math.max(280, stageSize.w - 48);
-    const maxH = Math.max(240, stageSize.h - 148);
+    const maxW = Math.max(100, stageSize.w - 28);
+    const maxH = Math.max(100, stageSize.h - 50);
     let w = maxW;
     let h = w / ratio;
     if (h > maxH) {
@@ -148,6 +155,7 @@ export function AtlasView({
     let rafId = 0;
     let t = 0;
 
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const render = () => {
       t += 0.025;
       ctx.clearRect(0, 0, planeDims.width, planeDims.height);
@@ -265,21 +273,31 @@ export function AtlasView({
         }
       }
 
-      rafId = window.requestAnimationFrame(render);
+      if(selectedBoss && !motion.matches && !document.hidden) rafId = requestAnimationFrame(render);
     };
-
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
+    const redraw=()=>{ cancelAnimationFrame(rafId); render(); };
+    redraw();
+    motion.addEventListener('change',redraw);
+    document.addEventListener('visibilitychange',redraw);
+    return ()=>{cancelAnimationFrame(rafId);motion.removeEventListener('change',redraw);document.removeEventListener('visibilitychange',redraw);};
   }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims]);
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.16 : -0.16;
-    setZoom((z) => Math.min(2.8, Math.max(0.85, Number((z + delta).toFixed(2)))));
-  };
+  useEffect(()=>{
+    const node=stageRef.current;
+    if(!node)return;
+    const wheel=(e:WheelEvent)=>{
+      if(document.activeElement!==node)return;
+      e.preventDefault();
+      setZoom(z=>Math.min(2.8,Math.max(.85,Number((z+(e.deltaY < 0 ? .16 : -.16)).toFixed(2)))));
+    };
+    node.addEventListener('wheel',wheel,{passive:false});
+    return ()=>node.removeEventListener('wheel',wheel);
+  },[region?.id]);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('button')) return;
+    e.currentTarget.focus({preventScroll:true});
+    e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
   };
 
@@ -312,10 +330,10 @@ export function AtlasView({
   })();
 
   return (
-    <section className="view-panel" style={{ overflow: 'hidden' }}>
-      <div className="atlas-layout">
-        <aside className="region-rail" aria-label="交界地十卷分区">
-          <div className="rail-caption">交界地十卷</div>
+    <section className="view-panel atlas-view">
+      <div className="atlas-inner">
+        <header className="atlas-title"><div><Compass size={28} aria-hidden="true"/><h1>交界地舆图</h1><i lang="en">World atlas</i></div><p>选择地区，在地图上查看首领、赐福与行进路线。</p></header>
+        <aside ref={railRef} className="region-rail" aria-label="交界地十卷分区">
           {regions.map((r) => {
             const pct = r.bossTotal > 0 ? Math.round((r.bossDefeated / r.bossTotal) * 100) : 0;
             return (
@@ -323,15 +341,15 @@ export function AtlasView({
                 key={r.id}
                 type="button"
                 className={`region-btn${r.id === region.id ? ' active' : ''}`}
-                onClick={() => onSelectRegion(r.id)}
+                aria-pressed={r.id === region.id} onClick={() => onSelectRegion(r.id)}
               >
                 <div className="region-btn-row">
                   <span title={r.name}>{r.name}</span>
                   <span className="region-cnt">
-                    {r.bossDefeated}/{r.bossTotal}
+                    {playerLevel===null?r.bossTotal+' 位首领':r.bossDefeated+'/'+r.bossTotal}
                   </span>
                 </div>
-                <div className="region-bar">
+                <div className="region-bar" hidden={playerLevel===null}>
                   <div className="region-bar-fill" style={{ width: `${pct}%` }} />
                 </div>
               </button>
@@ -339,29 +357,22 @@ export function AtlasView({
           })}
         </aside>
 
-        <div
-          ref={stageRef}
-          className="map-stage"
-          onWheel={handleWheel}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
-          <div className="map-floating-controls">
+        <div className="atlas-layout"><section className="atlas-map-sheet" aria-label="地区地图">
+          <header className="atlas-map-head"><h2>{region.name}</h2>
+            <div className="map-floating-controls">
             <button
               type="button"
               className={`map-toggle-btn${showBosses ? ' active' : ''}`}
-              onClick={() => setShowBosses((v) => !v)}
+              aria-pressed={showBosses} onClick={() => setShowBosses((v) => !v)}
             >
-              <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
-              <span>Boss {region.bossTotal}</span>
+              <Swords size={14}/>
+              <span>首领 {region.bossTotal}</span>
             </button>
 
             <button
               type="button"
               className={`map-toggle-btn${showGraces ? ' active' : ''}`}
-              onClick={() => setShowGraces((v) => !v)}
+              aria-pressed={showGraces} onClick={() => setShowGraces((v) => !v)}
             >
               <GraceIcon unlocked={showGraces} size={14} />
               <span>赐福点 {region.graceTotal}</span>
@@ -372,15 +383,32 @@ export function AtlasView({
             <button
               type="button"
               className={`hide-switch${hideDefeated ? ' on' : ''}`}
-              onClick={() => setHideDefeated((v) => !v)}
+              aria-pressed={hideDefeated} onClick={() => setHideDefeated((v) => !v)}
             >
               <span className="switch-track">
                 <span className="switch-thumb" />
               </span>
               <span>隐藏已击杀</span>
             </button>
-          </div>
-
+            </div>
+          </header>
+        <div
+          ref={stageRef}
+          className="map-stage"
+          tabIndex={0} role="group" aria-label={region.name+'地图，方向键平移，加减键缩放，Home 复位'}
+          onKeyDown={e=>{
+            if(e.target!==e.currentTarget)return;
+            if(e.key==='Home'){setZoom(1);setPan({x:0,y:0});}
+            else if(['+','=','-'].includes(e.key))setZoom(z=>Math.min(2.8,Math.max(.85,z+(e.key==='-'?-.25:.25))));
+            else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))setPan(p=>({x:p.x+(e.key==='ArrowLeft'?36:e.key==='ArrowRight'?-36:0),y:p.y+(e.key==='ArrowUp'?36:e.key==='ArrowDown'?-36:0)}));
+            else return;
+            e.preventDefault();
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp} onLostPointerCapture={handlePointerUp}
+        >
           <div
             className="map-plane"
             style={{
@@ -410,12 +438,12 @@ export function AtlasView({
                       style={{ left: `${grace.x}%`, top: `${grace.y}%` }}
                       onMouseEnter={() => setHoveredGrace(grace)}
                       onMouseLeave={() => setHoveredGrace((prev) => (prev?.id === grace.id ? null : prev))}
-                      title={`${grace.name}（${grace.unlocked ? '已点亮' : '未点亮'}）`}
+                      title={`${grace.name}（${playerLevel===null?'赐福':grace.unlocked ? '已点亮' : '未点亮'}）`}
                     >
                       <GraceIcon unlocked={grace.unlocked} size={isOrigin ? 24 : 19} highlight={isOrigin} />
                       {hoveredGrace?.id === grace.id && (
                         <span className="marker-tooltip">
-                          <strong>{grace.name}</strong> · {grace.unlocked ? '已点亮' : '未点亮'}
+                          <strong>{grace.name}</strong> · {playerLevel===null?'赐福':grace.unlocked ? '已点亮' : '未点亮'}
                         </span>
                       )}
                     </button>
@@ -440,7 +468,7 @@ export function AtlasView({
                     <button
                       key={boss.id}
                       type="button"
-                      className={classes}
+                      className={classes} aria-label={boss.name} aria-pressed={isSelected}
                       style={{
                         left: pinOff ? `calc(${boss.x}% + ${pinOff.dx}px)` : `${boss.x}%`,
                         top: pinOff ? `calc(${boss.y}% + ${pinOff.dy}px)` : `${boss.y}%`,
@@ -475,31 +503,9 @@ export function AtlasView({
                 {selectedBoss.activeRoute.originUnlocked ? '最近已开赐福' : '推荐起点赐福'}{' '}
                 <strong>{selectedBoss.activeRoute.originGraceName}</strong> → {selectedBoss.name}
               </span>
+              <button type="button" onClick={()=>{const title=tacticsTitle.current;if(title){title.scrollIntoView({block:'nearest'});title.focus({preventScroll:true});}}}>查看攻略</button>
             </div>
           )}
-
-          <div className="map-legend">
-            <span className="legend-item">
-              <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
-              主线 / 追忆
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot" style={{ color: 'var(--boss-region)' }} />
-              区域 Boss
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot diamond" style={{ color: 'var(--boss-night)' }} />
-              夜间限定
-            </span>
-            <span className="legend-item">
-              <GraceIcon unlocked size={13} />
-              已开赐福
-            </span>
-            <span className="legend-item">
-              <GraceIcon unlocked={false} size={13} />
-              未开赐福
-            </span>
-          </div>
 
           <div className="map-zoom-controls">
             <button
@@ -532,15 +538,39 @@ export function AtlasView({
           </div>
         </div>
 
+          <div className="map-legend">
+            <span className="legend-item">
+              <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
+              主线 / 追忆
+            </span>
+            <span className="legend-item">
+              <span className="legend-dot" style={{ color: 'var(--boss-region)' }} />
+              区域 Boss
+            </span>
+            <span className="legend-item">
+              <span className="legend-dot diamond" style={{ color: 'var(--boss-night)' }} />
+              夜间限定
+            </span>
+            <span className="legend-item">
+              <GraceIcon unlocked size={13} />
+              已开赐福
+            </span>
+            <span className="legend-item">
+              <GraceIcon unlocked={false} size={13} />
+              {playerLevel===null?'赐福位置':'未开赐福'}
+            </span>
+          </div>
+
+        </section>
         <aside className="tome-sidebar" aria-label="区域首领名录与战术详情">
           {!selectedBoss ? (
             <>
               <div className="tome-header">
-                <h2 className="tome-region-title">{region.name}</h2>
+                <h2 className="tome-region-title">区域首领名录</h2>
                 <div className="tome-region-sub">
                   <span>{region.subtitle}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
-                    {region.bossDefeated}/{region.bossTotal}
+                    {playerLevel===null?region.bossTotal+' 位首领':region.bossDefeated+'/'+region.bossTotal}
                   </span>
                 </div>
               </div>
@@ -579,7 +609,7 @@ export function AtlasView({
                   <span>返回{region.name}目录</span>
                 </button>
                 <span className={`roster-pill ${selectedBoss.defeated ? 'slain' : 'night'}`}>
-                  {selectedBoss.defeated ? '存档已击杀' : selectedBoss.isNightOnly ? '夜间限定' : '待讨伐'}
+                  {selectedBoss.defeated ? '存档已击杀' : selectedBoss.isNightOnly ? '夜间限定' : playerLevel===null?'首领档案':'待讨伐'}
                 </span>
               </div>
 
@@ -587,7 +617,7 @@ export function AtlasView({
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--accent-primary)' }}>
                   NO.{String(selectedBoss.displayNumber).padStart(2, '0')} · {selectedBoss.subRegion}
                 </div>
-                <h2 className="tactic-title">{selectedBoss.name}</h2>
+                <h2 ref={tacticsTitle} tabIndex={-1} className="tactic-title">{selectedBoss.name}</h2>
                 <div className="tactic-meta">{selectedBoss.enName}</div>
               </div>
 
@@ -683,7 +713,7 @@ export function AtlasView({
                   <span>
                     起点：<strong>{selectedBoss.activeRoute.originGraceName}</strong>
                   </span>
-                  {!selectedBoss.activeRoute.originUnlocked && (
+                  {playerLevel!==null && !selectedBoss.activeRoute.originUnlocked && (
                     <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>未点亮</span>
                   )}
                 </div>
@@ -731,6 +761,7 @@ export function AtlasView({
             </div>
           )}
         </aside>
+        </div>
       </div>
     </section>
   );

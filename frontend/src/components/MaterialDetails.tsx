@@ -1,15 +1,17 @@
+import {Anvil,Flower2,FlaskConical,Gem,Layers3,Sprout,Trees} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { JournalEntry, MaterialFamily, MaterialRoute, UpgradeMaterial } from '@shared/journal';
 import { familyOrder, gradedFamily, materialFamilies } from '../materialModel';
 import '../styles/materials.css';
 
+const branchIcons={smith:Anvil,somber:Gem,grave:Sprout,ghost:Flower2,flask:FlaskConical,blessing:Trees};
 export function MaterialFilters({entries,family,grade,onFamily,onGrade}:{entries:JournalEntry[];family:string;grade:string;onFamily:(f:string)=>void;onGrade:(s:string)=>void}){
   const counts=new Map<MaterialFamily,number>();
   for(const e of entries)if(e.material)counts.set(e.material.family,(counts.get(e.material.family)??0)+1);
   return <section className="mat-filters" aria-label="强化材料筛选">
     <div className="mat-filter-head"><h3>材料分支</h3>{gradedFamily(family)&&<label>等级 <select aria-label="材料等级" value={grade} onChange={e=>onGrade(e.target.value)}><option value="all">全部等级</option>{Array.from({length:family==='smith'?8:9},(_,i)=><option key={i} value={i+1}>{i+1} 级</option>)}<option value="final">最终级</option></select></label>}</div>
-    <div className="mat-branches" role="group" aria-label="材料分支"><button type="button" aria-pressed={family==='all'} onClick={()=>onFamily('all')}>全部材料</button>
-      {familyOrder.filter(f=>counts.has(f)).map(f=><button type="button" key={f} aria-pressed={f===family} onClick={()=>onFamily(f)}>{materialFamilies[f]} <small>{counts.get(f)}</small></button>)}</div>
+    <div className="mat-branches" role="group" aria-label="材料分支"><button type="button" aria-pressed={family==='all'} onClick={()=>onFamily('all')}><Layers3 size={15} aria-hidden="true"/>全部材料</button>
+      {familyOrder.filter(f=>counts.has(f)).map(f=>{const Icon=branchIcons[f];return <button type="button" key={f} aria-pressed={f===family} onClick={()=>onFamily(f)}><Icon size={15} aria-hidden="true"/>{materialFamilies[f]} <small>{counts.get(f)}</small></button>;})}</div>
     <p>按实际拾取地显示路线。锻造石与铃兰在本体和 DLC 共用同一份角色库存。</p>
   </section>;
 }

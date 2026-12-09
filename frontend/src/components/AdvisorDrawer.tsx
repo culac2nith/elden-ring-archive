@@ -1,3 +1,4 @@
+import {useModalDialog,clickedBackdrop} from './useModalDialog';
 import { useEffect, useRef, useState } from 'react';
 import { FolderCog, Loader2, Send, Sparkles, X } from 'lucide-react';
 import type {
@@ -66,6 +67,7 @@ export function AdvisorDrawer({
     }
   }, [messages, sending]);
 
+  const dialog=useModalDialog(open);
   if (!open) return null;
 
   const submitMessage = async (textOverride?: string) => {
@@ -108,19 +110,13 @@ export function AdvisorDrawer({
   };
 
   return (
-    <>
-      <div className="advisor-backdrop" onClick={onClose} />
-      <aside className="advisor-drawer" aria-label="AI 攻略顾问">
+    <dialog ref={dialog} className="advisor-drawer" aria-label="AI 攻略顾问" onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(clickedBackdrop(e))onClose();}}>
         <div className="advisor-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <Sparkles size={16} style={{ color: 'var(--accent-primary)' }} />
             <div>
-              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 15, letterSpacing: '0.06em' }}>
-                圆桌书库 · Codex 顾问
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
-                {codexAvailable ? '本机 Codex CLI 已连接' : '本机 Codex CLI 待检测'}
-              </div>
+              <h2>圆桌书库 · Codex 顾问</h2>
+              <small>{codexAvailable ? '本机 Codex CLI 已连接' : '本机 Codex CLI 待检测'}</small>
             </div>
           </div>
 
@@ -140,7 +136,7 @@ export function AdvisorDrawer({
           </div>
         </div>
 
-        <div className="advisor-messages" ref={listRef}>
+        <div className="advisor-messages" ref={listRef} role="log" aria-label="顾问对话">
           {messages.map((msg, idx) => (
             <div key={idx} className={`chat-bubble ${msg.role}`}>
               {msg.content}
@@ -196,7 +192,7 @@ export function AdvisorDrawer({
           </div>
 
           <div className="chat-input-row">
-            <textarea
+            <textarea aria-label="给攻略顾问的问题"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -219,7 +215,6 @@ export function AdvisorDrawer({
             </button>
           </div>
         </div>
-      </aside>
-    </>
+    </dialog>
   );
 }

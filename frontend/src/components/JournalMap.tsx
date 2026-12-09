@@ -1,3 +1,4 @@
+import {useModalDialog,clickedBackdrop} from './useModalDialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -108,12 +109,8 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
 }
 
 export function MapDialog({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
-  const dialog=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{
-    const d=dialog.current,previous=document.activeElement as HTMLElement|null;d?.showModal();
-    return ()=>{d?.close();if(previous?.isConnected)previous.focus({preventScroll:true});};
-  },[]);
-  return <dialog className="jm-dialog" ref={dialog} aria-label={title+'的地图'} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===dialog.current){const b=dialog.current.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)onClose();}}}>
+  const dialog=useModalDialog(true);
+  return <dialog className="jm-dialog" ref={dialog} aria-label={title+'的地图'} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(clickedBackdrop(e))onClose();}}>
     <header><div><small>条目地图</small><h2>{title}</h2></div><button type="button" className="jm-close" onClick={onClose} aria-label="关闭条目地图"><X size={20}/></button></header>{children}
   </dialog>;
 }

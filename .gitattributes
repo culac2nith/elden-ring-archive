@@ -1,0 +1,6 @@
+# Keep Vite's input and published SVG/HTML assets identical across platforms.
+/frontend/index.html text eol=lf
+/frontend/dist/index.html text eol=lf
+/docs/index.html text eol=lf
+*.svg text eol=lf
+*.woff2 binary

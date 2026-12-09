@@ -1,3 +1,4 @@
+import {useModalDialog,clickedBackdrop} from './useModalDialog';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, FolderCog, RotateCcw, Terminal, X } from 'lucide-react';
 import type { LocalConfigData } from '@shared/contract';
@@ -30,6 +31,7 @@ export function SettingsModal({ open, onClose, onSaved }: SettingsModalProps) {
     });
   }, [open]);
 
+  const dialog=useModalDialog(open);
   if (!open) return null;
 
   const submit = async (nextSave: string | null, nextCodex: string | null) => {
@@ -49,14 +51,11 @@ export function SettingsModal({ open, onClose, onSaved }: SettingsModalProps) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="本地路径配置">
-      <div className="glass-card settings-modal" onClick={(e) => e.stopPropagation()}>
+    <dialog ref={dialog} className="settings-modal" aria-labelledby="settings-title" onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(clickedBackdrop(e))onClose();}}>
         <div className="settings-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <FolderCog size={16} style={{ color: 'var(--accent-primary)' }} />
-            <span style={{ fontFamily: 'var(--font-serif)', fontSize: 16, letterSpacing: '0.06em' }}>
-              本地路径配置
-            </span>
+            <h2 id="settings-title">本地路径配置</h2>
           </div>
           <button type="button" className="zoom-btn" onClick={onClose} aria-label="关闭">
             <X size={15} />
@@ -132,7 +131,6 @@ export function SettingsModal({ open, onClose, onSaved }: SettingsModalProps) {
             <span>{saving ? '保存中...' : '保存并应用'}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

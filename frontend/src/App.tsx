@@ -9,7 +9,7 @@ import type {
 } from '@shared/contract';
 import { fetchAutoSave, fetchHealth, fetchStaticAtlas, uploadSaveFile, fetchJournal } from './api';
 import type { Edition, JournalCatalog } from '@shared/journal';
-import { AtmosphereStage } from './components/AtmosphereStage';
+import { ArchiveTheme } from './components/ArchiveCover';
 import { TopBar } from './components/TopBar';
 import { OverviewView } from './components/OverviewView';
 import { JournalView } from './components/JournalView';
@@ -21,10 +21,8 @@ const THEME_KEY = 'elden_archive_theme';
 
 export function App() {
   const [theme, setTheme] = useState<ThemeAtmosphere>(() => {
-    const saved = localStorage.getItem(THEME_KEY);
-    return saved === 'eternal' ? 'eternal' : 'snowfield';
+    try{return localStorage.getItem(THEME_KEY)==='eternal'?'eternal':'snowfield';}catch{return 'snowfield';}
   });
-  const [veilActive, setVeilActive] = useState(false);
 
   const materialsLink=new URLSearchParams(window.location.search).get('view')==='materials';
   const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(hosted||materialsLink?'collection':'overview');
@@ -50,7 +48,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(THEME_KEY, theme);
+    try{localStorage.setItem(THEME_KEY,theme);}catch{/* The theme still applies in this session. */}
   }, [theme]);
 
   useEffect(() => {
@@ -110,12 +108,7 @@ export function App() {
   }, [loadAutoSave,loadCatalog]);
 
   const handleThemeChange = (next: ThemeAtmosphere) => {
-    if (next === theme) return;
-    setVeilActive(true);
-    window.setTimeout(() => {
-      setTheme(next);
-      window.setTimeout(() => setVeilActive(false), 260);
-    }, 160);
+    setTheme(next);
   };
 
   const handleSelectSlot = (slotIndex: number) => {
@@ -170,9 +163,8 @@ export function App() {
   }, [payload, activeView, selectedRegionId, selectedBossId, focusedAchievementId]);
 
   return (
-    <>
-      <AtmosphereStage theme={theme} activeView={activeView} veilActive={veilActive} />
-
+    <ArchiveTheme.Provider value={theme}>
+      <a className="skip-content" href="#archive-content">跳到主要内容</a>
       <div className="app-shell">
         <TopBar
           activeView={activeView}
@@ -184,7 +176,7 @@ export function App() {
         />
 
         {errorBanner && (
-          <div className="save-notice">
+          <div className="save-notice" role="status">
             <span>{errorBanner}</span>
             <button
               type="button"
@@ -195,7 +187,7 @@ export function App() {
           </div>
         )}
 
-        <main className="viewport">
+        <main className="viewport" id="archive-content" tabIndex={-1}>
           {!payload ? (
             <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
               {errorBanner ? <button className="ctrl-btn" type="button" onClick={()=>{void loadAutoSave();void loadCatalog();}}>重新载入</button> : hosted ? '正在载入交界地图鉴…' : '正在只读解析本机存档与交界地典籍…'}
@@ -283,6 +275,6 @@ export function App() {
           loadAutoSave({ force: true });
         }}
       />
-    </>
+    </ArchiveTheme.Provider>
   );
 }
