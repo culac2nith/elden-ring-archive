@@ -79,7 +79,8 @@ def check(url,saves):
             change=row.get_by_role('button',name='手动确认').first
             expect(change).to_be_enabled();change.click()
             old=slot.input_value();key=next(x[2] for x in expected if str(x[0])==old)
-            assert page.evaluate('(k)=>!!localStorage.getItem(k)','er.journal.v1.'+f.suffix[1:].lower()+'.'+key)
+            fmt=(f.suffixes[-2] if f.suffix.lower()=='.bak' else f.suffix)[1:].lower()
+            assert page.evaluate('(k)=>!!localStorage.getItem(k)','er.journal.v1.'+fmt+'.'+key)
             other=next(str(x[0]) for x in expected if str(x[0])!=old)
             slot.select_option(other);expect(slot).to_have_value(other)
             expect(row.get_by_role('button',name='撤销补记')).to_have_count(0)

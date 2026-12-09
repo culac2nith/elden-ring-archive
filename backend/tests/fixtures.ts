@@ -112,8 +112,12 @@ export function buildSyntheticSave(slots: SynthSlotSpec[]): Buffer {
       }
       inventory(bag,0xa80);inventory([],0x180);inv+=8+0x74+0x8c+0x18+4+0x9c+0x0c+0x12f;
       inventory(chest,0x780);inventory([],0x80);inv+=8+0x100+4;
-      slotPayload.writeUInt32LE(spec.ng??0,inv+0x44);
-      const eventStart=inv+0x29+0x4c+8+0x34+8+7000*16+8+29;
+      const blood=inv+0x28+1;
+      slotPayload[inv+0x28]=1;
+      slotPayload.writeFloatLE(1,blood+0x1b); // unrelated bytes at the old decoder's offset
+      const gameData= blood+0x44;
+      slotPayload.writeUInt32LE(spec.ng??0,gameData);
+      const eventStart=gameData+8+8+0x34+8+7000*16+8+29;
       for(const f of spec.flags??[]){const at=eventFlagPosition(f);if(!at)throw Error('Unmapped test flag '+f);slotPayload[eventStart+at.byte]|=at.mask;}
 
     }

@@ -2,6 +2,7 @@ import { hosted } from '../runtime';
 import { useRef } from 'react';
 import { AlertTriangle, Compass, FolderCog, RefreshCw, ShieldCheck, Trophy, Upload } from 'lucide-react';
 import type { SaveAnalysisPayload } from '@shared/contract';
+import { journeyLabel } from '../../../shared/endings';
 
 interface OverviewViewProps {
   payload: SaveAnalysisPayload;
@@ -108,7 +109,7 @@ export function OverviewView({
               >
                 {activeSlots.map((slot) => (
                   <option key={slot.slotIndex} value={slot.slotIndex} style={{ background: '#0e1118' }}>
-                    槽位 {slot.slotIndex + 1} · {slot.name}（Lv.{slot.level}）
+                    槽位 {slot.slotIndex + 1} · {slot.name}（Lv.{slot.level}）· {journeyLabel(slot.ngPlus)}
                   </option>
                 ))}
               </select>
@@ -142,7 +143,7 @@ export function OverviewView({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".co2,.sl2"
+              accept=".co2,.sl2,.bak"
               style={{ display: 'none' }}
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -172,7 +173,7 @@ export function OverviewView({
                 </span>
                 <span className="meta-dot" />
                 <span>
-                  周目<strong>{currentCharacter.ngPlus === 0 ? '一周目' : `NG+${currentCharacter.ngPlus}`}</strong>
+                  周目<strong>{journeyLabel(currentCharacter.ngPlus,true)}</strong>
                 </span>
                 <span className="meta-dot" />
                 <span>

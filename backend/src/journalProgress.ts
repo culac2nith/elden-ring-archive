@@ -1,8 +1,9 @@
 import type { JournalCatalog, JournalProgress, JournalEntry } from '../../shared/journal.ts';
 import type { ParsedCharacter } from './saveCodec.ts';
 import { eventFlagPosition } from './eventFlagIndex.ts';
+import type { EndingProof } from '../../shared/endings.ts';
 
-export function journalProgress(catalog: JournalCatalog | undefined, slot: ParsedCharacter | undefined): JournalProgress {
+export function journalProgress(catalog: JournalCatalog | undefined, slot: ParsedCharacter | undefined, endings:EndingProof={}): JournalProgress {
   const states: JournalProgress['states'] = {};
   const readable = !!slot && slot.sectionsVerified !== false;
   const result = { profileKey: slot?.profileKey ?? null, readable, states };
@@ -21,7 +22,10 @@ export function journalProgress(catalog: JournalCatalog | undefined, slot: Parse
     if (item(e)) states[e.id] = 'held';
     else if (e.flags?.some(f => slot.hasFlag(f))) states[e.id] = 'flag';
     else if ((e.kind === 'grace' || e.kind === 'boss') && e.flags?.length && e.flags.every(f => eventFlagPosition(f))) states[e.id] = 'open';
-    for (const s of e.steps ?? []) if (s.flags?.some(f => slot.hasFlag(f))) states[s.id] = 'flag';
+    for (const s of e.steps ?? []) {
+      if(s.flags?.some(f=>slot.hasFlag(f)) || s.goods?.some(g=>owned.has(0x40000000+g)) ||
+          (s.terminal && e.id==='q-ranni-the-witch' && endings.age_of_the_stars && slot.hasFlag(120)))states[s.id]='flag';
+    }
   }
   return result;
 }

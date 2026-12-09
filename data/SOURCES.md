@@ -13,6 +13,8 @@
 | [er-guide 地图坐标](https://github.com/aether-auto/er-guide/tree/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/scripts/cache/map)与[底图说明](https://github.com/aether-auto/er-guide/blob/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/public/tiles/README.md) | 四个图层的地图与坐标。按名称、类别、实际获取地区和图层关联。附近的赐福和地标单独标为参考位置。游戏美术与第三方地图的归属见[地图资料说明](../licenses/journal-map.md)。 |
 | [Steam 成就清单](https://steamcommunity.com/achievements/1245620)、[事件标记参考](https://soulsmodding.com/doku.php?id=er-refmat:event-flag-list) | 核对本体成就总数、结局与关键剧情标记。 |
 | [PC 存档格式参考](https://github.com/ClayAmore/EldenRingSaveTemplate/blob/master/SL2.bt) | 核对角色槽、物品、木箱、已装战灰及事件标记的读取方法。 |
+| [ER Save Manager 的角色槽读取](https://github.com/Hapfel1/er-save-manager/blob/c33b4c0c9de3be2916978cad7c731dac4897b1c6/src/er_save_manager/parser/user_data_x.py)与[周目事件脚本](https://github.com/Grimrukh/soulstruct/blob/065ffea031ac1c124e258f0f264a2b91d035ba5a/src/soulstruct/eldenring/events/vanilla/common.evs.py) | 从血迹区块之后读取通关计数，并使用周目标记交叉核对。NG+7 以上共用最高档的事件标记，精确周目仍取自计数。 |
+| [终战事件脚本](https://github.com/Grimrukh/soulstruct/blob/065ffea031ac1c124e258f0f264a2b91d035ba5a/src/soulstruct/eldenring/events/vanilla/m19_00_00_00.evs.py)、[事件参数表](https://soulsmods.github.io/elden-ring-eventparam/)与[菈妮阶段资料](https://github.com/EthanShoeDev/elden-ring-compass/blob/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/apps/web/src/lib/quests/lines/ranni.ts) | 用专属通关标记，或「已观看结局」与唯一匹配的过场组合识别三类结局。菈妮的对话、钥匙道具与戴戒指单独核对。 |
 
 原网站的本体舆图、路线与成就数据库继续保留。全收集单独使用较完整的中英目录，地区可比原舆图更细。收藏总数按条目统计。支线步骤、地牢奖励及同一物品的其他获得地点不会再次增加总数。地牢内可重复取得的通用消耗品不列作独有奖励。部分流程会跨越地区，最终状态不能证明每一句可选对话都已触发。
 

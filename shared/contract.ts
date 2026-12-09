@@ -69,7 +69,9 @@ export interface CharacterSlotSummary {
   name: string;
   level: number;
   playtimeSeconds: number;
-  ngPlus: number;
+  /** Zero-based GameDataMan clear count. Null means the slot could not be verified. */
+  ngPlus: number | null;
+  journeySnapshot?: string;
   active: boolean;
   stats: CharacterStats;
 }
@@ -170,6 +172,8 @@ export interface AchievementStepItem {
 }
 
 export interface AchievementEntry {
+  endingEvidence?: 'finalFlag' | 'cutscene' | 'otherSave';
+  observedNgPlus?: number | null;
   id: string;
   name: string;
   enName: string;

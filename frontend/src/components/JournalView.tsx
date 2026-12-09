@@ -3,7 +3,8 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, Search, Trophy, Upload, UserRound, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
-import { achievementNames, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
+import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
+import {journeyLabel} from '../../../shared/endings';
 import {entryTarget, questTarget, trophyTarget, type MapTarget} from '../journalMapModel';
 import '../styles/journal.css';
 const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
@@ -17,7 +18,7 @@ interface Props {
   onCollection:()=>void; onMap:(id:string,boss?:string|null)=>void; onAsk:(prompt:string,id:string)=>void;
   initial?:'all'|'explored'|'incomplete'|'missable';
 }
-const stateLabels:Record<Status,string>={held:'已持有',flag:'存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
+const stateLabels:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
 const orderedKinds=['quest','dungeon','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
 const PAGE=30;
 function EntryName({name,english,context}:{name:string;english:string;context:string}){
@@ -30,7 +31,7 @@ function Evidence({s,label}:{s:Status;label?:string}){
 }
 function readMarks(key:string|null):Set<string>{
   if(!key)return new Set();
-  try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string'):[]);}catch{return new Set();}
+  try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string').map(canonicalMark):[]);}catch{return new Set();}
 }
 function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void}){
   const achievements=mode==='achievements';
@@ -139,6 +140,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     return <div className="jr-details">
       {e.warning&&<p className="jr-warning">{e.warning}</p>}
       {e.kind==='quest'?<>
+        {e.id==='q-ranni-the-witch'&&payload.currentCharacter&&<p className="jr-note">{payload.journal.ranniInOtherSave?'同一角色的其他存档已确认菈妮支线终点。下列步骤仍按这份存档逐项核对。':'下列步骤按这份存档逐项核对。为菈妮戴上戒指后，还需要在终战选择召唤她，才会达成「星星时代」。'}</p>}
         <p className="jr-detail-title">支线步骤{terminals.length>1?' · 完成任一结局即可':''}</p>
         <ol className="jr-steps">{e.steps?.map(t=><li key={t.id}>
           <div><strong>{t.name}</strong><small>{names.get(t.region)}　{t.place}</small>{t.branch&&<em>{t.branch}</em>}{mapLink(t.name,{kind:'quest',id:e.id,step:t.id})}</div>
@@ -179,7 +181,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
         <span className="jr-side-status"><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>全套 {a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</span><ChevronDown size={16} className="jr-caret"/>
       </button>{mapLink(a.name,{kind:'achievement',id:a.id},true)}</div>
       {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}</span>)}</div>}
-      {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>{a.missableWarning&&<p className="jr-warning">{a.missableWarning}</p>}
+      {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>
+        {a.category==='ending'&&payload.currentCharacter&&<p className="jr-note jr-ending-proof">{a.endingEvidence==='finalFlag'?'这份存档记录了该结局的通关标记。':a.endingEvidence==='cutscene'?'这份存档同时记录了通关和「'+a.name+'」的结局过场。':a.endingEvidence==='otherSave'?'同一角色的其他存档已确认这个结局'+(a.observedNgPlus!=null?'（在'+journeyLabel(a.observedNgPlus)+'存档中读取）':'')+'。下方的支线准备步骤仍按当前存档核对。':s==='manual'?'已为这个角色手动补记此结局。':'这份存档没有能确认该结局的记录。若在其他周目达成，可导入当时的存档，或确认属于此角色后手动补记。'}</p>}
+        {a.missableWarning&&!done(s)&&<p className="jr-warning">{a.missableWarning}</p>}
         {localList&&matched.length<a.allSteps.length&&<button className="jr-link" type="button" onClick={()=>setFullSet(!fullSet)}>{fullSet?'仅看当前匹配':'查看完整清单（'+a.allSteps.length+'）'}</button>}
         <ol className="jr-steps">{showSteps.map(t=>{const linked=t.collectionId?model.byId.get(t.collectionId):null;return <li key={t.id}><div><strong>{t.name}</strong><small>{[...new Set(model.locations(a,t).map(l=>names.get(l.region)??l.place))].join(' / ')}</small>{linked&&<small lang="en">{linked.enName}</small>}<p>{t.route}</p>
           {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
@@ -195,8 +199,8 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     <div className="jr-wrapper"><header className="jr-header"><div>
       <h1>{achievements?<Trophy aria-hidden/>:<BookOpen aria-hidden/>}{achievements?'全成就':'全收集'}</h1>
       <p>{achievements?'逐地区核对成就条件与传说物品。':'按地区查找装备、支线与地牢，核对这个角色还缺什么。'}</p></div>
-      <div className="jr-save">{payload.slots.length>0&&<label><UserRound size={15}/><select aria-label="当前角色" value={payload.selectedSlotIndex} disabled={loading} onChange={e=>onSlot(Number(e.target.value))}>{payload.slots.map(c=><option value={c.slotIndex} key={c.slotIndex}>{c.name} · Lv.{c.level} · 槽位 {c.slotIndex+1}</option>)}</select></label>}
-      <button type="button" disabled={loading} onClick={()=>input.current?.click()}><Upload size={14}/>{loading?'读取中…':'导入存档'}</button><input aria-label="导入无缝联机或本体存档" hidden ref={input} type="file" accept=".co2,.sl2" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f);e.target.value='';}}/></div>
+      <div className="jr-save">{payload.slots.length>0&&<label><UserRound size={15}/><select aria-label="当前角色" value={payload.selectedSlotIndex} disabled={loading} onChange={e=>onSlot(Number(e.target.value))}>{payload.slots.map(c=><option value={c.slotIndex} key={c.slotIndex}>{c.name} · Lv.{c.level} · 槽位 {c.slotIndex+1} · {journeyLabel(c.ngPlus)}</option>)}</select></label>}
+      <button type="button" disabled={loading} onClick={()=>input.current?.click()}><Upload size={14}/>{loading?'读取中…':'导入存档'}</button><input aria-label="导入无缝联机或本体存档" hidden ref={input} type="file" accept=".co2,.sl2,.bak" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f);e.target.value='';}}/></div>
     </header>
     <div className="jr-editionbar"><div className="jr-editions" role="group" aria-label="游戏内容">{(['base','dlc'] as const).map(x=><button key={x} type="button" aria-pressed={edition===x} onClick={()=>{if(edition!==x)changeEdition(x);}}>{x==='base'?'游戏本体':'黄金树幽影 DLC'}</button>)}</div>
       {counts.total>0&&<div className="jr-meter"><span>{payload.currentCharacter?'角色进度':'图鉴收录'}</span><b>{payload.currentCharacter?counts.checked+' / ':''}{counts.total}</b><span className="jr-track"><i style={{width:(counts.checked/counts.total*100)+'%'}}/></span></div>}

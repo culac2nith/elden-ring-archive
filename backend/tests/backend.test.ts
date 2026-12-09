@@ -328,6 +328,13 @@ process.stdin.on('end', () => {
     assert.equal(foundData.source.fileType, 'co2');
     assert.equal(foundData.currentCharacter.name, 'CoopHero');
 
+    const boundary='journal-backup-test';
+    const backup=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="ER0000.co2.bak"\r\nContent-Type: application/octet-stream\r\n\r\n'),co2Buf,Buffer.from('\r\n--'+boundary+'--\r\n')]);
+    const backupUpload=await invokeServer(priorityServer,'POST','/api/save/upload',{'content-type':'multipart/form-data; boundary='+boundary,'content-length':String(backup.length)},backup);
+    assert.equal(backupUpload.status,200);
+    const backupData=(backupUpload.json as {data:{source:{fileType:string;fileName:string};currentCharacter:{name:string}}}).data;
+    assert.equal(backupData.source.fileType,'co2');assert.equal(backupData.source.fileName,'ER0000.co2.bak');assert.equal(backupData.currentCharacter.name,'CoopHero');
+
     // C. Controlled mock Codex CLI success + includeSaveContext toggle strictly controls BOTH save & focus
     const withCtxBody = Buffer.from(
       JSON.stringify({

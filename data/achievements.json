@@ -98,12 +98,16 @@
         "bossId": null,
         "graceId": null,
         "eventFlagId": null,
-        "itemIds": [
-          3090000
-        ],
+        "itemIds": [],
         "missable": false,
         "missableWarning": null,
-        "route": "于卡利亚城寨后「菈妮魔法师塔」侍奉菈妮，击败拉塔恩后取诺克隆恩「猎杀指头刀」交予菈妮，经蕾娜魔法师塔传送至安瑟尔河主流、击败灾厄影子与艾丝缇，乘升降梯至月光祭坛大教堂地下洞穴为菈妮戴上暗月戒指。"
+        "route": "于卡利亚城寨后「菈妮魔法师塔」侍奉菈妮，击败拉塔恩后取诺克隆恩「猎杀指头刀」交予菈妮，经蕾娜魔法师塔传送至安瑟尔河主流、击败灾厄影子与艾丝缇，乘升降梯至月光祭坛大教堂地下洞穴为菈妮戴上暗月戒指。",
+        "eventFlagIds": [
+          1035420150,
+          3750,
+          3751,
+          1034509406
+        ]
       },
       {
         "id": "age_of_the_stars_summon",
@@ -149,7 +153,7 @@
         "regionName": "王城与灰城",
         "bossId": null,
         "graceId": null,
-        "eventFlagId": 320,
+        "eventFlagId": 108,
         "itemIds": [],
         "missable": false,
         "missableWarning": null,

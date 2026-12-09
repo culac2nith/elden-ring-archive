@@ -177,10 +177,11 @@ Enraged Divine Beast|roundtable|圆桌厅堂，以舞狮的追忆兑换
     q=items[id]={'id':id,'kind':'quest','part':part,'name':name,'enName':en,'locations':[],'steps':[]}
     if warn:q['warning']=warn
    else:
-    fields=(raw+'||||').split('|');r,p,title,flags,ending=fields[:5]
+    fields=(raw+'||||||').split('|');r,p,title,flags,ending,goods=fields[:6]
     assert r in regions,r
     step={'id':q['id']+'-'+str(len(q['steps'])+1),'region':r,'place':p,'name':title}
     if flags:step['flags']=list(map(int,flags.split(',')))
+    if goods:step['goods']=list(map(int,goods.split(',')))
     if ending:
      step['terminal']=True
      if '·' in ending:step['branch']=ending.split('·')[1]

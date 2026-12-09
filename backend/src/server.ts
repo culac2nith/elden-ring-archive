@@ -4,6 +4,7 @@ import { createReadStream } from 'node:fs';
 import { open, readFile, readdir, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {importSaveType} from '../../shared/saveFile.ts';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import type {
@@ -191,7 +192,7 @@ function slotNumber(value: unknown): number | undefined {
 }
 
 function invalidUpload(): ApiProblem {
-  return new ApiProblem('INVALID_SAVE_FORMAT', '请上传不超过 40 MiB 的有效 .co2 或 .sl2 文件。');
+  return new ApiProblem('INVALID_SAVE_FORMAT', '请选择不超过 40 MiB 的 .co2、.sl2 存档或对应的 .bak 备份。');
 }
 
 async function receiveUpload(request: IncomingMessage) {
@@ -227,7 +228,7 @@ async function receiveUpload(request: IncomingMessage) {
     if (end < 0) throw invalidUpload();
     if (field === 'file') {
       const name = fileName?.split(/[/\\]/).at(-1);
-      const type = name && fileType(name);
+      const type = name && importSaveType(name);
       if (file || !name || !type || /[\x00-\x1f\x7f]/.test(name) || end - start > maxSaveBytes) throw invalidUpload();
       file = { fileName: name, type, bytes: body.subarray(start, end) };
     }

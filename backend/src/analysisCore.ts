@@ -6,6 +6,7 @@ import { ApiProblem } from './errors.ts';
 import type { ParsedSave } from './saveCodec.ts';
 import type { JournalCatalog } from '../../shared/journal.ts';
 import { journalProgress } from './journalProgress.ts';
+import { endingProof,isEnding,ranniTerminalFlags } from '../../shared/endings.ts';
 
 export type BossDefinition = Omit<BossEntry, 'defeated' | 'activeRoute'>;
 export type GraceDefinition = Omit<GracePoint, 'unlocked'>;
@@ -125,8 +126,9 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
     save?.characters.find(character => character.summary.slotIndex === slotIndex);
   if (slotIndex !== undefined && !selected) throw new ApiProblem('SLOT_NOT_FOUND', '指定的角色槽位不存在或为空。');
 
-  const journal = journalProgress(kb.journal, selected);
   const hasFlag = (id: number) => selected?.hasFlag(id) ?? false;
+  const endRecords=endingProof(id=>selected?.sectionsVerified!==false && hasFlag(id));
+  const journal = journalProgress(kb.journal, selected,endRecords);
   const graces = new Map(kb.graces.map(grace => [grace.id, { ...grace, unlocked: hasFlag(grace.eventFlagId) }]));
   const bosses = new Map(kb.bosses.map(boss => {
     const global = boss.achievementId ? globalBossFlags[boss.achievementId] : undefined;
@@ -181,7 +183,8 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
       (!!primaryRegionId && explored.has(primaryRegionId));
     const rule = definition.checkRule;
     const global = globalBossFlags[id];
-    const complete = id === 'great_rune' && rule ? restoredRuneIds.some(item => selected?.items.has(item)) :
+    const ending=isEnding(id)?endRecords[id]:undefined;
+    const complete = isEnding(id)?!!ending : id === 'great_rune' && rule ? restoredRuneIds.some(item => selected?.items.has(item)) :
       matches(definition, category, false) ||
       (rule?.type === 'max_upgrade' && selected?.hasMaxWeapon === true) ||
       ((rule?.type === 'event_flag_any' || rule?.type === 'event_flag') && rule.eventFlagIds.some(hasFlag)) ||
@@ -197,7 +200,9 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
         category === 'boss' && step.eventFlagId && kb.journal?.entries.some(e => e.id === 'b-' + step.eventFlagId)
           ? 'b-' + step.eventFlagId : undefined;
       const evidence = collectionId && journal.states[collectionId];
-      const obtained = complete || evidence === 'held' || evidence === 'flag' || (definition.id !== 'great_rune' && matches(step, category, !isCollection));
+      const stepEvidence=id==='age_of_the_stars_ranni_quest'?ranniTerminalFlags.some(hasFlag):
+        definition.id !== 'great_rune' && matches(step, category, !isCollection);
+      const obtained = complete || evidence === 'held' || evidence === 'flag' || stepEvidence;
       const missableWarning = isCollection && missable && regionId === 'leyndell' && ashen && !obtained
         ? '王城已化为灰城，此步骤在当前周目可能无法完成。'
         : step.missableWarning;
@@ -209,7 +214,7 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
     const unlocked = complete || (obtainedSteps === progressTotal && (isCollection || category === 'progression'));
     const missingSteps = allSteps.filter(step => !step.obtained);
     const ashenThreat = (step: AchievementStepItem) =>
-      step.missable && (step.regionId === 'leyndell' || /灰城|黑剑|玛利喀斯|烧树/.test(step.missableWarning ?? ''));
+      category!=='ending' && step.missable && (step.regionId === 'leyndell' || /灰城|黑剑|玛利喀斯|烧树/.test(step.missableWarning ?? ''));
     const hasAshenMissing = missingSteps.some(ashenThreat);
     const missable = (definition.missable && !isCollection) || missingSteps.some(step => step.missable);
     if (!unlocked && hasAshenMissing) missableUrgentCount++;
@@ -219,7 +224,7 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
         ? (missingSteps.find(ashenThreat)?.missableWarning ?? definition.missableWarning)
         : (missable ? definition.missableWarning : null);
     return {
-      id, name, enName, category, description, unlocked, inExploredRegion, missable, missableWarning,
+      id, name, enName, category, description, unlocked, ...(ending?{endingEvidence:ending}:{}), inExploredRegion, missable, missableWarning,
       regionIds, primaryRegionId, primaryBossId, progressCurrent: unlocked ? progressTotal : obtainedSteps,
       progressTotal, routeSummary, missingSteps, allSteps,
     };

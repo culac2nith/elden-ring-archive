@@ -1,4 +1,5 @@
 import { hosted } from './runtime';
+import { withJourneyHistory } from './journeyHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AdvisorFocusContext,
@@ -69,7 +70,7 @@ export function App() {
 
       if(request!==requestId.current)return;
       if (res.ok) {
-        setPayload(res.data);
+        setPayload(withJourneyHistory(res.data));
         setLoading(false);
         return;
       }
@@ -130,7 +131,7 @@ export function App() {
     const res = await uploadSaveFile(file);
     if(request!==requestId.current)return;
     if (res.ok) {
-      setPayload(res.data);
+      setPayload(withJourneyHistory(res.data));
     } else {
       setErrorBanner(`导入失败（${res.error.code}）：${res.error.message}`);
     }

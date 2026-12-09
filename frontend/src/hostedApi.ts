@@ -2,6 +2,7 @@ import type { ApiResponse, SaveAnalysisPayload } from '@shared/contract';
 import type { JournalCatalog } from '@shared/journal';
 import type { WorkerOp, SaveReply, SaveMessage } from './hostedTypes';
 import { siteAsset } from './runtime';
+import { importSaveType } from '../../shared/saveFile';
 
 let worker: Worker | undefined, seq=0;
 const pending=new Map<number,(result:ApiResponse<SaveAnalysisPayload>)=>void>();
@@ -39,9 +40,9 @@ export function select(opts?:{slotIndex?:number;sessionId?:string|null}){
   return run(opts?.sessionId?{type:'select',sessionId:opts.sessionId,slotIndex:opts.slotIndex}:{type:'static'});
 }
 export async function openFile(file:File):Promise<ApiResponse<SaveAnalysisPayload>>{
-  const ext=file.name.split('.').at(-1)?.toLowerCase();
-  if((ext!=='co2'&&ext!=='sl2')||file.size>40*1024*1024 || file.size<64)
-    return {ok:false,error:{code:'INVALID_SAVE_FORMAT',message:'请选择不超过 40 MiB 的 .co2 或 .sl2 游戏存档。'}};
+  const ext=importSaveType(file.name);
+  if(!ext||file.size>40*1024*1024 || file.size<64)
+    return {ok:false,error:{code:'INVALID_SAVE_FORMAT',message:'请选择不超过 40 MiB 的 .co2、.sl2 存档或对应的 .bak 备份。'}};
   try{return await run({type:'import',fileName:file.name,format:ext,modifiedAt:file.lastModified,bytes:await file.arrayBuffer()});}
   catch{return failure('浏览器无法读取这个文件，请重新选择。');}
 }

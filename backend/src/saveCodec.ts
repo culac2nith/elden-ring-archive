@@ -171,18 +171,33 @@ function readSlotSections(data: Buffer, playerOffset: number, registry: Map<numb
   const worldRegionIds = new Set<number>();
   for (let entry = offset + 4; entry < offset + regionSize; entry += 4) worldRegionIds.add(data.readUInt32LE(entry));
   const horse = offset + regionSize;
-  const ngPlus = data.readUInt32LE(horse + 0x44);
-  offset = horse + 0x29 + 0x4c;
+  // RideGameData (0x28), control byte and the serialized BloodStain (0x44).
+  // The clear count is the first uint32 AFTER the bloodstain, not part of its transform.
+  if (data[horse + 0x28] > 1) throw new RangeError('ride data');
+  const clearCountOffset = horse + 0x28 + 1 + 0x44;
+  const clearCount = data.readUInt32LE(clearCountOffset);
+  offset = clearCountOffset + 8;
   offset += 4 + sectionSize(data, offset + 4, 1, 0x10000);
   offset += 0x34 + 8 + 7000 * 16;
   offset += 4 + sectionSize(data, offset + 4, 1, 0x10000);
   offset += 29;
   const flagsEnd = offset + flagSize;
-  if (ngPlus > 9999 || flagsEnd + 1 >= data.length || data[flagsEnd] > 1) throw new RangeError('flags');
+  if (flagsEnd + 1 >= data.length || data[flagsEnd] > 1) throw new RangeError('flags');
   let tail = flagsEnd + 1;
   for (let i = 0; i < 5; i++) tail += sectionSize(data, tail, 1, 0x40000);
   if (tail + 0x20040 > data.length) throw new RangeError('flags tail');
-  return { items, ngPlus, worldRegionIds, flags: Buffer.from(data.subarray(offset, flagsEnd)) };
+  const flags=Buffer.from(data.subarray(offset,flagsEnd));
+  // The game sets flag 50 through 56 for NG through NG+6. Flag 57 covers NG+7 and above.
+  const laps=Array.from({length:8},(_,n)=>n).filter(n=>{
+    const pos=eventFlagPosition(50+n)!;return !!(flags[pos.byte]&pos.mask);
+  });
+  const validCount=clearCount<=9999;
+  let ngPlus:number|null=validCount?clearCount:null;
+  if(laps.length===1){
+    if(validCount&&Math.min(clearCount,7)!==laps[0])ngPlus=null;
+    if(!validCount&&laps[0]<7)ngPlus=laps[0];
+  }
+  return { items, ngPlus, worldRegionIds, flags };
 }
 
 function recoverPlayer(data: Buffer, name: string) {
@@ -233,9 +248,10 @@ export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
         if (!(error instanceof RangeError)) throw error;
       }
     }
-    if (!sections) notes.push(`槽位 ${index} 的物品、周目与事件区块未通过结构校验。`);
+    if (!sections) notes.push(`槽位 ${index+1} 的物品、周目与事件区块未通过结构校验。`);
+    else if(sections.ngPlus===null)notes.push(`槽位 ${index+1} 的周目计数无法核实，仍可读取其物品与事件。`);
     if (!knownProfile || hint.name !== player.name || hint.level !== player.level) {
-      notes.push(`槽位 ${index} 的概要与角色数据未能相互印证。`);
+      notes.push(`槽位 ${index+1} 的概要与角色数据未能相互印证。`);
     }
 
     const items = sections?.items ?? new Set<number>();
@@ -258,7 +274,7 @@ export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
     characters.push({
       profileKey: Buffer.from(key).toString('hex'), sectionsVerified: !!sections,
       summary: { slotIndex: index, ...player, playtimeSeconds: hint.name === player.name ? hint.playtime : 0,
-        ngPlus: sections?.ngPlus ?? 0, active: true },
+        ngPlus: sections?.ngPlus ?? null, ...(sections?.ngPlus==null?{journeySnapshot:'save-'+Buffer.from(hashes.sha256(data)).subarray(0,16).toString('hex')}:{}), active: true },
       items, weapons, highestWeaponLevel, hasMaxWeapon,
       worldRegionIds: sections?.worldRegionIds ?? new Set(),
       hasFlag(id) {

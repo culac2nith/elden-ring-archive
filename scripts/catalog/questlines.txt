@@ -1,12 +1,12 @@
-# NPC | English | edition | warning. Step lines: region | place | stage | positive event evidence | ending/branch
+# NPC | English | edition | warning. Step lines: region | place | stage | positive event evidence | ending/branch | quest good IDs
 @菈妮|Ranni the Witch|base|在三姊妹塔加入菈妮后，交付猎杀指头刀会结束赛尔维斯的支线。
-limgrave_north|艾雷教堂|夜间与自称蕾娜的魔女交谈|1042369410
+limgrave_north|艾雷教堂|夜间与自称蕾娜的魔女交谈|1042369410,1042369407
 liurnia|菈妮魔法师塔|答应为菈妮效力|1034509410
-siofra|黑夜神域|取得猎杀指头刀
-liurnia|菈妮魔法师塔|将猎杀指头刀交给菈妮|1034509421
-ainsel|安瑟尔河主流|在赐福多次与娇小菈妮交谈，追踪灾厄影子
-liurnia|雷亚卢卡利亚大书库|打开满月女王身旁的宝箱，取得暗月戒指
-liurnia|玛努斯·瑟利斯大教堂|为菈妮戴上戒指，完成她的支线|1035420150|终点
+siofra|黑夜神域|取得猎杀指头刀|12027080,1034509421,3749||8159
+liurnia|菈妮魔法师塔|将猎杀指头刀交给菈妮|1034509421,3749
+ainsel|安瑟尔河主流|在赐福多次与娇小菈妮交谈，追踪灾厄影子|12019257,12019258
+liurnia|雷亚卢卡利亚大书库|打开满月女王身旁的宝箱，取得暗月戒指|14000676||8121
+liurnia|玛努斯·瑟利斯大教堂|为菈妮戴上戒指，完成她的支线|1035420150,3750,3751,1034509406|终点
 @壶战士亚历山大|Iron Fist Alexander|base|可跳过早期相遇。法姆·亚兹拉的决斗是此线的终点。
 limgrave_north|风暴山丘|把卡在地里的亚历山大救出来|1043399312
 caelid|红狮子城|参加拉塔恩祭典，战后与他交谈|1051369266

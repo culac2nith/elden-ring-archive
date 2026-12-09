@@ -15,7 +15,7 @@ export interface MapTarget {
   keys:{id:string;asRef?:boolean}[]; locations:JournalLocation[];
 }
 export interface Pin { key:string;layer:Layer;x:number;y:number;ref:boolean;label:string;region:string;target:MapTarget }
-export const mapStatus:Record<Status,string>={held:'已持有',flag:'存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
+export const mapStatus:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
 export function entryTarget(e:JournalEntry,model:JournalModel):MapTarget{
   return {id:e.id,owner:e.id,name:e.name,group:kindNames[e.kind],status:model.entry(e),keys:[{id:e.id}],locations:e.locations};
 }
