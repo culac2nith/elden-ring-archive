@@ -1,0 +1,2124 @@
+[
+  {
+    "id": "elden_ring",
+    "name": "艾尔登法环",
+    "enName": "Elden Ring",
+    "category": "progression",
+    "description": "获得所有成就。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "limgrave_north",
+      "weeping_peninsula",
+      "liurnia",
+      "caelid",
+      "mt_gelmir",
+      "altus_plateau",
+      "leyndell",
+      "mountaintops",
+      "farum_azula",
+      "underground"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": null,
+    "routeSummary": "解锁本体其余 41 项成就（含 3 项结局、4 项传说收集、4 项流程强化与 30 项 Boss 击杀）后自动达成。",
+    "checkRule": {
+      "type": "all_achievements",
+      "eventFlagIds": [],
+      "itemIds": []
+    },
+    "steps": []
+  },
+  {
+    "id": "elden_lord",
+    "name": "艾尔登之王",
+    "enName": "Elden Lord",
+    "category": "ending",
+    "description": "达成“艾尔登之王”结局。",
+    "missable": true,
+    "missableWarning": "若接受王城下水道深处三指癫火且未用米凯拉的针消除，将强制锁定癫火结局，无法触发本结局。",
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": null,
+    "routeSummary": "在灰城罗德尔击败拉达冈与艾尔登之兽后，于濒毁玛莉卡处直接修复艾尔登法环（或置入律法/潜藏者/绝望任意修复卢恩）。",
+    "checkRule": {
+      "type": "event_flag_any",
+      "eventFlagIds": [
+        20
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "elden_lord_final_boss",
+        "name": "击败拉达冈与艾尔登之兽并修复艾尔登法环",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 20,
+        "itemIds": [],
+        "missable": true,
+        "missableWarning": "终战前需确认未处于癫火锁定状态；若已受赐癫火，须先在龙王普拉顿桑克斯战场使用米凯拉的针消除。",
+        "route": "从灰城「艾尔登宝座」赐福向北穿过荆棘雾门，击败黄金律法拉达冈与艾尔登之兽后，在濒毁玛莉卡前互动修复艾尔登法环。"
+      }
+    ]
+  },
+  {
+    "id": "age_of_the_stars",
+    "name": "星星时代",
+    "enName": "Age of the Stars",
+    "category": "ending",
+    "description": "达成“星星时代”结局。",
+    "missable": true,
+    "missableWarning": "须在终战选择结局前完整推进菈妮支线至月光祭坛并赠予暗月戒指；若身负癫火未解除则无法召唤菈妮。",
+    "regionIds": [
+      "liurnia",
+      "underground",
+      "leyndell"
+    ],
+    "primaryRegionId": "liurnia",
+    "primaryBossId": null,
+    "routeSummary": "完成菈妮完整支线取得暗月大剑后，击败艾尔登之兽，在濒毁玛莉卡前的地面召唤蓝色记号触发菈妮结局。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        21
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "age_of_the_stars_ranni_quest",
+        "name": "完成菈妮支线并于月光祭坛玛努斯·瑟利斯大教堂戴上暗月戒指",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3090000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "于卡利亚城寨后「菈妮魔法师塔」侍奉菈妮，击败拉塔恩后取诺克隆恩「猎杀指头刀」交予菈妮，经蕾娜魔法师塔传送至安瑟尔河主流、击败灾厄影子与艾丝缇，乘升降梯至月光祭坛大教堂地下洞穴为菈妮戴上暗月戒指。"
+      },
+      {
+        "id": "age_of_the_stars_summon",
+        "name": "终战后互动地面蓝色召唤记号召唤菈妮",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 21,
+        "itemIds": [],
+        "missable": true,
+        "missableWarning": "切勿误点濒毁玛莉卡直接修复法环，且不能身负未解除的癫火。",
+        "route": "在灰城击败艾尔登之兽后，于濒毁玛莉卡前方地面互动蓝色召唤记号「召唤菈妮」。"
+      }
+    ]
+  },
+  {
+    "id": "lord_of_frenzied_flame",
+    "name": "癫火之王",
+    "enName": "Lord of Frenzied Flame",
+    "category": "ending",
+    "description": "达成“癫火之王”结局。",
+    "missable": true,
+    "missableWarning": "若在受赐癫火前已完成其他结局或使用米凯拉的针镇压了癫火，将无法在本周目达成此结局。",
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": null,
+    "routeSummary": "在王城下水道深处击败恶兆之子蒙格，打破祭坛后隐藏墙并跳下木梁至癫火封印，脱去全部护甲开门受赐癫火，终战后成为癫火之王。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        22
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "frenzied_flame_three_fingers",
+        "name": "深入王城下水道癫火封印受赐癫火",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 320,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从王城或灰城下水道抵达「弃置恶兆的底层」，击败恶兆之子蒙格后攻击后方祭坛开启暗道，逐层跳落木梁至「癫火封印」赐福，卸下全身护甲推开焦灼大门接受三指赐福。"
+      },
+      {
+        "id": "frenzied_flame_ending",
+        "name": "保持癫火状态击败艾尔登之兽并成为癫火之王",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 22,
+        "itemIds": [],
+        "missable": true,
+        "missableWarning": "不可在龙王战场使用米凯拉的针消除癫火。",
+        "route": "击败拉达冈与艾尔登之兽后，直接互动濒毁玛莉卡触发癫火之王结局。"
+      }
+    ]
+  },
+  {
+    "id": "legendary_armaments",
+    "name": "传说中的武器",
+    "enName": "Legendary Armaments",
+    "category": "legendary_weapons",
+    "description": "获得所有传说中的武器（共 9 把）。",
+    "missable": true,
+    "missableWarning": "击败法姆·亚兹拉“黑剑”玛利喀斯后王城将变为灰城，古兰桑克斯的雷电会永久绝版；吞世权杖的贝纳尔入侵也须在黑剑存活时触发。",
+    "regionIds": [
+      "weeping_peninsula",
+      "liurnia",
+      "caelid",
+      "altus_plateau",
+      "leyndell",
+      "mountaintops",
+      "farum_azula"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": null,
+    "routeSummary": "优先在击败黑剑玛利喀斯进入灰城前，前往王城黄金树大教堂西侧石质古龙长枪拾取「古兰桑克斯的雷电」，并触发法姆·亚兹拉贝纳尔入侵拿取「吞世权杖」，其余 7 把可随时补齐。",
+    "checkRule": {
+      "type": "item_collection",
+      "eventFlagIds": [],
+      "itemIds": [
+        2140000,
+        3150000,
+        3090000,
+        4100000,
+        4080000,
+        7100000,
+        3170000,
+        12200000,
+        16090000
+      ]
+    },
+    "steps": [
+      {
+        "id": "sword_of_night_and_flame",
+        "name": "夜与火之剑",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          2140000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从卡利亚城寨「城寨下部」赐福沿城墙高架桥向前走至第二个平台，向左下方屋顶连跳两层后顺梯子进入下方藏宝室开启宝箱获得。"
+      },
+      {
+        "id": "marais_executioners_sword",
+        "name": "玛雷家行刑剑",
+        "regionId": "altus_plateau",
+        "regionName": "亚坛高原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 1039540800,
+        "itemIds": [
+          3150000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "前往亚坛高原西北沼泽的「日荫城」，从「日荫城（内城门）」赐福一路向城顶推进，击败关底 Boss “铁棘”艾隆梅尔后掉落。"
+      },
+      {
+        "id": "dark_moon_greatsword",
+        "name": "暗月大剑",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3090000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "推进菈妮支线直至击败腐败湖尽头的艾丝缇并乘升降梯登上月光祭坛，于「玛努斯·瑟利斯大教堂」赐福旁地洞深处为菈妮戴上暗月戒指后在地面拾取。"
+      },
+      {
+        "id": "grafted_blade_greatsword",
+        "name": "剑骸大剑",
+        "regionId": "weeping_peninsula",
+        "regionName": "啜泣半岛",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 1043300800,
+        "itemIds": [
+          4100000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "前往啜泣半岛最南端「摩恩城」，从「城墙后方」赐福沿城墙跳落海滩，穿过沙洲雾门击败 Boss 狮子混种后直接掉落。"
+      },
+      {
+        "id": "ruins_greatsword",
+        "name": "遗迹大剑",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4080000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "于盖利德「红狮子城」广场（战斗祭典开启前，或击败拉塔恩后与城主杰廉对话刷新城堡状态），从「广场前房间」赐福进入广场击败混种战士与熔炉骑士双 Boss 掉落。"
+      },
+      {
+        "id": "eclipse_shotel",
+        "name": "日蚀钩剑",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          7100000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从巨人山顶北部索尔城「日蚀教堂」赐福处，直接在教堂正前方祭坛尸体上拾取。"
+      },
+      {
+        "id": "golden_order_greatsword",
+        "name": "黄金律法大剑",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3170000
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从化圣雪原东侧冰河尽头进入「安身洞窟」，穿越冰柱裂隙并击败关底 Boss 混种圣骑士后掉落。"
+      },
+      {
+        "id": "devourers_scepter",
+        "name": "吞世权杖",
+        "regionId": "farum_azula",
+        "regionName": "法姆·亚兹拉",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          12200000
+        ],
+        "missable": true,
+        "missableWarning": "须在击败“黑剑”玛利喀斯前前往法姆·亚兹拉大桥侧边反向通道触发叛律者贝纳尔入侵（或在早期宁姆格福习战者破屋直接击杀贝纳尔）。",
+        "route": "从法姆·亚兹拉「大桥侧边」赐福上阶梯后不往黑剑方向走，反向朝左前方下阶梯直行穿过长廊与拱桥，击杀入侵的叛律者贝纳尔后掉落。"
+      },
+      {
+        "id": "bolt_of_gransax",
+        "name": "古兰桑克斯的雷电",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          16090000
+        ],
+        "missable": true,
+        "missableWarning": "击败“黑剑”玛利喀斯后王城将变为灰城，石质古龙长枪会被掩埋，本周目永久无法拾取。",
+        "route": "在王城变为灰城前，从「黄金树大教堂」赐福向西出门乘升降机下楼，出门沿左侧护栏跳上贯穿城区的巨大石质古龙长枪，沿枪身斜向上行即可拾取。"
+      }
+    ]
+  },
+  {
+    "id": "legendary_ashen_remains",
+    "name": "传说中的骨灰",
+    "enName": "Legendary Ashen Remains",
+    "category": "legendary_ashes",
+    "description": "获得所有传说中的骨灰（共 6 个）。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "weeping_peninsula",
+      "liurnia",
+      "caelid",
+      "altus_plateau",
+      "mountaintops",
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": null,
+    "routeSummary": "全 6 份传说骨灰均无绝版风险，分别位于啜泣半岛、盖利德、亚坛高原、永恒之城诺克隆恩、月光祭坛封印监牢及圣树分支艾布雷菲尔。",
+    "checkRule": {
+      "type": "item_collection",
+      "eventFlagIds": [],
+      "itemIds": [
+        207000,
+        200000,
+        256000,
+        257000,
+        258000,
+        223000
+      ]
+    },
+    "steps": [
+      {
+        "id": "mimic_tear_ashes",
+        "name": "仿身泪滴的骨灰",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          207000,
+          207001,
+          207002,
+          207003,
+          207004,
+          207005,
+          207006,
+          207007,
+          207008,
+          207009,
+          207010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败拉塔恩后从陨石坑进入永恒之城诺克隆恩，自「黑夜神域」赐福沿屋顶跳入教堂二层窗口，使用 1 把石剑钥匙解开白雾封印开启宝箱获得。"
+      },
+      {
+        "id": "black_knife_tiche",
+        "name": "“黑刀”狄希",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          200000,
+          200001,
+          200002,
+          200003,
+          200004,
+          200005,
+          200006,
+          200007,
+          200008,
+          200009,
+          200010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "推进菈妮支线登上利耶尼亚西南部月光祭坛，从「月光祭坛」赐福向西北前往「刀之首的封印监牢」，击败 Boss 黑刀之首亚勒托后掉落。"
+      },
+      {
+        "id": "ancient_dragon_knight_kristoff",
+        "name": "“古龙骑士”克里斯托福",
+        "regionId": "altus_plateau",
+        "regionName": "亚坛高原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          256000,
+          256001,
+          256002,
+          256003,
+          256004,
+          256005,
+          256006,
+          256007,
+          256008,
+          256009,
+          256010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从亚坛高原「城外幻影树」赐福向南行至山壁下的「尊贵者的英雄墓地」（需石剑钥匙），通关影怪机关并击败关底 Boss 萨米尔的古英雄后掉落。"
+      },
+      {
+        "id": "redmane_knight_ogha",
+        "name": "“红狮子骑士”奥加",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          257000,
+          257001,
+          257002,
+          257003,
+          257004,
+          257005,
+          257006,
+          257007,
+          257008,
+          257009,
+          257010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败拉塔恩后从「“碎星”拉塔恩」赐福一路向最北端海边峭壁下驰行，进入「英灵地下墓地」击败关底 Boss 腐败树灵后掉落。"
+      },
+      {
+        "id": "lhutel_the_headless",
+        "name": "“无头骑士”露缇尔",
+        "regionId": "weeping_peninsula",
+        "regionName": "啜泣半岛",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          258000,
+          258001,
+          258002,
+          258003,
+          258004,
+          258005,
+          258006,
+          258007,
+          258008,
+          258009,
+          258010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从啜泣半岛「玛莉卡第四教堂」赐福向东进入山坡下的「灵庙原野地下墓地」，拉动机关击败关底 Boss 墓地影子后掉落。"
+      },
+      {
+        "id": "cleanrot_knight_finlay",
+        "name": "“尊腐骑士”芬雷",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          223000,
+          223001,
+          223002,
+          223003,
+          223004,
+          223005,
+          223006,
+          223007,
+          223008,
+          223009,
+          223010
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从圣树分支艾布雷菲尔「祈祷室」赐福沿城墙直行，经过第一个亭子后向右下方平台跳下进入凉亭，再跃入前方带有腐败花与尊腐骑士守卫的小屋开启宝箱获得。"
+      }
+    ]
+  },
+  {
+    "id": "legendary_sorceries_and_incantations",
+    "name": "传说中的魔法与祷告",
+    "enName": "Legendary Sorceries and Incantations",
+    "category": "legendary_spells",
+    "description": "获得所有传说中的魔法与祷告（共 7 个）。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia",
+      "caelid",
+      "mt_gelmir",
+      "mountaintops",
+      "underground"
+    ],
+    "primaryRegionId": "caelid",
+    "primaryBossId": null,
+    "routeSummary": "包含 4 种传说魔法与 3 种传说祷告，均无灰城绝版风险；建议先在火山找到亚兹勒后再推进魔法师瑟莲支线取毁灭流星。",
+    "checkRule": {
+      "type": "item_collection",
+      "eventFlagIds": [],
+      "itemIds": [
+        4220,
+        4361,
+        6720,
+        6110,
+        4210,
+        7090,
+        4200
+      ]
+    },
+    "steps": [
+      {
+        "id": "comet_azur",
+        "name": "亚兹勒的彗星",
+        "regionId": "mt_gelmir",
+        "regionName": "格密尔火山",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4200
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "绕行格密尔火山南侧经「沸滚河终点」至「隐居者村」，穿过亚人女王区域抵达「起源魔法师亚兹勒」赐福，与一旁结晶化的亚兹勒互动直接获得。"
+      },
+      {
+        "id": "stars_of_ruin",
+        "name": "毁灭流星",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4220
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "取得「亚兹勒的彗星」后回宁姆格福驿站街遗迹地下室找魔法师瑟莲领取「瑟利亚封印钥匙」，从盖利德「腐败病教堂」东北侧墓碑后打破隐藏崖壁进入「瑟利亚隐藏洞窟」，在深处封印后与大师卢瑟特互动获得。"
+      },
+      {
+        "id": "rannis_dark_moon",
+        "name": "拉尼的暗月",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4361
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "推进菈妮支线抵达月光祭坛，前往西南角「希耶罗那魔法师塔」阅读石像谜题后击杀三只大睿智兽（悬崖壁、东北崖边、东南灵魂气流高空），解除封印登塔顶开启宝箱获得。"
+      },
+      {
+        "id": "founding_rain_of_stars",
+        "name": "创星雨",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4210
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从巨人山顶「结冰湖」赐福沿山脊行至「异端魔法师塔」对面的断桥，利用七色石或雪雾提示沿隐形桥直走过峡谷，中段向左拐上透明楼梯进入塔内顶层宝箱拾取。"
+      },
+      {
+        "id": "flame_of_the_fell_god",
+        "name": "恶神火焰",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          6110
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从利耶尼亚南部「利耶尼亚湖（湖边）」赐福沿西侧坡道向上攀至高台，进入「小偷的封印监牢」击败 Boss “偷火贼”亚丹后掉落。"
+      },
+      {
+        "id": "greyolls_roar",
+        "name": "桂奥尔的咆哮",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          7090
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "前往龙墓「法洛斯要塞」赐福旁击杀沉睡的“老龙”桂奥尔（可用出血武器安全修脚），随后传送至盖利德南部「大龙飨教堂」消耗 3 颗龙心脏于祭坛兑换。"
+      },
+      {
+        "id": "elden_stars",
+        "name": "艾尔登流星",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          6720
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从深根底层「大瀑布顶端」赐福出发，沿悬崖边巨大树根走至前方树干洞口进入蚂蚁洞穴，清理喷酸巨蚁后在洞穴内侧尸体上拾取。"
+      }
+    ]
+  },
+  {
+    "id": "legendary_talismans",
+    "name": "传说中的护符",
+    "enName": "Legendary Talismans",
+    "category": "legendary_talismans",
+    "description": "获得所有传说中的护符（共 8 个）。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia",
+      "caelid",
+      "altus_plateau",
+      "leyndell",
+      "mountaintops",
+      "farum_azula",
+      "underground"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": null,
+    "routeSummary": "8 枚传说护符全部不可错过，其中「黄金树的恩惠+2」需在击败黑剑进入灰城罗德尔后方可获取。",
+    "checkRule": {
+      "type": "item_collection",
+      "eventFlagIds": [],
+      "itemIds": [
+        3070,
+        1051,
+        3090,
+        1140,
+        4003,
+        1221,
+        3060,
+        1042
+      ]
+    },
+    "steps": [
+      {
+        "id": "radagon_icon",
+        "name": "拉达冈的肖像",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3070
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从魔法学院雷亚卢卡利亚「讨论室」赐福出门至广场，立刻向右转跳下围栏，沿右侧走廊爬上梯子经破窗进入讨论室二楼走廊开启宝箱获得。"
+      },
+      {
+        "id": "radagons_soreseal",
+        "name": "拉达冈的糜烂烙印",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          1051
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从龙墓「法洛斯要塞」赐福进入要塞大厅，顶着蝙蝠直冲至后方爬梯上城顶，跳过屋顶缺口逐层下落至下层通道，在尽头木台尸体上拾取。"
+      },
+      {
+        "id": "godfrey_icon",
+        "name": "葛孚雷的肖像",
+        "regionId": "altus_plateau",
+        "regionName": "亚坛高原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3090
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从亚坛高原「迪可达斯大升降机」赐福向东北草坪行进，使用 1 把石剑钥匙开启「黄金一族的封印监牢」，击败 Boss “接肢”葛孚亚后掉落。"
+      },
+      {
+        "id": "moon_of_nokstella",
+        "name": "月亮的诺克斯黛拉",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          1140
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从「永恒之城诺克斯黛拉」赐福沿左侧阶梯一路上行，躲避滚落铁球穿过城门直抵最高处神殿，在巨大骸骨王座正下方开启宝箱获得。"
+      },
+      {
+        "id": "dragoncrest_greatshield_talisman",
+        "name": "龙徽大盾护符",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          4003
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从圣树分支艾布雷菲尔「排水通道」赐福出门爬上右侧梯子，经树枝绕至教堂顶部破洞，踩木梁跳落至下方平台，清理腐败眷属后开启宝箱获得。"
+      },
+      {
+        "id": "marikas_soreseal",
+        "name": "玛莉卡的糜烂烙印",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          1221
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从圣树分支艾布雷菲尔「祈祷室」赐福跳落至最底层王室幽魂巡逻的狭长通道，沿南端直走到底用 1 把石剑钥匙解开白雾房间，在雕像下拾取。"
+      },
+      {
+        "id": "old_lords_talisman",
+        "name": "古王护符",
+        "regionId": "farum_azula",
+        "regionName": "法姆·亚兹拉",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          3060
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从法姆·亚兹拉「大桥侧边」赐福上阶梯后转向反方向（左前方）下阶梯，穿过长廊与拱桥进入尽头小塔楼，击败守卫兽人后开启宝箱获得。"
+      },
+      {
+        "id": "erdtrees_favor_2",
+        "name": "黄金树的恩惠+2",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [
+          1042
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败黑剑使王城变为灰城后，传送至「禁域」赐福反向往西乘电梯回城，下楼进入三只腐烂树灵盘踞的沙丘广场，贴左侧边缘疾跑至突出树根端拾取。"
+      }
+    ]
+  },
+  {
+    "id": "roundtable_hold",
+    "name": "圆桌厅堂",
+    "enName": "Roundtable Hold",
+    "category": "progression",
+    "description": "到达圆桌厅堂。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "limgrave_north"
+    ],
+    "primaryRegionId": "limgrave_north",
+    "primaryBossId": null,
+    "routeSummary": "取得灵马后，挑战恶兆妖鬼玛尔基特或在宁姆格福与啜泣半岛之外的任意地面赐福休息，接受梅琳娜邀请即可传送抵达。",
+    "checkRule": {
+      "type": "event_flag_any",
+      "eventFlagIds": [
+        104,
+        71190
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "arrive_roundtable_hold",
+        "name": "接受梅琳娜邀请传送至圆桌厅堂",
+        "regionId": "limgrave_north",
+        "regionName": "宁姆格福北",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 104,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "于「关卡前方」赐福获取灵马托雷特后，前往风暴山丘挑战恶兆妖鬼或绕过史东薇尔城在利耶尼亚/盖利德任意赐福坐火，对话选择前往圆桌厅堂。"
+      }
+    ]
+  },
+  {
+    "id": "great_rune",
+    "name": "大卢恩",
+    "enName": "Great Rune",
+    "category": "progression",
+    "description": "获得大卢恩的力量。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "limgrave_north",
+      "caelid",
+      "altus_plateau",
+      "leyndell"
+    ],
+    "primaryRegionId": "limgrave_north",
+    "primaryBossId": null,
+    "routeSummary": "击败任意一位持有可激活大卢恩的碎片君王（最快为葛瑞克），前往对应神授塔顶层双指处恢复大卢恩力量。",
+    "checkRule": {
+      "type": "event_flag_any",
+      "eventFlagIds": [
+        191,
+        192,
+        193,
+        194,
+        195,
+        196
+      ],
+      "itemIds": [
+        191,
+        192,
+        193,
+        194,
+        195,
+        196
+      ]
+    },
+    "steps": [
+      {
+        "id": "restore_any_great_rune",
+        "name": "在神授塔顶层恢复任意一枚碎片君王大卢恩",
+        "regionId": "limgrave_north",
+        "regionName": "宁姆格福北",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 191,
+        "itemIds": [
+          191,
+          192,
+          193,
+          194,
+          195,
+          196
+        ],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败史东薇尔城“接肢”葛瑞克后，从「城墙塔」或正门向右穿过宁姆格福神授桥（利用尽头传送门跨过断桥），乘升降梯至宁姆格福神授塔顶端激活葛瑞克的大卢恩。"
+      }
+    ]
+  },
+  {
+    "id": "erdtree_aflame",
+    "name": "黄金树烧毁",
+    "enName": "Erdtree Aflame",
+    "category": "progression",
+    "description": "以火种烧毁黄金树。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": null,
+    "routeSummary": "主线必经流程：在巨人山顶击败火焰巨人，沿巨大铁链登上巨人火焰大锅边缘赐福，与梅琳娜对话（或以癫火自身为火种）点燃黄金树。",
+    "checkRule": {
+      "type": "event_flag_any",
+      "eventFlagIds": [
+        118,
+        300
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "burn_the_erdtree",
+        "name": "在巨人火焰大锅赐福点燃黄金树",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": 118,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败火焰巨人后，从「火焰巨人」赐福向东南绕行大锅边缘到达「巨人火焰大锅」赐福，休息并选择听从梅琳娜的话（或独自倾听火焰）。"
+      }
+    ]
+  },
+  {
+    "id": "god_slaying_armament",
+    "name": "弑神武器",
+    "enName": "God-Slaying Armament",
+    "category": "progression",
+    "description": "将任一武器强化至最高阶段。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops",
+      "underground",
+      "farum_azula"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": null,
+    "routeSummary": "将任意一把普通武器强化至 +25（需古龙岩锻造石），或任意一把特殊武器强化至 +10（需古龙岩失色锻造石，最速路径在蒙格温王朝）。",
+    "checkRule": {
+      "type": "max_upgrade",
+      "eventFlagIds": [],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "upgrade_weapon_max",
+        "name": "在铁匠修古处将任一武器强化至 +25 或失色 +10",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": null,
+        "graceId": null,
+        "eventFlagId": null,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "最速获取古龙岩失色锻造石：前往蒙格温王朝「王朝庙中段」赐福，出洞沿右侧台阶跑至鲜血信徒跪拜的雕像下开启宝箱，回圆桌厅堂铁匠修古处将任意失色武器强化至 +10。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_godrick",
+    "name": "碎片君王葛瑞克",
+    "enName": "Shardbearer Godrick",
+    "category": "boss",
+    "description": "打倒碎片君王“接肢”葛瑞克。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "limgrave_north"
+    ],
+    "primaryRegionId": "limgrave_north",
+    "primaryBossId": "limgrave_north_01_godrick",
+    "routeSummary": "通关史东薇尔城抵达深处小房间赐福，击败关底碎片君王“接肢”葛瑞克。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        10000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_godrick",
+        "name": "击败“接肢”葛瑞克",
+        "regionId": "limgrave_north",
+        "regionName": "宁姆格福北",
+        "bossId": "limgrave_north_01_godrick",
+        "graceId": null,
+        "eventFlagId": 10000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从史东薇尔城「深处小房间」赐福出门左转，直接进入黄金雾门迎战葛瑞克。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_radahn",
+    "name": "碎片君王拉塔恩",
+    "enName": "Shardbearer Radahn",
+    "category": "boss",
+    "description": "打倒碎片君王“碎星”拉塔恩。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "caelid"
+    ],
+    "primaryRegionId": "caelid",
+    "primaryBossId": "caelid_26_radahn",
+    "routeSummary": "抵达亚坛高原或推进菈妮支线触发红狮子城战斗祭典，经海滩传送门进入哭嚎沙丘击败“碎星”拉塔恩。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1252380800,
+        9130
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_radahn",
+        "name": "击败“碎星”拉塔恩",
+        "regionId": "caelid",
+        "regionName": "盖利德",
+        "bossId": "caelid_26_radahn",
+        "graceId": null,
+        "eventFlagId": 1252380800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从红狮子城「广场前房间」赐福进入广场与城主杰廉对话开启祭典，穿过教堂乘后方升降机下海滩，互动传送门进入哭嚎沙丘战场。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_morgott",
+    "name": "碎片君王蒙葛特",
+    "enName": "Shardbearer Morgott",
+    "category": "boss",
+    "description": "打倒碎片君王“恶兆王”蒙葛特。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": "boss_leyndell_02_morgott",
+    "routeSummary": "主线必经 Boss：在王城罗德尔击败葛孚雷黄金幻影后，沿树枝攀至女王闺阁并登上艾尔登宝座击败蒙葛特。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        11000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_morgott",
+        "name": "击败“恶兆王”蒙葛特",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": "boss_leyndell_02_morgott",
+        "graceId": null,
+        "eventFlagId": 11000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从王城罗德尔「女王闺阁」赐福出门右转沿石阶直上艾尔登宝座广场，触发与“恶兆王”蒙葛特的战斗。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_rykard",
+    "name": "碎片君王拉卡德",
+    "enName": "Shardbearer Rykard",
+    "category": "boss",
+    "description": "打倒碎片君王“亵渎君王”拉卡德。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mt_gelmir"
+    ],
+    "primaryRegionId": "mt_gelmir",
+    "primaryBossId": "boss_gelmir_05_rykard",
+    "routeSummary": "完成火山官邸刺杀委托由塔妮丝直接传送，或穿过火山官邸隐藏通道经艾格蕾教堂抵达觐见厅击败大蛇与拉卡德。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        16000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_rykard",
+        "name": "击败噬神大蛇 / “亵渎君王”拉卡德",
+        "regionId": "mt_gelmir",
+        "regionName": "格密尔火山",
+        "bossId": "boss_gelmir_05_rykard",
+        "graceId": null,
+        "eventFlagId": 16000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从火山官邸「觐见厅前」赐福穿过雾门，先拾取入口左侧的「大蛇狩猎矛」装备后再触发与噬神大蛇及拉卡德的两阶段战斗。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_malenia",
+    "name": "碎片君王玛莲妮亚",
+    "enName": "Shardbearer Malenia",
+    "category": "boss",
+    "description": "打倒碎片君王“米凯拉的锋刃”玛莲妮亚。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": "boss_mt_19_malenia",
+    "routeSummary": "集齐圣树秘密符节左右两半经化圣雪原仪典镇进入米凯拉的圣树，一路深入艾布雷菲尔最底层圣树根部击败玛莲妮亚。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        15000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_malenia",
+        "name": "击败“米凯拉的锋刃”玛莲妮亚",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": "boss_mt_19_malenia",
+        "graceId": null,
+        "eventFlagId": 15000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从圣树分支艾布雷菲尔「排水通道」穿过腐败教堂乘升降梯降至最底层「圣树底层」赐福，穿过正前方雾门挑战玛莲妮亚。"
+      }
+    ]
+  },
+  {
+    "id": "shardbearer_mohg",
+    "name": "碎片君王蒙格",
+    "enName": "Shardbearer Mohg",
+    "category": "boss",
+    "description": "打倒碎片君王“鲜血君王”蒙格。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_06_mohg_lord_of_blood",
+    "routeSummary": "通过白面具梵雷支线「纯血骑士勋章」或化圣雪原西侧沾血传送门进入蒙格温王朝，登顶王朝庙击败“鲜血君王”蒙格。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12050800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_mohg_lord_of_blood",
+        "name": "击败“鲜血君王”蒙格",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_06_mohg_lord_of_blood",
+        "graceId": null,
+        "eventFlagId": 12050800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从蒙格温王朝「王朝庙中段」赐福上阶梯穿过雕像广场，乘前方升降梯直达王朝庙顶层雾门迎战蒙格（建议灵药调配净血结晶露滴）。"
+      }
+    ]
+  },
+  {
+    "id": "margit_the_fell_omen",
+    "name": "“恶兆妖鬼”玛尔基特",
+    "enName": "Margit, the Fell Omen",
+    "category": "boss",
+    "description": "打倒“恶兆妖鬼”玛尔基特。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "limgrave_north"
+    ],
+    "primaryRegionId": "limgrave_north",
+    "primaryBossId": "limgrave_north_03_margit",
+    "routeSummary": "沿风暴山丘大道向西北直行至史东薇尔城前，在城前隧道击败把守入口的“恶兆妖鬼”玛尔基特。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        10000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_margit",
+        "name": "击败“恶兆妖鬼”玛尔基特",
+        "regionId": "limgrave_north",
+        "regionName": "宁姆格福北",
+        "bossId": "limgrave_north_03_margit",
+        "graceId": null,
+        "eventFlagId": 10000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从宁姆格福「通往城墙的隧道」赐福向前穿过拱门雾门，即可挑战恶兆妖鬼玛尔基特。"
+      }
+    ]
+  },
+  {
+    "id": "leonine_misbegotten",
+    "name": "狮子混种",
+    "enName": "Leonine Misbegotten",
+    "category": "boss",
+    "description": "打倒狮子混种。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "weeping_peninsula"
+    ],
+    "primaryRegionId": "weeping_peninsula",
+    "primaryBossId": "weeping_peninsula_10_leonine_misbegotten",
+    "routeSummary": "前往啜泣半岛最南端摩恩城，穿越城墙与水母海滩后击败关底 Boss 狮子混种（同时掉落传说武器剑骸大剑）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1043300800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_leonine_misbegotten",
+        "name": "击败狮子混种",
+        "regionId": "weeping_peninsula",
+        "regionName": "啜泣半岛",
+        "bossId": "weeping_peninsula_10_leonine_misbegotten",
+        "graceId": null,
+        "eventFlagId": 1043300800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从摩恩城「城墙后方」赐福沿城墙向右跳下木架抵海滩，绕过灵体水母穿过木桥与雾门迎战狮子混种。"
+      }
+    ]
+  },
+  {
+    "id": "red_wolf_of_radagon",
+    "name": "拉达冈的红狼",
+    "enName": "Red Wolf of Radagon",
+    "category": "boss",
+    "description": "打倒拉达冈的红狼。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia"
+    ],
+    "primaryRegionId": "liurnia",
+    "primaryBossId": "liurnia_14_red_wolf",
+    "routeSummary": "取得学院辉石钥匙进入魔法学院雷亚卢卡利亚，穿过墓地与校舍教室直抵讨论室击败拉达冈的红狼。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        14000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_red_wolf_of_radagon",
+        "name": "击败拉达冈的红狼",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": "liurnia_14_red_wolf",
+        "graceId": null,
+        "eventFlagId": 14000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从魔法学院「校舍内的教室」赐福穿过长廊与魔法师阶梯，沿书架台阶上行进入讨论室雾门击败拉达冈的红狼。"
+      }
+    ]
+  },
+  {
+    "id": "rennala_queen_of_the_full_moon",
+    "name": "“满月女王”蕾娜菈",
+    "enName": "Rennala, Queen of the Full Moon",
+    "category": "boss",
+    "description": "打倒“满月女王”蕾娜菈。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia"
+    ],
+    "primaryRegionId": "liurnia",
+    "primaryBossId": "liurnia_15_rennala",
+    "routeSummary": "击败讨论室拉达冈的红狼后，跨过落石阶梯、击败卡利亚骑士穆格拉姆并乘升降梯登上大书库击败满月女王蕾娜菈。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        14000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_rennala",
+        "name": "击败“满月女王”蕾娜菈",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": "liurnia_15_rennala",
+        "graceId": null,
+        "eventFlagId": 14000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从魔法学院「讨论室」赐福出门，沿广场右侧残破阶梯跳上并避开滚落铁球，穿过卡利亚骑士守卫的大厅乘升降梯直抵雷亚卢卡利亚大书库推门迎战。"
+      }
+    ]
+  },
+  {
+    "id": "royal_knight_loretta",
+    "name": "“禁卫骑士”罗蕾塔",
+    "enName": "Royal Knight Loretta",
+    "category": "boss",
+    "description": "打倒“禁卫骑士”罗蕾塔。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia"
+    ],
+    "primaryRegionId": "liurnia",
+    "primaryBossId": "liurnia_24_loretta",
+    "routeSummary": "穿过利耶尼亚西北角的卡利亚城寨抵达城寨上部，在满月水池击败“禁卫骑士”罗蕾塔（击败后可通往三姊妹塔开启菈妮支线）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1035500800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_royal_knight_loretta",
+        "name": "击败“禁卫骑士”罗蕾塔",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": "liurnia_24_loretta",
+        "graceId": null,
+        "eventFlagId": 1035500800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从卡利亚城寨「城寨上部」赐福穿过狼群与巨型骑士把守的石阶，推开拱门进入圆形水池广场击败罗蕾塔幻影。"
+      }
+    ]
+  },
+  {
+    "id": "magma_wyrm_makar",
+    "name": "“熔岩土龙”马卡尔",
+    "enName": "Magma Wyrm Makar",
+    "category": "boss",
+    "description": "打倒“熔岩土龙”马卡尔。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "liurnia",
+      "altus_plateau"
+    ],
+    "primaryRegionId": "liurnia",
+    "primaryBossId": "liurnia_26_makar",
+    "routeSummary": "从利耶尼亚最北端峡谷底进入古遗迹断崖，逐层攀爬矿洞与升降梯抵达顶层熔岩洞穴击败“熔岩土龙”马卡尔（免符节通往亚坛高原）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        39200800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_magma_wyrm_makar",
+        "name": "击败“熔岩土龙”马卡尔",
+        "regionId": "liurnia",
+        "regionName": "利耶尼亚",
+        "bossId": "liurnia_26_makar",
+        "graceId": null,
+        "eventFlagId": 39200800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从利耶尼亚北部峡谷进入「古遗迹断崖」，沿途攀爬至「古遗迹断崖（对岸）」赐福，沿走廊直行穿过雾门迎战马卡尔。"
+      }
+    ]
+  },
+  {
+    "id": "elemer_of_the_briar",
+    "name": "“铁棘”艾隆梅尔",
+    "enName": "Elemer of the Briar",
+    "category": "boss",
+    "description": "打倒“铁棘”艾隆梅尔。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "altus_plateau"
+    ],
+    "primaryRegionId": "altus_plateau",
+    "primaryBossId": "boss_altus_13_elemer",
+    "routeSummary": "深入亚坛高原西北毒沼中的日荫城，穿城而上在城主大厅击败“铁棘”艾隆梅尔（同时掉落传说武器玛雷家行刑剑）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1039540800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_elemer_of_the_briar",
+        "name": "击败“铁棘”艾隆梅尔",
+        "regionId": "altus_plateau",
+        "regionName": "亚坛高原",
+        "bossId": "boss_altus_13_elemer",
+        "graceId": null,
+        "eventFlagId": 1039540800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从日荫城「日荫城（内城门）」赐福出发，绕过沼泽爬梯上城墙并乘升降梯抵达顶层走廊，穿过尊腐骑士守卫的通道进入城主大厅雾门。"
+      }
+    ]
+  },
+  {
+    "id": "godskin_noble",
+    "name": "神皮贵族",
+    "enName": "Godskin Noble",
+    "category": "boss",
+    "description": "打倒神皮贵族。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mt_gelmir"
+    ],
+    "primaryRegionId": "mt_gelmir",
+    "primaryBossId": "boss_gelmir_03_godskin_noble",
+    "routeSummary": "击破火山官邸客房右侧隐藏墙进入牢镇，穿越屋顶与熔岩街巷至艾格蕾教堂击败把守蛇之羊膜的“神皮贵族”。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        16000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_godskin_noble",
+        "name": "击败艾格蕾教堂神皮贵族",
+        "regionId": "mt_gelmir",
+        "regionName": "格密尔火山",
+        "bossId": "boss_gelmir_03_godskin_noble",
+        "graceId": null,
+        "eventFlagId": 16000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从火山官邸「牢镇教堂」赐福沿屋顶跳至熔岩街区，拉动机关升起教堂前铁桥捷径，进入艾格蕾教堂雾门击败神皮贵族。"
+      }
+    ]
+  },
+  {
+    "id": "godfrey_the_first_lord",
+    "name": "“初始之王”葛孚雷",
+    "enName": "Godfrey the First Lord",
+    "category": "boss",
+    "description": "打倒“初始之王”葛孚雷。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": "boss_leyndell_01_godfrey_shade",
+    "routeSummary": "主线必经 Boss：进入王城罗德尔后沿巨龙翅膀与盘绕树根攀上黄金树大教堂，击败“初始之王”葛孚雷的黄金幻影。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        11000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_godfrey_golden_shade",
+        "name": "击败“初始之王”葛孚雷（黄金幻影）",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": "boss_leyndell_01_godfrey_shade",
+        "graceId": null,
+        "eventFlagId": 11000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从王城罗德尔「王城西边城墙」赐福向南行至黄金树巨根，沿树根一路向上穿过雾门进入黄金树大教堂击败葛孚雷幻影。"
+      }
+    ]
+  },
+  {
+    "id": "mohg_the_omen",
+    "name": "“恶兆之子”蒙格",
+    "enName": "Mohg, the Omen",
+    "category": "boss",
+    "description": "打倒“恶兆之子”蒙格。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": "boss_leyndell_03_mohg_omen",
+    "routeSummary": "从王城水井（或灰城敞开的下水道井口）进入弃置恶兆的地底，穿越复杂管道迷宫乘电梯降至最底层击败“恶兆之子”蒙格。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        35000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_mohg_the_omen",
+        "name": "击败“恶兆之子”蒙格",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": "boss_leyndell_03_mohg_omen",
+        "graceId": null,
+        "eventFlagId": 35000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从王城下水道「大道旁露台」下方水井进入「地底大道旁」赐福，穿过管道迷宫开启铁门捷径并乘底层升降梯至「弃置恶兆的底层」赐福，穿过雾门击败蒙格。"
+      }
+    ]
+  },
+  {
+    "id": "hoarah_loux_the_warrior",
+    "name": "战士荷莱·露",
+    "enName": "Hoarah Loux the Warrior",
+    "category": "boss",
+    "description": "打倒战士荷莱·露。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "leyndell"
+    ],
+    "primaryRegionId": "leyndell",
+    "primaryBossId": "boss_leyndell_09_godfrey_hoarah_loux",
+    "routeSummary": "主线必经 Boss：在灰城罗德尔击败百智爵士基甸·奥夫尼尔后，再登艾尔登宝座击败葛孚雷真身与二阶段战士荷莱·露。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        11050800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_hoarah_loux",
+        "name": "击败“初始之王”葛孚雷 / 战士荷莱·露",
+        "regionId": "leyndell",
+        "regionName": "王城与灰城",
+        "bossId": "boss_leyndell_09_godfrey_hoarah_loux",
+        "graceId": null,
+        "eventFlagId": 11050800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "在灰城罗德尔从「女王闺阁」赐福出门右转沿石阶登顶艾尔登宝座，穿过雾门迎战初始之王葛孚雷及其二阶段战士荷莱·露。"
+      }
+    ]
+  },
+  {
+    "id": "commander_niall",
+    "name": "老将尼奥",
+    "enName": "Commander Niall",
+    "category": "boss",
+    "description": "打倒老将尼奥。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": "boss_mt_08_commander_niall",
+    "routeSummary": "穿越巨人山顶北部索尔城抵达城顶广场，击败召唤失乡骑士双灵体的“老将尼奥”（击败后可于塔顶取得圣树秘密符节左半）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1051570800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_commander_niall",
+        "name": "击败老将尼奥",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": "boss_mt_08_commander_niall",
+        "graceId": null,
+        "eventFlagId": 1051570800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从索尔城「日蚀教堂」赐福或已激活的城门升降梯捷径上至城顶石阶，穿过雾门迎战老将尼奥（可用魅惑树枝策反其失乡骑士）。"
+      }
+    ]
+  },
+  {
+    "id": "fire_giant",
+    "name": "火焰巨人",
+    "enName": "Fire Giant",
+    "category": "boss",
+    "description": "打倒火焰巨人。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": "boss_mt_01_fire_giant",
+    "routeSummary": "主线必经 Boss：抵达巨人山顶东南部火焰大锅下方，跨过铁链进入雪谷击败守卫大锅的火焰巨人。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        1052520800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_fire_giant",
+        "name": "击败火焰巨人",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": "boss_mt_01_fire_giant",
+        "graceId": null,
+        "eventFlagId": 1052520800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从巨人山顶「大锅下」赐福向东跨越巨大铁链（南/北链均可），穿过雾门进入雪谷挑战火焰巨人。"
+      }
+    ]
+  },
+  {
+    "id": "loretta_knight_of_the_haligtree",
+    "name": "“圣树骑士”罗蕾塔",
+    "enName": "Loretta, Knight of the Haligtree",
+    "category": "boss",
+    "description": "打倒“圣树骑士”罗蕾塔。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "mountaintops"
+    ],
+    "primaryRegionId": "mountaintops",
+    "primaryBossId": "boss_mt_18_loretta_haligtree",
+    "routeSummary": "经化圣雪原仪典镇传送门抵达米凯拉的圣树，穿越树冠与圣树镇抵达尽头长桥，击败守卫艾布雷菲尔入口的“圣树骑士”罗蕾塔。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        15000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_loretta_haligtree",
+        "name": "击败“圣树骑士”罗蕾塔",
+        "regionId": "mountaintops",
+        "regionName": "巨人山顶与雪原",
+        "bossId": "boss_mt_18_loretta_haligtree",
+        "graceId": null,
+        "eventFlagId": 15000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从米凯拉的圣树「圣树镇」赐福乘已开启的升降梯捷径下行，穿过法师石桥进入雾门击败圣树骑士罗蕾塔。"
+      }
+    ]
+  },
+  {
+    "id": "godskin_duo",
+    "name": "神皮双人组",
+    "enName": "Godskin Duo",
+    "category": "boss",
+    "description": "打倒神皮双人组。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "farum_azula"
+    ],
+    "primaryRegionId": "farum_azula",
+    "primaryBossId": "boss_fa_01_godskin_duo",
+    "routeSummary": "主线必经 Boss：推进逐渐崩毁的法姆·亚兹拉至龙教堂祭坛，击败共享血条的神皮使徒与神皮贵族双人组。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        13000850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_godskin_duo",
+        "name": "击败神皮双人组",
+        "regionId": "farum_azula",
+        "regionName": "法姆·亚兹拉",
+        "bossId": "boss_fa_01_godskin_duo",
+        "graceId": null,
+        "eventFlagId": 13000850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从法姆·亚兹拉「龙教堂（耳堂）」赐福（或「龙教堂」下楼）穿过雾门迎战神皮双人组（极弱催眠壶）。"
+      }
+    ]
+  },
+  {
+    "id": "maliketh_the_black_blade",
+    "name": "“黑剑”玛利喀斯",
+    "enName": "Maliketh the Black Blade",
+    "category": "boss",
+    "description": "打倒“黑剑”玛利喀斯。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "farum_azula"
+    ],
+    "primaryRegionId": "farum_azula",
+    "primaryBossId": "boss_fa_03_maliketh",
+    "routeSummary": "主线必经 Boss：击败神皮双人组后沿龙城高层推进至大桥侧边，跨过大桥击败野兽祭司与“黑剑”玛利喀斯（注意：击败后王城将永久变为灰城）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        13000800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_maliketh",
+        "name": "击败野兽祭司 / “黑剑”玛利喀斯",
+        "regionId": "farum_azula",
+        "regionName": "法姆·亚兹拉",
+        "bossId": "boss_fa_03_maliketh",
+        "graceId": null,
+        "eventFlagId": 13000800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从法姆·亚兹拉「大桥侧边」赐福沿石阶直上大桥，绕过或击败大树守卫后穿过尽头雾门迎战野兽祭司及二阶段黑剑玛利喀斯。"
+      }
+    ]
+  },
+  {
+    "id": "dragonlord_placidusax",
+    "name": "“龙王”普拉顿桑克斯",
+    "enName": "Dragonlord Placidusax",
+    "category": "boss",
+    "description": "打倒“龙王”普拉顿桑克斯。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "farum_azula"
+    ],
+    "primaryRegionId": "farum_azula",
+    "primaryBossId": "boss_fa_02_placidusax",
+    "routeSummary": "从法姆·亚兹拉大桥侧边乘升降梯下楼，跳下南侧悬崖浮空平台并躺在空置石墓中，穿越时间风暴击败隐藏追忆 Boss“龙王”普拉顿桑克斯。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        13000830
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_placidusax",
+        "name": "击败“龙王”普拉顿桑克斯",
+        "regionId": "farum_azula",
+        "regionName": "法姆·亚兹拉",
+        "bossId": "boss_fa_02_placidusax",
+        "graceId": null,
+        "eventFlagId": 13000830,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从法姆·亚兹拉「大桥侧边」赐福乘后方升降梯下至教堂，直行出门奔向正前方悬崖边，低头依次跳落至悬浮残垣大平台，互动空缺石凹槽选择「躺下」进入龙王战场。"
+      }
+    ]
+  },
+  {
+    "id": "ancestor_spirit",
+    "name": "祖灵",
+    "enName": "Ancestor Spirit",
+    "category": "boss",
+    "description": "打倒祖灵。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_05_ancestor_spirit",
+    "routeSummary": "由雾林希芙拉河井深入地下希芙拉河，点亮平原全部 8 座火盆后触摸角骸灵地发光鹿骸进入雾门击败祖灵。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12080800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_ancestor_spirit",
+        "name": "点亮希芙拉河 8 座火盆并击败祖灵",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_05_ancestor_spirit",
+        "graceId": null,
+        "eventFlagId": 12080800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从「希芙拉河（岸边）」赐福出发点亮河谷分布的 8 座石柱火盆，返回「信仰者森林」旁阶梯登顶角骸灵地，触碰发光鹿骸传送至战场击败祖灵。"
+      }
+    ]
+  },
+  {
+    "id": "mimic_tear",
+    "name": "仿身泪滴",
+    "enName": "Mimic Tear",
+    "category": "boss",
+    "description": "打倒仿身泪滴。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_01_mimic_tear",
+    "routeSummary": "击败碎星拉塔恩后由雾林南侧陨石坑进入永恒之城诺克隆恩，沿城区屋顶直抵中段雾门击败复制自身配置的仿身泪滴。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12020850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_mimic_tear",
+        "name": "击败仿身泪滴",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_01_mimic_tear",
+        "graceId": null,
+        "eventFlagId": 12020850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "击败拉塔恩后从海德要塞西侧大陨石坑跳下进入「永恒之城诺克隆恩」赐福，沿建筑屋顶与廊道向前穿过雾门击败仿身泪滴（进门前可先卸下武器再穿回）。"
+      }
+    ]
+  },
+  {
+    "id": "regal_ancestor_spirit",
+    "name": "祖灵之王",
+    "enName": "Regal Ancestor Spirit",
+    "category": "boss",
+    "description": "打倒祖灵之王。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_04_regal_ancestor_spirit",
+    "routeSummary": "在永恒之城诺克隆恩击败仿身泪滴后进入祖灵森林，点亮全部 6 座火盆并触碰上方角骸灵地鹿骸击败追忆 Boss 祖灵之王。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12090800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_regal_ancestor_spirit",
+        "name": "点亮祖灵森林 6 座火盆并击败祖灵之王",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_04_regal_ancestor_spirit",
+        "graceId": null,
+        "eventFlagId": 12090800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从「祖灵森林」赐福出发点亮森林区域内全部 6 座石柱火盆，随后返回东侧阶梯上方的角骸灵地触碰发光鹿骸，进入战场击败祖灵之王。"
+      }
+    ]
+  },
+  {
+    "id": "valiant_gargoyle",
+    "name": "英雄石像鬼",
+    "enName": "Valiant Gargoyle",
+    "category": "boss",
+    "description": "打倒英雄石像鬼。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_02_valiant_gargoyles",
+    "routeSummary": "从诺克隆恩祖灵森林北侧悬崖进入希芙拉导水桥，穿过熔炉骑士驻守的水道抵达大瀑布水池击败双英雄石像鬼（通往深根底层）。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12020800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_valiant_gargoyle",
+        "name": "击败英雄石像鬼双人组",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_02_valiant_gargoyles",
+        "graceId": null,
+        "eventFlagId": 12020800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从「祖灵森林」向北贴崖行至水母区进入希芙拉导水桥，行至「面朝导水桥的断崖」赐福穿过水道阶梯进入瀑布水池雾门迎战双石像鬼。"
+      }
+    ]
+  },
+  {
+    "id": "dragonkin_soldier_of_nokstella",
+    "name": "诺克斯黛拉的龙人士兵",
+    "enName": "Dragonkin Soldier of Nokstella",
+    "category": "boss",
+    "description": "打倒诺克斯黛拉的龙人士兵。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_09_dragonkin_nokstella",
+    "routeSummary": "从利耶尼亚东侧安瑟尔河井深入地下，穿过蚁穴与乌鲁王朝遗迹抵达巨型骸骨王座水池击败诺克斯黛拉的龙人士兵。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12010800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_dragonkin_soldier_of_nokstella",
+        "name": "击败诺克斯黛拉的龙人士兵",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_09_dragonkin_nokstella",
+        "graceId": null,
+        "eventFlagId": 12010800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "从利耶尼亚东北部「安瑟尔河井」下至地下，自「安瑟尔河（下游）」赐福穿过巨蚁巢穴、避开乌鲁遗迹抛石魔像进入尽头大门，迎战冰雷龙人士兵。"
+      }
+    ]
+  },
+  {
+    "id": "astel_naturalborn_of_the_void",
+    "name": "“黑暗弃子”艾丝缇",
+    "enName": "Astel, Naturalborn of the Void",
+    "category": "boss",
+    "description": "打倒“黑暗弃子”艾丝缇。",
+    "missable": false,
+    "missableWarning": null,
+    "regionIds": [
+      "underground"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_07_astel_naturalborn",
+    "routeSummary": "推进菈妮支线穿过永恒之城诺克斯黛拉与腐败湖，于大回廊底部躺进瀑布边缘石棺传送至星空洞窟击败“黑暗弃子”艾丝缇。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12040800
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "defeat_astel",
+        "name": "击败“黑暗弃子”艾丝缇",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_07_astel_naturalborn",
+        "graceId": null,
+        "eventFlagId": 12040800,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "横渡腐败湖进入「大回廊」赐福，沿走廊跳下底层并避开腐败眷属直奔瀑布尽头石棺，选择「躺进石棺」传送后穿过雾门迎战艾丝缇。"
+      }
+    ]
+  },
+  {
+    "id": "lichdragon_fortissax",
+    "name": "“死龙”弗尔桑克斯",
+    "enName": "Lichdragon Fortissax",
+    "category": "boss",
+    "description": "打倒“死龙”弗尔桑克斯。",
+    "missable": true,
+    "missableWarning": "在深根底层死王子宝座遇到菲雅时切勿选择击杀她，须在利耶尼亚神授塔取得「死亡的咒痕」交予她并反复对话坐火至其沉睡，才能进入梦境挑战死龙。",
+    "regionIds": [
+      "underground",
+      "liurnia"
+    ],
+    "primaryRegionId": "underground",
+    "primaryBossId": "boss_ug_12_fortissax",
+    "routeSummary": "推进菈妮支线取得卡利亚颠倒像并登顶利耶尼亚神授塔拿取死亡咒痕，前往深根底层击败菲雅的英雄并将咒痕交给菲雅，待其沉睡后触碰进入梦境击败死龙。",
+    "checkRule": {
+      "type": "event_flag",
+      "eventFlagIds": [
+        12030850
+      ],
+      "itemIds": []
+    },
+    "steps": [
+      {
+        "id": "fortissax_cursemark_and_fia",
+        "name": "取得死亡的咒痕并交予深根底层死王子宝座的菲雅",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_12_fortissax",
+        "graceId": null,
+        "eventFlagId": 12030800,
+        "itemIds": [],
+        "missable": true,
+        "missableWarning": "切勿在对话中选择攻击或击杀菲雅。",
+        "route": "使用菈妮赠予的「卡利亚颠倒像」翻转卡利亚书斋，登顶利耶尼亚神授塔拾取「死亡的咒痕」；随后经希芙拉导水桥瀑布石棺抵达深根底层「死王子宝座」，击败菲雅的英雄后将咒痕交予菲雅，多次对话并坐火刷新直至其沉睡。"
+      },
+      {
+        "id": "defeat_lichdragon_fortissax",
+        "name": "进入菲雅的死眠梦境击败“死龙”弗尔桑克斯",
+        "regionId": "underground",
+        "regionName": "地下三河",
+        "bossId": "boss_ug_12_fortissax",
+        "graceId": null,
+        "eventFlagId": 12030850,
+        "itemIds": [],
+        "missable": false,
+        "missableWarning": null,
+        "route": "于深根底层「死王子宝座」赐福处触碰沉睡中的菲雅，选择「进入死眠的梦境」传送至战场击败死龙弗尔桑克斯。"
+      }
+    ]
+  }
+]

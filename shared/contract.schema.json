@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LandsBetweenArchiveContract",
+  "type": "object",
+  "description": "Shared REST API contract for Elden Ring Personal Save Analyzer & Interactive Atlas. Mirrors shared/contract.ts and backend/app/models.py.",
+  "properties": {
+    "ok": { "type": "boolean" },
+    "data": { "type": "object" },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "SAVE_NOT_FOUND",
+            "INVALID_SAVE_FORMAT",
+            "SLOT_NOT_FOUND",
+            "CODEX_UNAVAILABLE",
+            "CODEX_TIMEOUT",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string" }
+      },
+      "required": ["code", "message"]
+    }
+  },
+  "required": ["ok"]
+}

@@ -1,0 +1,1919 @@
+[
+  {
+    "id": "grace_limgrave_secluded_cell",
+    "regionId": "limgrave_north",
+    "name": "深处小房间",
+    "enName": "Secluded Cell",
+    "x": 18,
+    "y": 6.2,
+    "eventFlagId": 71007
+  },
+  {
+    "id": "grace_limgrave_liftside_chamber",
+    "regionId": "limgrave_north",
+    "name": "升降机旁房间",
+    "enName": "Liftside Chamber",
+    "x": 18.8,
+    "y": 12,
+    "eventFlagId": 71006
+  },
+  {
+    "id": "grace_limgrave_rampart_tower",
+    "regionId": "limgrave_north",
+    "name": "城墙塔",
+    "enName": "Rampart Tower",
+    "x": 21.5,
+    "y": 19.5,
+    "eventFlagId": 71005
+  },
+  {
+    "id": "grace_limgrave_stormveil_main_gate",
+    "regionId": "limgrave_north",
+    "name": "史东薇尔正门",
+    "enName": "Stormveil Main Gate",
+    "x": 25.5,
+    "y": 28,
+    "eventFlagId": 71008
+  },
+  {
+    "id": "grace_limgrave_castleward_tunnel",
+    "regionId": "limgrave_north",
+    "name": "通城隧道",
+    "enName": "Castleward Tunnel",
+    "x": 29.8,
+    "y": 32.5,
+    "eventFlagId": 71002
+  },
+  {
+    "id": "grace_limgrave_stormhill_shack",
+    "regionId": "limgrave_north",
+    "name": "风暴山丘的破屋",
+    "enName": "Stormhill Shack",
+    "x": 39.5,
+    "y": 29,
+    "eventFlagId": 76102
+  },
+  {
+    "id": "grace_limgrave_warmasters_shack",
+    "regionId": "limgrave_north",
+    "name": "习战者的破屋",
+    "enName": "Warmaster's Shack",
+    "x": 45.2,
+    "y": 20.5,
+    "eventFlagId": 76120
+  },
+  {
+    "id": "grace_limgrave_deathtouched_catacombs",
+    "regionId": "limgrave_north",
+    "name": "死亡降临的地下墓地",
+    "enName": "Deathtouched Catacombs",
+    "x": 51.5,
+    "y": 5.2,
+    "eventFlagId": 73011
+  },
+  {
+    "id": "grace_limgrave_highroad_cave",
+    "regionId": "limgrave_north",
+    "name": "大道下的洞窟",
+    "enName": "Highroad Cave",
+    "x": 58.8,
+    "y": 4.2,
+    "eventFlagId": 73117
+  },
+  {
+    "id": "grace_limgrave_saintsbridge",
+    "regionId": "limgrave_north",
+    "name": "圣人桥",
+    "enName": "Saintsbridge",
+    "x": 60.5,
+    "y": 10.5,
+    "eventFlagId": 76119
+  },
+  {
+    "id": "grace_limgrave_summonwater_outskirts",
+    "regionId": "limgrave_north",
+    "name": "水唤村外",
+    "enName": "Summonwater Village Outskirts",
+    "x": 71.5,
+    "y": 8.2,
+    "eventFlagId": 76117
+  },
+  {
+    "id": "grace_limgrave_murkwater_catacombs",
+    "regionId": "limgrave_north",
+    "name": "蒙流地下墓地",
+    "enName": "Murkwater Catacombs",
+    "x": 59.2,
+    "y": 24.5,
+    "eventFlagId": 73004
+  },
+  {
+    "id": "grace_limgrave_murkwater_cave",
+    "regionId": "limgrave_north",
+    "name": "蒙流洞窟",
+    "enName": "Murkwater Cave",
+    "x": 58.8,
+    "y": 40.5,
+    "eventFlagId": 73100
+  },
+  {
+    "id": "grace_limgrave_murkwater_coast",
+    "regionId": "limgrave_north",
+    "name": "蒙流岸边",
+    "enName": "Murkwater Coast",
+    "x": 59,
+    "y": 44.5,
+    "eventFlagId": 76116
+  },
+  {
+    "id": "grace_limgrave_stormgate",
+    "regionId": "limgrave_north",
+    "name": "风暴关卡",
+    "enName": "Stormgate",
+    "x": 42.8,
+    "y": 37.5,
+    "eventFlagId": 76118
+  },
+  {
+    "id": "grace_limgrave_gatefront",
+    "regionId": "limgrave_north",
+    "name": "关卡前方",
+    "enName": "Gatefront",
+    "x": 46.8,
+    "y": 44.5,
+    "eventFlagId": 76111
+  },
+  {
+    "id": "grace_limgrave_stormfoot_catacombs",
+    "regionId": "limgrave_north",
+    "name": "风暴根脚的地下墓地",
+    "enName": "Stormfoot Catacombs",
+    "x": 36.8,
+    "y": 49.5,
+    "eventFlagId": 73002
+  },
+  {
+    "id": "grace_limgrave_groveside_cave",
+    "regionId": "limgrave_north",
+    "name": "近林洞窟",
+    "enName": "Groveside Cave",
+    "x": 42,
+    "y": 52,
+    "eventFlagId": 73103
+  },
+  {
+    "id": "grace_limgrave_limgrave_tunnels",
+    "regionId": "limgrave_north",
+    "name": "宁姆格福坑道",
+    "enName": "Limgrave Tunnels",
+    "x": 50.5,
+    "y": 49,
+    "eventFlagId": 73201
+  },
+  {
+    "id": "grace_limgrave_church_of_elleh",
+    "regionId": "limgrave_north",
+    "name": "艾雷教堂",
+    "enName": "Church of Elleh",
+    "x": 42.8,
+    "y": 60.5,
+    "eventFlagId": 76100
+  },
+  {
+    "id": "grace_limgrave_coastal_cave",
+    "regionId": "limgrave_north",
+    "name": "海岸洞窟",
+    "enName": "Coastal Cave",
+    "x": 35.8,
+    "y": 69.5,
+    "eventFlagId": 73115
+  },
+  {
+    "id": "grace_limgrave_first_step",
+    "regionId": "limgrave_north",
+    "name": "引导之始",
+    "enName": "The First Step",
+    "x": 45.5,
+    "y": 72.5,
+    "eventFlagId": 76101
+  },
+  {
+    "id": "grace_limgrave_stranded_graveyard",
+    "regionId": "limgrave_north",
+    "name": "漂流墓地",
+    "enName": "Stranded Graveyard",
+    "x": 47.5,
+    "y": 74.5,
+    "eventFlagId": 71801
+  },
+  {
+    "id": "grace_limgrave_agheel_lake_north",
+    "regionId": "limgrave_north",
+    "name": "亚基尔湖北方",
+    "enName": "Agheel Lake North",
+    "x": 56.8,
+    "y": 53,
+    "eventFlagId": 76108
+  },
+  {
+    "id": "grace_limgrave_waypoint_ruins",
+    "regionId": "limgrave_north",
+    "name": "驿站街遗迹的地下室",
+    "enName": "Waypoint Ruins Cellar",
+    "x": 67.2,
+    "y": 62,
+    "eventFlagId": 76121
+  },
+  {
+    "id": "grace_limgrave_agheel_lake_south",
+    "regionId": "limgrave_north",
+    "name": "亚基尔湖南方",
+    "enName": "Agheel Lake South",
+    "x": 61.5,
+    "y": 81.5,
+    "eventFlagId": 76106
+  },
+  {
+    "id": "grace_limgrave_third_church_of_marika",
+    "regionId": "limgrave_north",
+    "name": "玛莉卡第三教堂",
+    "enName": "Third Church of Marika",
+    "x": 84.8,
+    "y": 31.5,
+    "eventFlagId": 76104
+  },
+  {
+    "id": "grace_limgrave_mistwood_outskirts",
+    "regionId": "limgrave_north",
+    "name": "雾林边缘",
+    "enName": "Mistwood Outskirts",
+    "x": 72.5,
+    "y": 47,
+    "eventFlagId": 76114
+  },
+  {
+    "id": "grace_limgrave_fort_haight_west",
+    "regionId": "limgrave_north",
+    "name": "海德要塞西方",
+    "enName": "Fort Haight West",
+    "x": 86.5,
+    "y": 70.5,
+    "eventFlagId": 76105
+  },
+  {
+    "id": "grace_weeping_bridge_of_sacrifice",
+    "regionId": "weeping_peninsula",
+    "name": "献祭大桥",
+    "enName": "Bridge of Sacrifice",
+    "x": 63.2,
+    "y": 8.5,
+    "eventFlagId": 76157
+  },
+  {
+    "id": "grace_weeping_impalers_catacombs",
+    "regionId": "weeping_peninsula",
+    "name": "穿刺地下墓地",
+    "enName": "Impaler's Catacombs",
+    "x": 68.5,
+    "y": 18.2,
+    "eventFlagId": 73001
+  },
+  {
+    "id": "grace_weeping_earthbore_cave",
+    "regionId": "weeping_peninsula",
+    "name": "穿地洞窟",
+    "enName": "Earthbore Cave",
+    "x": 54.5,
+    "y": 18.5,
+    "eventFlagId": 73101
+  },
+  {
+    "id": "grace_weeping_church_of_pilgrimage",
+    "regionId": "weeping_peninsula",
+    "name": "巡礼教堂",
+    "enName": "Church of Pilgrimage",
+    "x": 43.5,
+    "y": 8.8,
+    "eventFlagId": 76150
+  },
+  {
+    "id": "grace_weeping_tombsward_catacombs",
+    "regionId": "weeping_peninsula",
+    "name": "灵庙原野地下墓地",
+    "enName": "Tombsward Catacombs",
+    "x": 45,
+    "y": 25,
+    "eventFlagId": 73000
+  },
+  {
+    "id": "grace_weeping_fourth_church_of_marika",
+    "regionId": "weeping_peninsula",
+    "name": "玛莉卡第四教堂",
+    "enName": "Fourth Church of Marika",
+    "x": 30.5,
+    "y": 29,
+    "eventFlagId": 76162
+  },
+  {
+    "id": "grace_weeping_tombsward_cave",
+    "regionId": "weeping_peninsula",
+    "name": "灵庙原野洞窟",
+    "enName": "Tombsward Cave",
+    "x": 33.5,
+    "y": 31.8,
+    "eventFlagId": 73102
+  },
+  {
+    "id": "grace_weeping_tombsward",
+    "regionId": "weeping_peninsula",
+    "name": "灵庙原野",
+    "enName": "Tombsward",
+    "x": 42.8,
+    "y": 43.5,
+    "eventFlagId": 76152
+  },
+  {
+    "id": "grace_weeping_morne_tunnel",
+    "regionId": "weeping_peninsula",
+    "name": "摩恩坑道",
+    "enName": "Morne Tunnel",
+    "x": 50.4,
+    "y": 37.5,
+    "eventFlagId": 73200
+  },
+  {
+    "id": "grace_weeping_ailing_village_outskirts",
+    "regionId": "weeping_peninsula",
+    "name": "病村外",
+    "enName": "Ailing Village Outskirts",
+    "x": 54.5,
+    "y": 32,
+    "eventFlagId": 76154
+  },
+  {
+    "id": "grace_weeping_castle_morne_rampart",
+    "regionId": "weeping_peninsula",
+    "name": "摩恩城（城墙前方）",
+    "enName": "Castle Morne Rampart",
+    "x": 60.2,
+    "y": 44.8,
+    "eventFlagId": 76151
+  },
+  {
+    "id": "grace_weeping_south_of_lookout_tower",
+    "regionId": "weeping_peninsula",
+    "name": "监视塔南方",
+    "enName": "South of the Lookout Tower",
+    "x": 58.2,
+    "y": 57.5,
+    "eventFlagId": 76153
+  },
+  {
+    "id": "grace_weeping_castle_morne_lift",
+    "regionId": "weeping_peninsula",
+    "name": "摩恩城（升降机前方）",
+    "enName": "Castle Morne Lift",
+    "x": 50.2,
+    "y": 74,
+    "eventFlagId": 76158
+  },
+  {
+    "id": "grace_weeping_beside_rampart_gaol",
+    "regionId": "weeping_peninsula",
+    "name": "城墙监牢旁",
+    "enName": "Beside the Rampart Gaol",
+    "x": 47.5,
+    "y": 82,
+    "eventFlagId": 76160
+  },
+  {
+    "id": "grace_liurnia_lake_facing_cliffs",
+    "regionId": "liurnia",
+    "name": "傍湖断崖",
+    "enName": "Lake-Facing Cliffs",
+    "x": 85.5,
+    "y": 92,
+    "eventFlagId": 76200
+  },
+  {
+    "id": "grace_liurnia_stillwater_cave",
+    "regionId": "liurnia",
+    "name": "静水洞窟",
+    "enName": "Stillwater Cave",
+    "x": 84,
+    "y": 96,
+    "eventFlagId": 73104
+  },
+  {
+    "id": "grace_liurnia_lake_shore",
+    "regionId": "liurnia",
+    "name": "利耶尼亚湖（岸边）",
+    "enName": "Liurnia Lake Shore",
+    "x": 77.5,
+    "y": 86.5,
+    "eventFlagId": 76201
+  },
+  {
+    "id": "grace_liurnia_cliffbottom_catacombs",
+    "regionId": "liurnia",
+    "name": "断崖下的地下墓地",
+    "enName": "Cliffbottom Catacombs",
+    "x": 88.5,
+    "y": 83.5,
+    "eventFlagId": 73006
+  },
+  {
+    "id": "grace_liurnia_lakeside_crystal_cave",
+    "regionId": "liurnia",
+    "name": "湖旁结晶洞窟",
+    "enName": "Lakeside Crystal Cave",
+    "x": 62.5,
+    "y": 83.5,
+    "eventFlagId": 73105
+  },
+  {
+    "id": "grace_liurnia_scenic_isle",
+    "regionId": "liurnia",
+    "name": "远眺岛",
+    "enName": "Scenic Isle",
+    "x": 60.5,
+    "y": 76.5,
+    "eventFlagId": 76203
+  },
+  {
+    "id": "grace_liurnia_highway_south",
+    "regionId": "liurnia",
+    "name": "利耶尼亚大道（南方）",
+    "enName": "Liurnia Highway South",
+    "x": 83,
+    "y": 75.5,
+    "eventFlagId": 76207
+  },
+  {
+    "id": "grace_liurnia_highway_north",
+    "regionId": "liurnia",
+    "name": "利耶尼亚大道（北方）",
+    "enName": "Liurnia Highway North",
+    "x": 81,
+    "y": 69,
+    "eventFlagId": 76208
+  },
+  {
+    "id": "grace_liurnia_study_hall_entrance",
+    "regionId": "liurnia",
+    "name": "书斋入口",
+    "enName": "Study Hall Entrance",
+    "x": 84,
+    "y": 59.5,
+    "eventFlagId": 76243
+  },
+  {
+    "id": "grace_liurnia_eastern_tableland",
+    "regionId": "liurnia",
+    "name": "东部台地",
+    "enName": "Eastern Tableland",
+    "x": 75.5,
+    "y": 50,
+    "eventFlagId": 76214
+  },
+  {
+    "id": "grace_liurnia_church_of_vows",
+    "regionId": "liurnia",
+    "name": "结缘教堂",
+    "enName": "Church of Vows",
+    "x": 64.2,
+    "y": 41.2,
+    "eventFlagId": 76215
+  },
+  {
+    "id": "grace_liurnia_crystal_tunnel",
+    "regionId": "liurnia",
+    "name": "雷亚卢卡利亚结晶坑道",
+    "enName": "Raya Lucaria Crystal Tunnel",
+    "x": 61.5,
+    "y": 31.8,
+    "eventFlagId": 73202
+  },
+  {
+    "id": "grace_liurnia_mausoleum_compound",
+    "regionId": "liurnia",
+    "name": "灵庙群",
+    "enName": "Mausoleum Compound",
+    "x": 74.5,
+    "y": 29.5,
+    "eventFlagId": 76217
+  },
+  {
+    "id": "grace_liurnia_black_knife_catacombs",
+    "regionId": "liurnia",
+    "name": "黑刀地下墓地",
+    "enName": "Black Knife Catacombs",
+    "x": 82.2,
+    "y": 21,
+    "eventFlagId": 73005
+  },
+  {
+    "id": "grace_liurnia_academy_gate_town",
+    "regionId": "liurnia",
+    "name": "学院门前镇",
+    "enName": "Academy Gate Town",
+    "x": 57,
+    "y": 56.5,
+    "eventFlagId": 76204
+  },
+  {
+    "id": "grace_liurnia_main_academy_gate",
+    "regionId": "liurnia",
+    "name": "学院正门口",
+    "enName": "Main Academy Gate",
+    "x": 50.8,
+    "y": 53.5,
+    "eventFlagId": 76206
+  },
+  {
+    "id": "grace_liurnia_schoolhouse_classroom",
+    "regionId": "liurnia",
+    "name": "校舍内的教室",
+    "enName": "Schoolhouse Classroom",
+    "x": 48.5,
+    "y": 52,
+    "eventFlagId": 71403
+  },
+  {
+    "id": "grace_liurnia_debate_parlor",
+    "regionId": "liurnia",
+    "name": "讨论室",
+    "enName": "Debate Parlor",
+    "x": 48.2,
+    "y": 49.5,
+    "eventFlagId": 71401
+  },
+  {
+    "id": "grace_liurnia_gate_town_north",
+    "regionId": "liurnia",
+    "name": "学院门前镇北方",
+    "enName": "Gate Town North",
+    "x": 52.5,
+    "y": 49.5,
+    "eventFlagId": 76220
+  },
+  {
+    "id": "grace_liurnia_academy_crystal_cave",
+    "regionId": "liurnia",
+    "name": "学院结晶洞窟",
+    "enName": "Academy Crystal Cave",
+    "x": 40.5,
+    "y": 46.8,
+    "eventFlagId": 73106
+  },
+  {
+    "id": "grace_liurnia_temple_quarter",
+    "regionId": "liurnia",
+    "name": "教堂区",
+    "enName": "Temple Quarter",
+    "x": 38.8,
+    "y": 49.8,
+    "eventFlagId": 76221
+  },
+  {
+    "id": "grace_liurnia_village_of_albinaurics",
+    "regionId": "liurnia",
+    "name": "白金村",
+    "enName": "Village of the Albinaurics",
+    "x": 47.5,
+    "y": 76.5,
+    "eventFlagId": 76242
+  },
+  {
+    "id": "grace_liurnia_converted_tower",
+    "regionId": "liurnia",
+    "name": "改宗高塔",
+    "enName": "Converted Tower",
+    "x": 31.5,
+    "y": 67.5,
+    "eventFlagId": 76238
+  },
+  {
+    "id": "grace_liurnia_roads_end_catacombs",
+    "regionId": "liurnia",
+    "name": "尽头地下墓地",
+    "enName": "Road's End Catacombs",
+    "x": 28.2,
+    "y": 69.5,
+    "eventFlagId": 73003
+  },
+  {
+    "id": "grace_liurnia_foot_of_four_belfries",
+    "regionId": "liurnia",
+    "name": "四钟楼山脚",
+    "enName": "Foot of the Four Belfries",
+    "x": 29.8,
+    "y": 52,
+    "eventFlagId": 76223
+  },
+  {
+    "id": "grace_liurnia_northern_lake_shore",
+    "regionId": "liurnia",
+    "name": "利耶尼亚湖（北岸）",
+    "enName": "Northern Liurnia Lake Shore",
+    "x": 41.2,
+    "y": 24.5,
+    "eventFlagId": 76226
+  },
+  {
+    "id": "grace_liurnia_road_to_manor",
+    "regionId": "liurnia",
+    "name": "通往城寨的道路",
+    "enName": "Road to the Manor",
+    "x": 42.5,
+    "y": 16.5,
+    "eventFlagId": 76227
+  },
+  {
+    "id": "grace_liurnia_manor_upper_level",
+    "regionId": "liurnia",
+    "name": "城寨上部",
+    "enName": "Manor Upper Level",
+    "x": 46.8,
+    "y": 4.5,
+    "eventFlagId": 76229
+  },
+  {
+    "id": "grace_liurnia_behind_caria_manor",
+    "regionId": "liurnia",
+    "name": "城寨后方",
+    "enName": "Behind Caria Manor",
+    "x": 57.5,
+    "y": 6.2,
+    "eventFlagId": 76232
+  },
+  {
+    "id": "grace_liurnia_east_raya_lucaria_gate",
+    "regionId": "liurnia",
+    "name": "雷亚卢卡利亚（东门）",
+    "enName": "East Raya Lucaria Gate",
+    "x": 55.5,
+    "y": 28,
+    "eventFlagId": 76237
+  },
+  {
+    "id": "grace_liurnia_bellum_church",
+    "regionId": "liurnia",
+    "name": "彼鲁姆教堂",
+    "enName": "Bellum Church",
+    "x": 59.5,
+    "y": 19.5,
+    "eventFlagId": 76233
+  },
+  {
+    "id": "grace_liurnia_ruin_strewn_precipice_overlook",
+    "regionId": "liurnia",
+    "name": "古遗迹断崖（眺望处）",
+    "enName": "Ruin-Strewn Precipice Overlook",
+    "x": 71.5,
+    "y": 3.2,
+    "eventFlagId": 73901
+  },
+  {
+    "id": "grace_liurnia_moonlight_altar",
+    "regionId": "liurnia",
+    "name": "月光祭坛",
+    "enName": "Moonlight Altar",
+    "x": 37.5,
+    "y": 84.5,
+    "eventFlagId": 76244
+  },
+  {
+    "id": "grace_liurnia_cathedral_manus_celes",
+    "regionId": "liurnia",
+    "name": "马努斯·瑟利斯大教堂",
+    "enName": "Cathedral of Manus Celes",
+    "x": 41,
+    "y": 81.5,
+    "eventFlagId": 76245
+  },
+  {
+    "id": "grace_caelid_smoldering_church",
+    "regionId": "caelid",
+    "name": "熏火教堂",
+    "enName": "Smoldering Church",
+    "x": 25.5,
+    "y": 35.5,
+    "eventFlagId": 76400
+  },
+  {
+    "id": "grace_caelid_rotview_balcony",
+    "regionId": "caelid",
+    "name": "腐败旁露台",
+    "enName": "Rotview Balcony",
+    "x": 29.5,
+    "y": 42.5,
+    "eventFlagId": 76401
+  },
+  {
+    "id": "grace_caelid_gael_tunnel",
+    "regionId": "caelid",
+    "name": "盖尔坑道",
+    "enName": "Gael Tunnel",
+    "x": 27.2,
+    "y": 49.2,
+    "eventFlagId": 73207
+  },
+  {
+    "id": "grace_caelid_caelem_ruins",
+    "regionId": "caelid",
+    "name": "盖尔姆废墟",
+    "enName": "Caelem Ruins",
+    "x": 36.5,
+    "y": 46.2,
+    "eventFlagId": 76403
+  },
+  {
+    "id": "grace_caelid_fort_gael_north",
+    "regionId": "caelid",
+    "name": "盖尔要塞北方",
+    "enName": "Fort Gael North",
+    "x": 30.5,
+    "y": 59.5,
+    "eventFlagId": 76402
+  },
+  {
+    "id": "grace_caelid_gaol_cave",
+    "regionId": "caelid",
+    "name": "监牢洞窟",
+    "enName": "Gaol Cave",
+    "x": 30,
+    "y": 64.8,
+    "eventFlagId": 73121
+  },
+  {
+    "id": "grace_caelid_highway_south",
+    "regionId": "caelid",
+    "name": "盖利德大道南方",
+    "enName": "Caelid Highway South",
+    "x": 40.5,
+    "y": 78.2,
+    "eventFlagId": 76405
+  },
+  {
+    "id": "grace_caelid_cathedral_dragon_communion",
+    "regionId": "caelid",
+    "name": "大龙飨教堂",
+    "enName": "Cathedral of Dragon Communion",
+    "x": 41,
+    "y": 84,
+    "eventFlagId": 76404
+  },
+  {
+    "id": "grace_caelid_catacombs",
+    "regionId": "caelid",
+    "name": "盖利德地下墓地",
+    "enName": "Caelid Catacombs",
+    "x": 42.8,
+    "y": 86.5,
+    "eventFlagId": 73015
+  },
+  {
+    "id": "grace_caelid_southern_aeonia_bank",
+    "regionId": "caelid",
+    "name": "艾奥尼亚沼泽（南岸）",
+    "enName": "Southern Aeonia Swamp Bank",
+    "x": 48.5,
+    "y": 76.5,
+    "eventFlagId": 76414
+  },
+  {
+    "id": "grace_caelid_inner_aeonia",
+    "regionId": "caelid",
+    "name": "艾奥尼亚内部",
+    "enName": "Inner Aeonia",
+    "x": 45.8,
+    "y": 63.8,
+    "eventFlagId": 76416
+  },
+  {
+    "id": "grace_caelid_abandoned_cave",
+    "regionId": "caelid",
+    "name": "废弃洞窟",
+    "enName": "Abandoned Cave",
+    "x": 43.2,
+    "y": 47.8,
+    "eventFlagId": 73120
+  },
+  {
+    "id": "grace_caelid_sellia_under_stair",
+    "regionId": "caelid",
+    "name": "瑟利亚镇（楼梯下方）",
+    "enName": "Sellia Under-Stair",
+    "x": 48.2,
+    "y": 51.5,
+    "eventFlagId": 76419
+  },
+  {
+    "id": "grace_caelid_sellia_crystal_tunnel",
+    "regionId": "caelid",
+    "name": "瑟利亚结晶坑道",
+    "enName": "Sellia Crystal Tunnel",
+    "x": 47,
+    "y": 46.2,
+    "eventFlagId": 73208
+  },
+  {
+    "id": "grace_caelid_sellia_backstreets",
+    "regionId": "caelid",
+    "name": "瑟利亚镇（后街）",
+    "enName": "Sellia Backstreets",
+    "x": 51.2,
+    "y": 46.5,
+    "eventFlagId": 76417
+  },
+  {
+    "id": "grace_caelid_sellia_hideaway",
+    "regionId": "caelid",
+    "name": "瑟利亚隐藏洞窟",
+    "enName": "Sellia Hideaway",
+    "x": 56.8,
+    "y": 51.2,
+    "eventFlagId": 73111
+  },
+  {
+    "id": "grace_caelid_church_of_the_plague",
+    "regionId": "caelid",
+    "name": "腐败病教堂",
+    "enName": "Church of the Plague",
+    "x": 55.5,
+    "y": 52.5,
+    "eventFlagId": 76420
+  },
+  {
+    "id": "grace_caelid_impassable_greatbridge",
+    "regionId": "caelid",
+    "name": "不破大桥",
+    "enName": "Impassable Greatbridge",
+    "x": 55.5,
+    "y": 85.5,
+    "eventFlagId": 76406
+  },
+  {
+    "id": "grace_caelid_chamber_outside_plaza",
+    "regionId": "caelid",
+    "name": "广场前房间",
+    "enName": "Chamber Outside the Plaza",
+    "x": 62,
+    "y": 89.2,
+    "eventFlagId": 76407
+  },
+  {
+    "id": "grace_caelid_dragonbarrow_west",
+    "regionId": "caelid",
+    "name": "龙墓西方",
+    "enName": "Dragonbarrow West",
+    "x": 34.8,
+    "y": 32.5,
+    "eventFlagId": 76450
+  },
+  {
+    "id": "grace_caelid_minor_erdtree_catacombs",
+    "regionId": "caelid",
+    "name": "小黄金树地下墓地",
+    "enName": "Minor Erdtree Catacombs",
+    "x": 31.8,
+    "y": 34.5,
+    "eventFlagId": 73014
+  },
+  {
+    "id": "grace_caelid_isolated_merchants_shack",
+    "regionId": "caelid",
+    "name": "隐居商人的破屋（龙墓）",
+    "enName": "Isolated Merchant's Shack",
+    "x": 37.5,
+    "y": 30.8,
+    "eventFlagId": 76451
+  },
+  {
+    "id": "grace_caelid_divine_tower_basement",
+    "regionId": "caelid",
+    "name": "盖利德神授塔（底层）",
+    "enName": "Divine Tower of Caelid: Basement",
+    "x": 49,
+    "y": 28.5,
+    "eventFlagId": 73441
+  },
+  {
+    "id": "grace_caelid_fort_faroth",
+    "regionId": "caelid",
+    "name": "法洛斯要塞",
+    "enName": "Fort Faroth",
+    "x": 57.2,
+    "y": 44.2,
+    "eventFlagId": 76453
+  },
+  {
+    "id": "grace_caelid_dragonbarrow_fork",
+    "regionId": "caelid",
+    "name": "龙墓岔路",
+    "enName": "Dragonbarrow Fork",
+    "x": 59.5,
+    "y": 36.8,
+    "eventFlagId": 76452
+  },
+  {
+    "id": "grace_caelid_dragonbarrow_cave",
+    "regionId": "caelid",
+    "name": "龙墓洞窟",
+    "enName": "Dragonbarrow Cave",
+    "x": 60.8,
+    "y": 34.8,
+    "eventFlagId": 73110
+  },
+  {
+    "id": "grace_caelid_war_dead_catacombs",
+    "regionId": "caelid",
+    "name": "英灵地下墓地",
+    "enName": "War-Dead Catacombs",
+    "x": 68.5,
+    "y": 34.5,
+    "eventFlagId": 73016
+  },
+  {
+    "id": "grace_caelid_lennes_rise",
+    "regionId": "caelid",
+    "name": "雷恩魔法师塔",
+    "enName": "Lenne's Rise",
+    "x": 69,
+    "y": 21.5,
+    "eventFlagId": 76455
+  },
+  {
+    "id": "grace_caelid_farum_greatbridge",
+    "regionId": "caelid",
+    "name": "法姆大桥",
+    "enName": "Farum Greatbridge",
+    "x": 64.8,
+    "y": 17.5,
+    "eventFlagId": 76456
+  },
+  {
+    "id": "grace_caelid_bestial_sanctum",
+    "regionId": "caelid",
+    "name": "野兽神殿",
+    "enName": "Bestial Sanctum",
+    "x": 61.2,
+    "y": 3.8,
+    "eventFlagId": 76454
+  },
+  {
+    "id": "grace_gelmir_bridge_of_iniquity",
+    "regionId": "mt_gelmir",
+    "name": "罪人桥",
+    "enName": "Bridge of Iniquity",
+    "x": 64.5,
+    "y": 34.5,
+    "eventFlagId": 76302
+  },
+  {
+    "id": "grace_gelmir_ninth_campsite",
+    "regionId": "mt_gelmir",
+    "name": "格密尔火山（第9休息站）",
+    "enName": "Ninth Mt. Gelmir Campsite",
+    "x": 51,
+    "y": 31.8,
+    "eventFlagId": 76304
+  },
+  {
+    "id": "grace_gelmir_road_of_iniquity",
+    "regionId": "mt_gelmir",
+    "name": "罪人之路",
+    "enName": "Road of Iniquity",
+    "x": 42.5,
+    "y": 39.2,
+    "eventFlagId": 76305
+  },
+  {
+    "id": "grace_gelmir_seethewater_river",
+    "regionId": "mt_gelmir",
+    "name": "沸滚河",
+    "enName": "Seethewater River",
+    "x": 61.8,
+    "y": 40.2,
+    "eventFlagId": 76306
+  },
+  {
+    "id": "grace_gelmir_seethewater_terminus",
+    "regionId": "mt_gelmir",
+    "name": "沸滚河终点",
+    "enName": "Seethewater Terminus",
+    "x": 56.5,
+    "y": 40.5,
+    "eventFlagId": 76307
+  },
+  {
+    "id": "grace_gelmir_craftsmans_shack",
+    "regionId": "mt_gelmir",
+    "name": "工匠的破屋",
+    "enName": "Craftsman's Shack",
+    "x": 28,
+    "y": 55.2,
+    "eventFlagId": 76308
+  },
+  {
+    "id": "grace_gelmir_primeval_sorcerer_azur",
+    "regionId": "mt_gelmir",
+    "name": "起源魔法师亚兹勒",
+    "enName": "Primeval Sorcerer Azur",
+    "x": 59.8,
+    "y": 69.2,
+    "eventFlagId": 76310
+  },
+  {
+    "id": "grace_gelmir_volcano_manor",
+    "regionId": "mt_gelmir",
+    "name": "火山官邸",
+    "enName": "Volcano Manor",
+    "x": 40.2,
+    "y": 57.5,
+    "eventFlagId": 71602
+  },
+  {
+    "id": "grace_gelmir_prison_town_church",
+    "regionId": "mt_gelmir",
+    "name": "牢镇教堂",
+    "enName": "Prison Town Church",
+    "x": 43.2,
+    "y": 66,
+    "eventFlagId": 71603
+  },
+  {
+    "id": "grace_gelmir_temple_of_eiglay",
+    "regionId": "mt_gelmir",
+    "name": "艾格蕾教堂",
+    "enName": "Temple of Eiglay",
+    "x": 45.7,
+    "y": 69.8,
+    "eventFlagId": 71601
+  },
+  {
+    "id": "grace_gelmir_audience_pathway",
+    "regionId": "mt_gelmir",
+    "name": "谒见之路",
+    "enName": "Audience Pathway",
+    "x": 48,
+    "y": 52,
+    "eventFlagId": 71605
+  },
+  {
+    "id": "grace_gelmir_subterranean_inquisition",
+    "regionId": "mt_gelmir",
+    "name": "地底拷问所",
+    "enName": "Subterranean Inquisition Chamber",
+    "x": 55.2,
+    "y": 73,
+    "eventFlagId": 71606
+  },
+  {
+    "id": "grace_gelmir_heros_grave",
+    "regionId": "mt_gelmir",
+    "name": "格密尔英雄墓地",
+    "enName": "Gelmir Hero's Grave",
+    "x": 62.5,
+    "y": 58.2,
+    "eventFlagId": 73009
+  },
+  {
+    "id": "grace_gelmir_seethewater_cave",
+    "regionId": "mt_gelmir",
+    "name": "沸滚河洞窟",
+    "enName": "Seethewater Cave",
+    "x": 58,
+    "y": 47.8,
+    "eventFlagId": 73107
+  },
+  {
+    "id": "grace_gelmir_volcano_cave",
+    "regionId": "mt_gelmir",
+    "name": "火山洞窟",
+    "enName": "Volcano Cave",
+    "x": 55,
+    "y": 12.2,
+    "eventFlagId": 73109
+  },
+  {
+    "id": "grace_altus_abandoned_coffin",
+    "regionId": "altus_plateau",
+    "name": "弃置棺材",
+    "enName": "Abandoned Coffin",
+    "x": 29.8,
+    "y": 82,
+    "eventFlagId": 76300
+  },
+  {
+    "id": "grace_altus_erdtree_gazing_hill",
+    "regionId": "altus_plateau",
+    "name": "眺望黄金树的山丘",
+    "enName": "Erdtree-Gazing Hill",
+    "x": 24,
+    "y": 66.5,
+    "eventFlagId": 76301
+  },
+  {
+    "id": "grace_altus_highway_junction",
+    "regionId": "altus_plateau",
+    "name": "亚坛大道三叉口",
+    "enName": "Altus Highway Junction",
+    "x": 35.5,
+    "y": 74.5,
+    "eventFlagId": 76314
+  },
+  {
+    "id": "grace_altus_forest_spanning_greatbridge",
+    "regionId": "altus_plateau",
+    "name": "穿林大桥",
+    "enName": "Forest-Spanning Greatbridge",
+    "x": 41.2,
+    "y": 36.2,
+    "eventFlagId": 76315
+  },
+  {
+    "id": "grace_altus_rampartside_path",
+    "regionId": "altus_plateau",
+    "name": "城墙旁小径",
+    "enName": "Rampartside Path",
+    "x": 56.8,
+    "y": 56.2,
+    "eventFlagId": 76316
+  },
+  {
+    "id": "grace_altus_bower_of_bounty",
+    "regionId": "altus_plateau",
+    "name": "丰饶森林",
+    "enName": "Bower of Bounty",
+    "x": 47.5,
+    "y": 45.2,
+    "eventFlagId": 76317
+  },
+  {
+    "id": "grace_altus_windmill_village",
+    "regionId": "altus_plateau",
+    "name": "风车村",
+    "enName": "Windmill Village",
+    "x": 56.2,
+    "y": 11.2,
+    "eventFlagId": 76318
+  },
+  {
+    "id": "grace_altus_road_of_iniquity_side_path",
+    "regionId": "altus_plateau",
+    "name": "罪人之路旁小径",
+    "enName": "Road of Iniquity Side Path",
+    "x": 47,
+    "y": 21.5,
+    "eventFlagId": 76319
+  },
+  {
+    "id": "grace_altus_shaded_castle_ramparts",
+    "regionId": "altus_plateau",
+    "name": "日荫城（城墙）",
+    "enName": "Shaded Castle Ramparts",
+    "x": 31.8,
+    "y": 22,
+    "eventFlagId": 76321
+  },
+  {
+    "id": "grace_altus_shaded_castle_inner_gate",
+    "regionId": "altus_plateau",
+    "name": "日荫城（内门）",
+    "enName": "Shaded Castle Inner Gate",
+    "x": 31.8,
+    "y": 17.8,
+    "eventFlagId": 76322
+  },
+  {
+    "id": "grace_altus_outer_wall_phantom_tree",
+    "regionId": "altus_plateau",
+    "name": "王城外围幻影树",
+    "enName": "Outer Wall Phantom Tree",
+    "x": 55.8,
+    "y": 71,
+    "eventFlagId": 76350
+  },
+  {
+    "id": "grace_altus_minor_erdtree_church",
+    "regionId": "altus_plateau",
+    "name": "小黄金树教堂",
+    "enName": "Minor Erdtree Church",
+    "x": 68,
+    "y": 74,
+    "eventFlagId": 76351
+  },
+  {
+    "id": "grace_altus_outer_wall_battleground",
+    "regionId": "altus_plateau",
+    "name": "王城外围战场遗迹",
+    "enName": "Outer Wall Battleground",
+    "x": 68.5,
+    "y": 38.5,
+    "eventFlagId": 76352
+  },
+  {
+    "id": "grace_altus_hermit_merchants_shack",
+    "regionId": "altus_plateau",
+    "name": "隐居商人的破屋",
+    "enName": "Hermit Merchant's Shack",
+    "x": 70.5,
+    "y": 35.8,
+    "eventFlagId": 76353
+  },
+  {
+    "id": "grace_altus_capital_rampart",
+    "regionId": "altus_plateau",
+    "name": "王城城墙前方",
+    "enName": "Capital Rampart",
+    "x": 91,
+    "y": 47.2,
+    "eventFlagId": 76354
+  },
+  {
+    "id": "grace_altus_unsightly_catacombs",
+    "regionId": "altus_plateau",
+    "name": "丑恶地下墓地",
+    "enName": "Unsightly Catacombs",
+    "x": 6.2,
+    "y": 61.5,
+    "eventFlagId": 73012
+  },
+  {
+    "id": "grace_altus_wyndham_catacombs",
+    "regionId": "altus_plateau",
+    "name": "温德姆地下墓地",
+    "enName": "Wyndham Catacombs",
+    "x": 20.5,
+    "y": 46.8,
+    "eventFlagId": 73007
+  },
+  {
+    "id": "grace_altus_old_altus_tunnel",
+    "regionId": "altus_plateau",
+    "name": "旧亚坛坑道",
+    "enName": "Old Altus Tunnel",
+    "x": 28,
+    "y": 44.5,
+    "eventFlagId": 73204
+  },
+  {
+    "id": "grace_altus_sages_cave",
+    "regionId": "altus_plateau",
+    "name": "贤者的洞窟",
+    "enName": "Sage's Cave",
+    "x": 18.8,
+    "y": 59,
+    "eventFlagId": 73119
+  },
+  {
+    "id": "grace_altus_sainted_heros_grave",
+    "regionId": "altus_plateau",
+    "name": "尊贵者的英雄墓地",
+    "enName": "Sainted Hero's Grave",
+    "x": 44.8,
+    "y": 53.5,
+    "eventFlagId": 73008
+  },
+  {
+    "id": "grace_altus_altus_tunnel",
+    "regionId": "altus_plateau",
+    "name": "亚坛坑道",
+    "enName": "Altus Tunnel",
+    "x": 50.8,
+    "y": 50.2,
+    "eventFlagId": 73205
+  },
+  {
+    "id": "grace_altus_perfumers_grotto",
+    "regionId": "altus_plateau",
+    "name": "调香师的藏身洞窟",
+    "enName": "Perfumer's Grotto",
+    "x": 55.2,
+    "y": 67.2,
+    "eventFlagId": 73118
+  },
+  {
+    "id": "grace_altus_sealed_tunnel",
+    "regionId": "altus_plateau",
+    "name": "封印坑道",
+    "enName": "Sealed Tunnel",
+    "x": 68.5,
+    "y": 80.5,
+    "eventFlagId": 73412
+  },
+  {
+    "id": "grace_altus_auriza_heros_grave",
+    "regionId": "altus_plateau",
+    "name": "亚雷萨英雄墓地",
+    "enName": "Auriza Hero's Grave",
+    "x": 91.5,
+    "y": 63,
+    "eventFlagId": 73010
+  },
+  {
+    "id": "grace_altus_auriza_side_tomb",
+    "regionId": "altus_plateau",
+    "name": "亚雷萨副墓地",
+    "enName": "Auriza Side Tomb",
+    "x": 93.8,
+    "y": 54,
+    "eventFlagId": 73013
+  },
+  {
+    "id": "grace_leyndell_east_capital_rampart",
+    "regionId": "leyndell",
+    "name": "王城东边城墙",
+    "enName": "East Capital Rampart",
+    "x": 34.5,
+    "y": 31.8,
+    "eventFlagId": 71102
+  },
+  {
+    "id": "grace_leyndell_avenue_balcony",
+    "regionId": "leyndell",
+    "name": "大道旁露台",
+    "enName": "Avenue Balcony",
+    "x": 24.5,
+    "y": 49.5,
+    "eventFlagId": 71104
+  },
+  {
+    "id": "grace_leyndell_west_capital_rampart",
+    "regionId": "leyndell",
+    "name": "王城西边城墙",
+    "enName": "West Capital Rampart",
+    "x": 20.5,
+    "y": 57.5,
+    "eventFlagId": 71105
+  },
+  {
+    "id": "grace_leyndell_erdtree_sanctuary",
+    "regionId": "leyndell",
+    "name": "黄金树大教堂",
+    "enName": "Erdtree Sanctuary",
+    "x": 27.2,
+    "y": 63.2,
+    "eventFlagId": 71101
+  },
+  {
+    "id": "grace_leyndell_queens_bedchamber",
+    "regionId": "leyndell",
+    "name": "女王闺阁",
+    "enName": "Queen's Bedchamber",
+    "x": 32.8,
+    "y": 65.5,
+    "eventFlagId": 71106
+  },
+  {
+    "id": "grace_leyndell_elden_throne",
+    "regionId": "leyndell",
+    "name": "艾尔登宝座",
+    "enName": "Elden Throne",
+    "x": 36.5,
+    "y": 67,
+    "eventFlagId": 71100
+  },
+  {
+    "id": "grace_leyndell_underground_roadside",
+    "regionId": "leyndell",
+    "name": "地底大道旁",
+    "enName": "Underground Roadside",
+    "x": 31.2,
+    "y": 45.2,
+    "eventFlagId": 73501
+  },
+  {
+    "id": "grace_leyndell_forsaken_depths",
+    "regionId": "leyndell",
+    "name": "弃置恶兆的底层",
+    "enName": "Forsaken Depths",
+    "x": 36.2,
+    "y": 41.8,
+    "eventFlagId": 73502
+  },
+  {
+    "id": "grace_leyndell_catacombs",
+    "regionId": "leyndell",
+    "name": "罗德尔地下墓地",
+    "enName": "Leyndell Catacombs",
+    "x": 26.5,
+    "y": 54.2,
+    "eventFlagId": 73503
+  },
+  {
+    "id": "grace_leyndell_forbidden_lands",
+    "regionId": "leyndell",
+    "name": "禁域",
+    "enName": "Forbidden Lands",
+    "x": 56.5,
+    "y": 50.8,
+    "eventFlagId": 76500
+  },
+  {
+    "id": "grace_leyndell_grand_lift_of_rold",
+    "regionId": "leyndell",
+    "name": "洛德大升降机",
+    "enName": "Grand Lift of Rold",
+    "x": 79.5,
+    "y": 14.5,
+    "eventFlagId": 76501
+  },
+  {
+    "id": "grace_leyndell_ashen_capital",
+    "regionId": "leyndell",
+    "name": "灰城罗德尔",
+    "enName": "Leyndell, Capital of Ash",
+    "x": 30.5,
+    "y": 52,
+    "eventFlagId": 71120
+  },
+  {
+    "id": "grace_leyndell_ashen_erdtree_sanctuary",
+    "regionId": "leyndell",
+    "name": "黄金树大教堂（灰城）",
+    "enName": "Erdtree Sanctuary (Ashen)",
+    "x": 28.6,
+    "y": 63.7,
+    "eventFlagId": 71121
+  },
+  {
+    "id": "grace_leyndell_ashen_queens_bedchamber",
+    "regionId": "leyndell",
+    "name": "女王闺阁（灰城）",
+    "enName": "Queen's Bedchamber (Ashen)",
+    "x": 34,
+    "y": 66,
+    "eventFlagId": 71122
+  },
+  {
+    "id": "grace_leyndell_ashen_elden_throne",
+    "regionId": "leyndell",
+    "name": "艾尔登宝座（灰城）",
+    "enName": "Elden Throne (Ashen)",
+    "x": 38,
+    "y": 67.8,
+    "eventFlagId": 71123
+  },
+  {
+    "id": "grace_mt_zamor_ruins",
+    "regionId": "mountaintops",
+    "name": "萨米尔废墟",
+    "enName": "Zamor Ruins",
+    "x": 37.5,
+    "y": 74,
+    "eventFlagId": 76503
+  },
+  {
+    "id": "grace_mt_ancient_snow_valley_ruins",
+    "regionId": "mountaintops",
+    "name": "古遗迹降雪谷",
+    "enName": "Ancient Snow Valley Ruins",
+    "x": 46.8,
+    "y": 53,
+    "eventFlagId": 76504
+  },
+  {
+    "id": "grace_mt_freezing_lake",
+    "regionId": "mountaintops",
+    "name": "结冰湖",
+    "enName": "Freezing Lake",
+    "x": 59.5,
+    "y": 47,
+    "eventFlagId": 76505
+  },
+  {
+    "id": "grace_mt_whiteridge_road",
+    "regionId": "mountaintops",
+    "name": "白雪山脊",
+    "enName": "Whiteridge Road",
+    "x": 49.5,
+    "y": 45,
+    "eventFlagId": 76508
+  },
+  {
+    "id": "grace_mt_snow_valley_ruins_overlook",
+    "regionId": "mountaintops",
+    "name": "降雪谷崖上",
+    "enName": "Snow Valley Ruins Overlook",
+    "x": 45.5,
+    "y": 41.2,
+    "eventFlagId": 76509
+  },
+  {
+    "id": "grace_mt_castle_sol_main_gate",
+    "regionId": "mountaintops",
+    "name": "索尔城正门",
+    "enName": "Castle Sol Main Gate",
+    "x": 48.5,
+    "y": 39.2,
+    "eventFlagId": 76510
+  },
+  {
+    "id": "grace_mt_church_of_the_eclipse",
+    "regionId": "mountaintops",
+    "name": "日蚀教堂",
+    "enName": "Church of the Eclipse",
+    "x": 48.8,
+    "y": 37.2,
+    "eventFlagId": 76511
+  },
+  {
+    "id": "grace_mt_giants_gravepost",
+    "regionId": "mountaintops",
+    "name": "巨人墓碑",
+    "enName": "Giants' Gravepost",
+    "x": 46.5,
+    "y": 78.2,
+    "eventFlagId": 76520
+  },
+  {
+    "id": "grace_mt_foot_of_the_forge",
+    "regionId": "mountaintops",
+    "name": "火焰大锅（山脚）",
+    "enName": "Foot of the Forge",
+    "x": 50.8,
+    "y": 88.2,
+    "eventFlagId": 76522
+  },
+  {
+    "id": "grace_mt_catacombs",
+    "regionId": "mountaintops",
+    "name": "巨人山顶地下墓地",
+    "enName": "Giants' Mountaintop Catacombs",
+    "x": 42.5,
+    "y": 79,
+    "eventFlagId": 73018
+  },
+  {
+    "id": "grace_mt_giant_conquering_grave",
+    "regionId": "mountaintops",
+    "name": "巨人战争的英雄墓地",
+    "enName": "Giant-Conquering Hero's Grave",
+    "x": 39.8,
+    "y": 79.5,
+    "eventFlagId": 73017
+  },
+  {
+    "id": "grace_mt_spiritcallers_cave",
+    "regionId": "mountaintops",
+    "name": "唤灵洞窟",
+    "enName": "Spiritcaller's Cave",
+    "x": 58.2,
+    "y": 51.5,
+    "eventFlagId": 73122
+  },
+  {
+    "id": "grace_mt_hidden_path_haligtree",
+    "regionId": "mountaintops",
+    "name": "通往圣树的密道",
+    "enName": "Hidden Path to the Haligtree",
+    "x": 33.8,
+    "y": 80.2,
+    "eventFlagId": 73020
+  },
+  {
+    "id": "grace_mt_consecrated_snowfield",
+    "regionId": "mountaintops",
+    "name": "化圣雪原",
+    "enName": "Consecrated Snowfield",
+    "x": 34.5,
+    "y": 68.5,
+    "eventFlagId": 76550
+  },
+  {
+    "id": "grace_mt_inner_snowfield",
+    "regionId": "mountaintops",
+    "name": "化圣雪原（深处）",
+    "enName": "Inner Consecrated Snowfield",
+    "x": 35.8,
+    "y": 56.5,
+    "eventFlagId": 76551
+  },
+  {
+    "id": "grace_mt_yelough_anix_tunnel",
+    "regionId": "mountaintops",
+    "name": "耶罗·亚尼斯坑道",
+    "enName": "Yelough Anix Tunnel",
+    "x": 26.8,
+    "y": 66.8,
+    "eventFlagId": 73211
+  },
+  {
+    "id": "grace_mt_snowfield_catacombs",
+    "regionId": "mountaintops",
+    "name": "化圣雪原地下墓地",
+    "enName": "Consecrated Snowfield Catacombs",
+    "x": 40.5,
+    "y": 68.2,
+    "eventFlagId": 73019
+  },
+  {
+    "id": "grace_mt_apostate_derelict",
+    "regionId": "mountaintops",
+    "name": "离教废屋",
+    "enName": "Apostate Derelict",
+    "x": 25.8,
+    "y": 37.5,
+    "eventFlagId": 76552
+  },
+  {
+    "id": "grace_mt_ordina_liturgical_town",
+    "regionId": "mountaintops",
+    "name": "仪典镇奥缇那",
+    "enName": "Ordina, Liturgical Town",
+    "x": 34.2,
+    "y": 42.5,
+    "eventFlagId": 76553
+  },
+  {
+    "id": "grace_mt_haligtree_town",
+    "regionId": "mountaintops",
+    "name": "圣树镇",
+    "enName": "Haligtree Town",
+    "x": 42.8,
+    "y": 12.2,
+    "eventFlagId": 71507
+  },
+  {
+    "id": "grace_mt_prayer_room",
+    "regionId": "mountaintops",
+    "name": "祈祷室",
+    "enName": "Prayer Room",
+    "x": 40.5,
+    "y": 6.5,
+    "eventFlagId": 71504
+  },
+  {
+    "id": "grace_mt_haligtree_roots",
+    "regionId": "mountaintops",
+    "name": "圣树最底层",
+    "enName": "Haligtree Roots",
+    "x": 38.2,
+    "y": 3.8,
+    "eventFlagId": 71501
+  },
+  {
+    "id": "grace_fa_crumbling_beast_grave",
+    "regionId": "farum_azula",
+    "name": "渐毁野兽墓",
+    "enName": "Crumbling Beast Grave",
+    "x": 37.5,
+    "y": 79.5,
+    "eventFlagId": 71303
+  },
+  {
+    "id": "grace_fa_crumbling_beast_grave_depths",
+    "regionId": "farum_azula",
+    "name": "渐毁野兽墓（深处）",
+    "enName": "Crumbling Beast Grave Depths",
+    "x": 41.2,
+    "y": 74,
+    "eventFlagId": 71304
+  },
+  {
+    "id": "grace_fa_tempest_facing_balcony",
+    "regionId": "farum_azula",
+    "name": "龙卷风露台",
+    "enName": "Tempest-Facing Balcony",
+    "x": 54,
+    "y": 74.5,
+    "eventFlagId": 71305
+  },
+  {
+    "id": "grace_fa_dragon_temple",
+    "regionId": "farum_azula",
+    "name": "龙教堂",
+    "enName": "Dragon Temple",
+    "x": 43.2,
+    "y": 41.5,
+    "eventFlagId": 71306
+  },
+  {
+    "id": "grace_fa_dragon_temple_transept",
+    "regionId": "farum_azula",
+    "name": "龙教堂（耳堂）",
+    "enName": "Dragon Temple Transept",
+    "x": 44.5,
+    "y": 38.2,
+    "eventFlagId": 71307
+  },
+  {
+    "id": "grace_fa_dragon_temple_altar",
+    "regionId": "farum_azula",
+    "name": "龙教堂（祭坛）",
+    "enName": "Dragon Temple Altar",
+    "x": 46.6,
+    "y": 36.5,
+    "eventFlagId": 71302
+  },
+  {
+    "id": "grace_fa_dragon_temple_lift",
+    "regionId": "farum_azula",
+    "name": "龙教堂（升降机前）",
+    "enName": "Dragon Temple Lift",
+    "x": 48,
+    "y": 27.5,
+    "eventFlagId": 71308
+  },
+  {
+    "id": "grace_fa_dragon_temple_rooftop",
+    "regionId": "farum_azula",
+    "name": "龙教堂（屋顶）",
+    "enName": "Dragon Temple Rooftop",
+    "x": 55.2,
+    "y": 31.8,
+    "eventFlagId": 71309
+  },
+  {
+    "id": "grace_fa_beside_the_great_bridge",
+    "regionId": "farum_azula",
+    "name": "大桥侧边",
+    "enName": "Beside the Great Bridge",
+    "x": 57.2,
+    "y": 44.5,
+    "eventFlagId": 71310
+  },
+  {
+    "id": "grace_fa_maliketh",
+    "regionId": "farum_azula",
+    "name": "“黑剑”玛利喀斯",
+    "enName": "Maliketh, the Black Blade",
+    "x": 62.9,
+    "y": 46,
+    "eventFlagId": 71300
+  },
+  {
+    "id": "grace_ug_siofra_river_bank",
+    "regionId": "underground",
+    "name": "希芙拉河（岸边）",
+    "enName": "Siofra River Bank",
+    "x": 65.8,
+    "y": 92.2,
+    "eventFlagId": 71282
+  },
+  {
+    "id": "grace_ug_worshippers_woods",
+    "regionId": "underground",
+    "name": "信仰者森林",
+    "enName": "Worshippers' Woods",
+    "x": 68.5,
+    "y": 86.2,
+    "eventFlagId": 71283
+  },
+  {
+    "id": "grace_ug_nokron_eternal_city",
+    "regionId": "underground",
+    "name": "永恒之城诺克隆恩",
+    "enName": "Nokron, Eternal City",
+    "x": 62.5,
+    "y": 95.2,
+    "eventFlagId": 71221
+  },
+  {
+    "id": "grace_ug_mimic_tear",
+    "regionId": "underground",
+    "name": "仿身泪滴",
+    "enName": "Mimic Tear",
+    "x": 64.3,
+    "y": 95,
+    "eventFlagId": 71220
+  },
+  {
+    "id": "grace_ug_ancestral_woods",
+    "regionId": "underground",
+    "name": "祖灵森林",
+    "enName": "Ancestral Woods",
+    "x": 65.5,
+    "y": 84.5,
+    "eventFlagId": 71222
+  },
+  {
+    "id": "grace_ug_aqueduct_facing_cliffs",
+    "regionId": "underground",
+    "name": "面向导水桥的断崖",
+    "enName": "Aqueduct-Facing Cliffs",
+    "x": 66.5,
+    "y": 80.5,
+    "eventFlagId": 71223
+  },
+  {
+    "id": "grace_ug_palace_approach",
+    "regionId": "underground",
+    "name": "通往王朝的崖上道路",
+    "enName": "Palace Approach Ledge-Road",
+    "x": 76.2,
+    "y": 94.5,
+    "eventFlagId": 71252
+  },
+  {
+    "id": "grace_ug_dynasty_mausoleum_entrance",
+    "regionId": "underground",
+    "name": "王朝灵庙（入口）",
+    "enName": "Dynasty Mausoleum Entrance",
+    "x": 74.5,
+    "y": 92,
+    "eventFlagId": 71253
+  },
+  {
+    "id": "grace_ug_dynasty_mausoleum_midpoint",
+    "regionId": "underground",
+    "name": "王朝灵庙（中段）",
+    "enName": "Dynasty Mausoleum Midpoint",
+    "x": 73.8,
+    "y": 91.2,
+    "eventFlagId": 71254
+  },
+  {
+    "id": "grace_ug_ainsel_river_downstream",
+    "regionId": "underground",
+    "name": "安瑟尔河（下游）",
+    "enName": "Ainsel River Downstream",
+    "x": 35.8,
+    "y": 40.2,
+    "eventFlagId": 71212
+  },
+  {
+    "id": "grace_ug_ainsel_river_main",
+    "regionId": "underground",
+    "name": "安瑟尔河主流",
+    "enName": "Ainsel River Main",
+    "x": 38.2,
+    "y": 34.2,
+    "eventFlagId": 71214
+  },
+  {
+    "id": "grace_ug_nokstella_eternal_city",
+    "regionId": "underground",
+    "name": "永恒之城诺克史黛拉",
+    "enName": "Nokstella, Eternal City",
+    "x": 34,
+    "y": 41.5,
+    "eventFlagId": 71215
+  },
+  {
+    "id": "grace_ug_lake_of_rot_shoreside",
+    "regionId": "underground",
+    "name": "腐败湖（岸边）",
+    "enName": "Lake of Rot Shoreside",
+    "x": 31.8,
+    "y": 45.2,
+    "eventFlagId": 71217
+  },
+  {
+    "id": "grace_ug_grand_cloister",
+    "regionId": "underground",
+    "name": "大回廊",
+    "enName": "Grand Cloister",
+    "x": 28.5,
+    "y": 55.8,
+    "eventFlagId": 71218
+  },
+  {
+    "id": "grace_ug_great_waterfall_crest",
+    "regionId": "underground",
+    "name": "大瀑布顶端",
+    "enName": "Great Waterfall Crest",
+    "x": 59.5,
+    "y": 26.5,
+    "eventFlagId": 71231
+  },
+  {
+    "id": "grace_ug_deeproot_depths",
+    "regionId": "underground",
+    "name": "深根底层",
+    "enName": "Deeproot Depths",
+    "x": 58.2,
+    "y": 21,
+    "eventFlagId": 71232
+  },
+  {
+    "id": "grace_ug_nameless_eternal_city",
+    "regionId": "underground",
+    "name": "无名永恒之城",
+    "enName": "The Nameless Eternal City",
+    "x": 55.5,
+    "y": 15.8,
+    "eventFlagId": 71233
+  },
+  {
+    "id": "grace_ug_across_the_roots",
+    "regionId": "underground",
+    "name": "树根前路",
+    "enName": "Across the Roots",
+    "x": 57.5,
+    "y": 14,
+    "eventFlagId": 71234
+  },
+  {
+    "id": "grace_ug_prince_of_deaths_throne",
+    "regionId": "underground",
+    "name": "死王子宝座",
+    "enName": "Prince of Death's Throne",
+    "x": 59.5,
+    "y": 12.2,
+    "eventFlagId": 71230
+  }
+]

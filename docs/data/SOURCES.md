@@ -1,0 +1,23 @@
+# 收集目录的数据来源
+
+`collection.json` 随程序离线提供。游戏内的名称、编号、事件标记与坐标属于对应的游戏资料。目录只使用检索和进度判断需要的事实字段，没有收录完整的游戏文本或转载攻略段落。
+
+| 来源 | 本项目的用途 |
+| --- | --- |
+| [Elden Ring Automatic Checklist](https://github.com/CyberGiant7/Elden-Ring-Automatic-Checklist/tree/be4060d21f4d88bb437bedf76c2a1b06a62590ac/assets/json) | 可获得的装备、魔法、骨灰、可调整的防具、制作笔记和铃珠。过滤未使用物品，重复出现的同一编号只收录一次。 |
+| [Elden Ring Compass 的游戏参数](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/data/src/generated) | 物品分类、失色武器强化材料、敌人掉落、419 个赐福及首领事件。 |
+| [Elden Ring Compass 的 NPC 事件资料](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/apps/web/src/lib/quests/lines) | 核对对话、领取奖励与分支事件的含义。支线采用本项目编写的中文阶段摘要。 |
+| [SoulsRandomizers 的地点和拾取记录](https://github.com/thefifthmatt/SoulsRandomizers/tree/f59da2306fe78564e2a0dd479d781bd02b5efb80/diste/Base) | 从原版物品位置读取所属区域、附近赐福、战利品组合与一次性事件编号。程序不随机化游戏。 |
+| [Elden Ring Unpacked Msg](https://github.com/HigorFr/Elden-Ring-Unpacked-msg/tree/4c9b6171e1820af9d3a75a740fd8a9ebe1e806ff/Xml_msg) | 按游戏编号匹配简体中文名与英文名，只提取名称。 |
+| [Roundtable Hold 分类清单](https://github.com/RoundtableHold/roundtablehold.github.io/tree/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists) | 补核可刷取装备的地点与套装组成。 |
+| [Steam 成就清单](https://steamcommunity.com/achievements/1245620)、[事件标记参考](https://soulsmodding.com/doku.php?id=er-refmat:event-flag-list) | 核对本体成就总数、结局与关键剧情标记。 |
+| [PC 存档格式参考](https://github.com/ClayAmore/EldenRingSaveTemplate/blob/master/SL2.bt) | 核对角色槽、物品、木箱、已装战灰及事件标记的读取方法。 |
+
+原网站的本体舆图、路线与成就数据库继续保留。全收集单独使用较完整的中英目录，地区可比原舆图更细。收藏总数按条目统计。支线步骤、地牢奖励及同一物品的其他获得地点不会再次增加总数。地牢内可重复取得的通用消耗品不列作独有奖励。部分流程会跨越地区，最终状态不能证明每一句可选对话都已触发。
+
+## 重建
+
+在安装了 Python 3 与 PyYAML 的环境中运行 `python scripts/catalog/build.py`。脚本按固定的 Git 提交下载参考文件并缓存到 `.catalog-cache`。它还会更新满级失色武器的编号表。人工核对的地点和支线分别位于 `scripts/catalog/supplements.py`、`scripts/catalog/questlines.txt`。测试会检查中英名称、地区、唯一编号、可寻址的事件标记和跨条目引用。
+
+浏览器核验使用了[公开的多角色 PC 测试存档](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/save-parser/test/fixtures)和本项目生成的多槽位 CO2 测试文件。发布包不包含游戏存档。
+

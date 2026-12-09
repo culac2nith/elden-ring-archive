@@ -1,0 +1,737 @@
+import { hosted, siteAsset } from '../runtime';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Crosshair, Minus, Plus, Sparkles } from 'lucide-react';
+import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
+import { GraceIcon } from './GraceIcon';
+
+interface AtlasViewProps {
+  regions: RegionProgress[];
+  selectedRegionId: string;
+  selectedBossId: string | null;
+  playerLevel: number | null;
+  onSelectRegion: (regionId: string) => void;
+  onSelectBoss: (bossId: string | null) => void;
+  onAskAdvisor: (prompt: string, regionId: string, bossId: string) => void;
+}
+
+export function AtlasView({
+  regions,
+  selectedRegionId,
+  selectedBossId,
+  playerLevel,
+  onSelectRegion,
+  onSelectBoss,
+  onAskAdvisor,
+}: AtlasViewProps) {
+  const [showBosses, setShowBosses] = useState(true);
+  const [showGraces, setShowGraces] = useState(true);
+  const [hideDefeated, setHideDefeated] = useState(false);
+  const [hoveredBossId, setHoveredBossId] = useState<string | null>(null);
+  const [hoveredGrace, setHoveredGrace] = useState<GracePoint | null>(null);
+
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
+    active: false,
+    sx: 0,
+    sy: 0,
+    px: 0,
+    py: 0,
+  });
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [stageSize, setStageSize] = useState({ w: 820, h: 640 });
+
+  const region = useMemo(
+    () => regions.find((r) => r.id === selectedRegionId) ?? regions[0] ?? null,
+    [regions, selectedRegionId],
+  );
+
+  const visibleBosses = useMemo(() => {
+    if (!region) return [];
+    const sorted = [...region.bosses].sort((a, b) => a.displayNumber - b.displayNumber);
+    return hideDefeated ? sorted.filter((b) => !b.defeated) : sorted;
+  }, [region, hideDefeated]);
+
+  const selectedBoss: BossEntry | null = useMemo(() => {
+    if (!region || !selectedBossId) return null;
+    return region.bosses.find((b) => b.id === selectedBossId) ?? null;
+  }, [region, selectedBossId]);
+
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setHoveredBossId(null);
+    setHoveredGrace(null);
+  }, [selectedRegionId]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setStageSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const planeDims = useMemo(() => {
+    const mapW = region?.mapWidth || 760;
+    const mapH = region?.mapHeight || 421;
+    const ratio = mapW / mapH;
+    const maxW = Math.max(280, stageSize.w - 48);
+    const maxH = Math.max(240, stageSize.h - 148);
+    let w = maxW;
+    let h = w / ratio;
+    if (h > maxH) {
+      h = maxH;
+      w = h * ratio;
+    }
+    return { width: Math.round(w), height: Math.round(h) };
+  }, [region, stageSize]);
+
+  // Declutter closely clustered boss pins so every badge remains individually clickable
+  const bossPinOffsets = useMemo(() => {
+    const offsets = new Map<string, { dx: number; dy: number }>();
+    const minPx = 28;
+    const pts = visibleBosses.map((b) => ({
+      id: b.id,
+      px: (b.x / 100) * planeDims.width,
+      py: (b.y / 100) * planeDims.height,
+      ox: 0,
+      oy: 0,
+    }));
+    for (let iter = 0; iter < 5; iter++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const a = pts[i];
+          const b = pts[j];
+          const dx = b.px + b.ox - (a.px + a.ox);
+          const dy = b.py + b.oy - (a.py + a.oy);
+          const d = Math.hypot(dx, dy);
+          if (d < minPx) {
+            const angle = d > 0.1 ? Math.atan2(dy, dx) : (i * 1.1 + j * 0.7);
+            const push = (minPx - d) * 0.52;
+            const ux = Math.cos(angle) * push;
+            const uy = Math.sin(angle) * push;
+            a.ox -= ux;
+            a.oy -= uy;
+            b.ox += ux;
+            b.oy += uy;
+          }
+        }
+      }
+    }
+    for (const p of pts) {
+      if (Math.hypot(p.ox, p.oy) > 1.5) {
+        offsets.set(p.id, { dx: Number(p.ox.toFixed(1)), dy: Number(p.oy.toFixed(1)) });
+      }
+    }
+    return offsets;
+  }, [visibleBosses, planeDims]);
+
+  // Real-time Guidance of Grace curved particle trail + Boss pulse on map FX canvas
+  useEffect(() => {
+    const canvas = fxCanvasRef.current;
+    if (!canvas || !region) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(planeDims.width * dpr);
+    canvas.height = Math.floor(planeDims.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let rafId = 0;
+    let t = 0;
+
+    const render = () => {
+      t += 0.025;
+      ctx.clearRect(0, 0, planeDims.width, planeDims.height);
+
+      // Subtle breathing halo under unlocked graces
+      if (showGraces) {
+        for (const g of region.graces) {
+          if (!g.unlocked) continue;
+          const gx = (g.x / 100) * planeDims.width;
+          const gy = (g.y / 100) * planeDims.height;
+          const pulse = 8 + Math.sin(t * 1.4 + gx * 0.05) * 2.5;
+          const grad = ctx.createRadialGradient(gx, gy, 1, gx, gy, pulse);
+          grad.addColorStop(0, 'rgba(244, 211, 132, 0.36)');
+          grad.addColorStop(1, 'rgba(244, 211, 132, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Draw crisp anchor pins & leader hairlines for decluttered boss badges
+      if (showBosses && bossPinOffsets.size > 0) {
+        ctx.save();
+        for (const b of visibleBosses) {
+          const off = bossPinOffsets.get(b.id);
+          if (!off) continue;
+          const ax = (b.x / 100) * planeDims.width;
+          const ay = (b.y / 100) * planeDims.height;
+          ctx.strokeStyle = 'rgba(232, 206, 148, 0.58)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax + off.dx, ay + off.dy);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(244, 214, 146, 0.9)';
+          ctx.beginPath();
+          ctx.arc(ax, ay, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Active Boss rune pulse + Guidance of Grace golden stream from origin grace
+      if (selectedBoss) {
+        const bx = (selectedBoss.x / 100) * planeDims.width;
+        const by = (selectedBoss.y / 100) * planeDims.height;
+
+        const r1 = 14 + ((t * 14) % 20);
+        const a1 = Math.max(0, 0.65 - (r1 - 14) / 22);
+        ctx.strokeStyle = `rgba(238, 206, 136, ${a1})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, r1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const route = selectedBoss.activeRoute;
+        if (route) {
+          const sx = (route.originGraceX / 100) * planeDims.width;
+          const sy = (route.originGraceY / 100) * planeDims.height;
+          const dx = bx - sx;
+          const dy = by - sy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 6) {
+            const mx = (sx + bx) / 2 - dy * 0.16;
+            const my = (sy + by) / 2 + dx * 0.16;
+
+            // Highlight route origin grace halo even when general graces layer is off
+            const origPulse = 9 + Math.sin(t * 2.2) * 2.5;
+            const origGrad = ctx.createRadialGradient(sx, sy, 1, sx, sy, origPulse);
+            origGrad.addColorStop(0, 'rgba(255, 240, 186, 0.85)');
+            origGrad.addColorStop(1, 'rgba(244, 211, 132, 0)');
+            ctx.fillStyle = origGrad;
+            ctx.beginPath();
+            ctx.arc(sx, sy, origPulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Soft golden guidance glow stroke
+            ctx.save();
+            ctx.strokeStyle = 'rgba(244, 211, 132, 0.24)';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(mx, my, bx, by);
+            ctx.stroke();
+
+            // Core dashed golden beam
+            ctx.strokeStyle = 'rgba(248, 224, 158, 0.88)';
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 6]);
+            ctx.lineDashOffset = -t * 18;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(mx, my, bx, by);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Flowing light sparks along Bezier guidance trajectory
+            for (let i = 0; i < 4; i++) {
+              const u = (t * 0.22 + i * 0.25) % 1;
+              const inv = 1 - u;
+              const px = inv * inv * sx + 2 * inv * u * mx + u * u * bx;
+              const py = inv * inv * sy + 2 * inv * u * my + u * u * by;
+              const sparkGrad = ctx.createRadialGradient(px, py, 0.5, px, py, 7);
+              sparkGrad.addColorStop(0, 'rgba(255, 246, 212, 0.96)');
+              sparkGrad.addColorStop(1, 'rgba(244, 211, 132, 0)');
+              ctx.fillStyle = sparkGrad;
+              ctx.beginPath();
+              ctx.arc(px, py, 7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      rafId = window.requestAnimationFrame(render);
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims]);
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.16 : -0.16;
+    setZoom((z) => Math.min(2.8, Math.max(0.85, Number((z + delta).toFixed(2)))));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current.active) return;
+    setPan({
+      x: dragRef.current.px + (e.clientX - dragRef.current.sx),
+      y: dragRef.current.py + (e.clientY - dragRef.current.sy),
+    });
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current.active = false;
+  };
+
+  if (!region) {
+    return (
+      <section className="view-panel" style={{ display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
+        正在加载交界地舆图数据...
+      </section>
+    );
+  }
+
+  const levelStatus = (() => {
+    if (!selectedBoss || playerLevel === null) return null;
+    const [minLv, maxLv] = selectedBoss.recommendedLevel;
+    if (playerLevel < minLv - 5) return { text: '越级挑战', color: 'var(--danger-text)' };
+    if (playerLevel > maxLv + 8) return { text: '游刃有余', color: 'var(--jade-text)' };
+    return { text: '势均力敌', color: 'var(--accent-bright)' };
+  })();
+
+  return (
+    <section className="view-panel" style={{ overflow: 'hidden' }}>
+      <div className="atlas-layout">
+        <aside className="region-rail" aria-label="交界地十卷分区">
+          <div className="rail-caption">交界地十卷</div>
+          {regions.map((r) => {
+            const pct = r.bossTotal > 0 ? Math.round((r.bossDefeated / r.bossTotal) * 100) : 0;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className={`region-btn${r.id === region.id ? ' active' : ''}`}
+                onClick={() => onSelectRegion(r.id)}
+              >
+                <div className="region-btn-row">
+                  <span title={r.name}>{r.name}</span>
+                  <span className="region-cnt">
+                    {r.bossDefeated}/{r.bossTotal}
+                  </span>
+                </div>
+                <div className="region-bar">
+                  <div className="region-bar-fill" style={{ width: `${pct}%` }} />
+                </div>
+              </button>
+            );
+          })}
+        </aside>
+
+        <div
+          ref={stageRef}
+          className="map-stage"
+          onWheel={handleWheel}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+        >
+          <div className="map-floating-controls">
+            <button
+              type="button"
+              className={`map-toggle-btn${showBosses ? ' active' : ''}`}
+              onClick={() => setShowBosses((v) => !v)}
+            >
+              <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
+              <span>Boss {region.bossTotal}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`map-toggle-btn${showGraces ? ' active' : ''}`}
+              onClick={() => setShowGraces((v) => !v)}
+            >
+              <GraceIcon unlocked={showGraces} size={14} />
+              <span>赐福点 {region.graceTotal}</span>
+            </button>
+
+            <span className="capsule-sep" />
+
+            <button
+              type="button"
+              className={`hide-switch${hideDefeated ? ' on' : ''}`}
+              onClick={() => setHideDefeated((v) => !v)}
+            >
+              <span className="switch-track">
+                <span className="switch-thumb" />
+              </span>
+              <span>隐藏已击杀</span>
+            </button>
+          </div>
+
+          <div
+            className="map-plane"
+            style={{
+              width: planeDims.width,
+              height: planeDims.height,
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            }}
+          >
+            <img
+              src={siteAsset(region.mapImageUrl)}
+              alt={region.name}
+              className="map-base-img"
+              draggable={false}
+            />
+            <div className="map-parchment-rim" />
+            <canvas ref={fxCanvasRef} className="map-fx-canvas" />
+
+            <div className="map-markers-layer">
+              {showGraces &&
+                region.graces.map((grace) => {
+                  const isOrigin = selectedBoss?.activeRoute?.originGraceId === grace.id;
+                  return (
+                    <button
+                      key={grace.id}
+                      type="button"
+                      className={`marker-grace${isOrigin ? ' route-origin' : ''}`}
+                      style={{ left: `${grace.x}%`, top: `${grace.y}%` }}
+                      onMouseEnter={() => setHoveredGrace(grace)}
+                      onMouseLeave={() => setHoveredGrace((prev) => (prev?.id === grace.id ? null : prev))}
+                      title={`${grace.name}（${grace.unlocked ? '已点亮' : '未点亮'}）`}
+                    >
+                      <GraceIcon unlocked={grace.unlocked} size={isOrigin ? 24 : 19} highlight={isOrigin} />
+                      {hoveredGrace?.id === grace.id && (
+                        <span className="marker-tooltip">
+                          <strong>{grace.name}</strong> · {grace.unlocked ? '已点亮' : '未点亮'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+              {showBosses &&
+                visibleBosses.map((boss) => {
+                  const isSelected = selectedBoss?.id === boss.id;
+                  const isHovered = hoveredBossId === boss.id;
+                  const pinOff = bossPinOffsets.get(boss.id);
+                  const classes = [
+                    'marker-boss',
+                    `tier-${boss.tier}`,
+                    boss.defeated ? 'defeated' : '',
+                    isHovered ? 'hovered' : '',
+                    isSelected ? 'selected' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  return (
+                    <button
+                      key={boss.id}
+                      type="button"
+                      className={classes}
+                      style={{
+                        left: pinOff ? `calc(${boss.x}% + ${pinOff.dx}px)` : `${boss.x}%`,
+                        top: pinOff ? `calc(${boss.y}% + ${pinOff.dy}px)` : `${boss.y}%`,
+                      }}
+                      onMouseEnter={() => setHoveredBossId(boss.id)}
+                      onMouseLeave={() => setHoveredBossId((prev) => (prev === boss.id ? null : prev))}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectBoss(boss.id);
+                      }}
+                    >
+                      <span>{boss.displayNumber}</span>
+                      {(isHovered || isSelected) && (
+                        <span
+                          className="marker-tooltip"
+                          style={boss.tier === 'night' ? { transform: 'translateX(-50%) rotate(-45deg)' } : undefined}
+                        >
+                          {boss.displayNumber}. <strong>{boss.name}</strong>
+                          {boss.defeated ? ' · 已击杀' : ''}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          {selectedBoss && selectedBoss.activeRoute && (
+            <div className="route-pill-hud">
+              <GraceIcon unlocked={selectedBoss.activeRoute.originUnlocked} size={14} />
+              <span>
+                {selectedBoss.activeRoute.originUnlocked ? '最近已开赐福' : '推荐起点赐福'}{' '}
+                <strong>{selectedBoss.activeRoute.originGraceName}</strong> → {selectedBoss.name}
+              </span>
+            </div>
+          )}
+
+          <div className="map-legend">
+            <span className="legend-item">
+              <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
+              主线 / 追忆
+            </span>
+            <span className="legend-item">
+              <span className="legend-dot" style={{ color: 'var(--boss-region)' }} />
+              区域 Boss
+            </span>
+            <span className="legend-item">
+              <span className="legend-dot diamond" style={{ color: 'var(--boss-night)' }} />
+              夜间限定
+            </span>
+            <span className="legend-item">
+              <GraceIcon unlocked size={13} />
+              已开赐福
+            </span>
+            <span className="legend-item">
+              <GraceIcon unlocked={false} size={13} />
+              未开赐福
+            </span>
+          </div>
+
+          <div className="map-zoom-controls">
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => setZoom((z) => Math.min(2.8, Number((z + 0.25).toFixed(2))))}
+              aria-label="放大"
+            >
+              <Plus size={15} />
+            </button>
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))}
+              aria-label="缩小"
+            >
+              <Minus size={15} />
+            </button>
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+              }}
+              aria-label="复位视角"
+            >
+              <Crosshair size={14} />
+            </button>
+          </div>
+        </div>
+
+        <aside className="tome-sidebar" aria-label="区域首领名录与战术详情">
+          {!selectedBoss ? (
+            <>
+              <div className="tome-header">
+                <h2 className="tome-region-title">{region.name}</h2>
+                <div className="tome-region-sub">
+                  <span>{region.subtitle}</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
+                    {region.bossDefeated}/{region.bossTotal}
+                  </span>
+                </div>
+              </div>
+
+              <div className="roster-list">
+                {visibleBosses.map((boss) => (
+                  <button
+                    key={boss.id}
+                    type="button"
+                    className={`roster-row${boss.defeated ? ' defeated' : ''}${hoveredBossId === boss.id ? ' hovered' : ''}`}
+                    onMouseEnter={() => setHoveredBossId(boss.id)}
+                    onMouseLeave={() => setHoveredBossId((prev) => (prev === boss.id ? null : prev))}
+                    onClick={() => onSelectBoss(boss.id)}
+                  >
+                    <div className="roster-row-left">
+                      <span className={`roster-num tier-${boss.tier}`}>{boss.displayNumber}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="roster-name">{boss.name}</div>
+                        <div className="roster-sub">{boss.subRegion}</div>
+                      </div>
+                    </div>
+                    {boss.defeated ? (
+                      <span className="roster-pill slain">已击杀</span>
+                    ) : boss.isNightOnly ? (
+                      <span className="roster-pill night">夜间</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="tactic-scroll">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button type="button" className="tactic-back" onClick={() => onSelectBoss(null)}>
+                  <ArrowLeft size={14} />
+                  <span>返回{region.name}目录</span>
+                </button>
+                <span className={`roster-pill ${selectedBoss.defeated ? 'slain' : 'night'}`}>
+                  {selectedBoss.defeated ? '存档已击杀' : selectedBoss.isNightOnly ? '夜间限定' : '待讨伐'}
+                </span>
+              </div>
+
+              <div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--accent-primary)' }}>
+                  NO.{String(selectedBoss.displayNumber).padStart(2, '0')} · {selectedBoss.subRegion}
+                </div>
+                <h2 className="tactic-title">{selectedBoss.name}</h2>
+                <div className="tactic-meta">{selectedBoss.enName}</div>
+              </div>
+
+              <div className="tactic-block">
+                <div className="tactic-block-head">
+                  <span>不宜 · 高抗性 / 忌讳</span>
+                </div>
+                <div className="chip-group">
+                  {selectedBoss.avoid.map((item) => (
+                    <span key={item} className="chip avoid">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="tactic-block-head" style={{ marginTop: 4 }}>
+                  <span>适宜 · 弱点 / 推荐配装</span>
+                </div>
+                <div className="chip-group">
+                  {selectedBoss.recommended.map((item) => (
+                    <span key={item} className="chip good">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+
+                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  {selectedBoss.tacticNote}
+                </p>
+              </div>
+
+              <div className="tactic-block">
+                <div className="tactic-block-head">
+                  <span>推荐等级对照</span>
+                  {levelStatus && <span style={{ color: levelStatus.color }}>{levelStatus.text}</span>}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
+                  <span>
+                    推荐 <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-bright)' }}>
+                      Lv.{selectedBoss.recommendedLevel[0]}–{selectedBoss.recommendedLevel[1]}
+                    </strong>
+                  </span>
+                  {playerLevel !== null && (
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      当前 <strong style={{ fontFamily: 'var(--font-mono)' }}>Lv.{playerLevel}</strong>
+                    </span>
+                  )}
+                </div>
+
+                <div className="level-bar-wrap">
+                  <div
+                    className="level-rec-band"
+                    style={{
+                      left: `${Math.min(95, (selectedBoss.recommendedLevel[0] / 160) * 100)}%`,
+                      width: `${Math.max(8, ((selectedBoss.recommendedLevel[1] - selectedBoss.recommendedLevel[0]) / 160) * 100)}%`,
+                    }}
+                  />
+                  {playerLevel !== null && (
+                    <div
+                      className="level-player-dot"
+                      style={{ left: `${Math.min(98, Math.max(2, (playerLevel / 160) * 100))}%` }}
+                      title={`当前等级 Lv.${playerLevel}`}
+                    />
+                  )}
+                </div>
+
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  武器强化参考：{selectedBoss.recommendedWeaponLevel}
+                </div>
+              </div>
+
+              <div className="tactic-block">
+                <div className="tactic-block-head">
+                  <span>{selectedBoss.activeRoute.originUnlocked ? '最近已开赐福路线' : '推荐赐福路线'}</span>
+                  <span style={{ color: 'var(--accent-primary)' }}>
+                    约 {selectedBoss.activeRoute.estimatedMinutes} 分钟
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: 12.5,
+                  }}
+                >
+                  <GraceIcon unlocked={selectedBoss.activeRoute.originUnlocked} size={16} />
+                  <span>
+                    起点：<strong>{selectedBoss.activeRoute.originGraceName}</strong>
+                  </span>
+                  {!selectedBoss.activeRoute.originUnlocked && (
+                    <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>未点亮</span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {selectedBoss.activeRoute.steps.map((step, i) => (
+                    <div key={i} className="route-step-item">
+                      <span className="route-step-idx">{i + 1}</span>
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedBoss.drops.length > 0 && (
+                <div className="tactic-block">
+                  <div className="tactic-block-head">
+                    <span>击败掉落</span>
+                  </div>
+                  <div className="chip-group">
+                    {selectedBoss.drops.map((drop) => (
+                      <span key={drop} className="chip drop">
+                        {drop}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!hosted&&<button
+                type="button"
+                className="ctrl-btn"
+                style={{ justifyContent: 'center', padding: '10px 14px', borderColor: 'var(--border-medium)' }}
+                onClick={() =>
+                  onAskAdvisor(
+                    `针对「${selectedBoss.name}」（位于${region.name}），结合我当前角色的加点和等级，给一份更具体的武器、护符、骨灰搭配和走位细节。`,
+                    region.id,
+                    selectedBoss.id,
+                  )
+                }
+              >
+                <Sparkles size={14} style={{ color: 'var(--accent-primary)' }} />
+                <span>向 Codex 顾问追问打法与配装</span>
+              </button>}
+            </div>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+}

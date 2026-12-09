@@ -1,0 +1,28 @@
+import type { JournalCatalog, JournalProgress, JournalEntry } from '../../shared/journal.ts';
+import type { ParsedCharacter } from './saveCodec.ts';
+import { eventFlagPosition } from './eventFlagIndex.ts';
+
+export function journalProgress(catalog: JournalCatalog | undefined, slot: ParsedCharacter | undefined): JournalProgress {
+  const states: JournalProgress['states'] = {};
+  const readable = !!slot && slot.sectionsVerified !== false;
+  const result = { profileKey: slot?.profileKey ?? null, readable, states };
+  if (!catalog || !slot || !readable) return result;
+  const owned = new Set(slot.items);
+  for (const raw of slot.items) {
+    if (raw >>> 28 === 0) owned.add(raw - raw % 10000); // affinity (hundreds) and reinforcement (units)
+  }
+  function item(e: JournalEntry) {
+    if (e.item == null) return false;
+    if (owned.has(e.item) || e.aliases?.some(n => owned.has(n))) return true;
+    if (e.kind === 'spirit') for (let lv = 1; lv <= 10; lv++) if (owned.has(e.item + lv)) return true;
+    return false;
+  }
+  for (const e of catalog.entries) {
+    if (item(e)) states[e.id] = 'held';
+    else if (e.flags?.some(f => slot.hasFlag(f))) states[e.id] = 'flag';
+    else if ((e.kind === 'grace' || e.kind === 'boss') && e.flags?.length && e.flags.every(f => eventFlagPosition(f))) states[e.id] = 'open';
+    for (const s of e.steps ?? []) if (s.flags?.some(f => slot.hasFlag(f))) states[s.id] = 'flag';
+  }
+  return result;
+}
+

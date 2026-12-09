@@ -1,0 +1,112 @@
+[
+  {
+    "id": "limgrave_north",
+    "name": "宁姆格福北",
+    "enName": "Limgrave",
+    "order": 1,
+    "mapImageUrl": "/assets/maps/01_limgrave_north.png",
+    "mapWidth": 750,
+    "mapHeight": 421,
+    "subtitle": "褪色者初踏交界地、史东薇尔城与风暴山丘",
+    "recommendedLevelRange": [1, 35]
+  },
+  {
+    "id": "weeping_peninsula",
+    "name": "啜泣半岛",
+    "enName": "Weeping Peninsula",
+    "order": 2,
+    "mapImageUrl": "/assets/maps/02_weeping_peninsula.png",
+    "mapWidth": 760,
+    "mapHeight": 421,
+    "subtitle": "宁姆格福南端、摩恩城与圣杯滴露试炼",
+    "recommendedLevelRange": [15, 35]
+  },
+  {
+    "id": "liurnia",
+    "name": "利耶尼亚",
+    "enName": "Liurnia of the Lakes",
+    "order": 3,
+    "mapImageUrl": "/assets/maps/03_liurnia.png",
+    "mapWidth": 607,
+    "mapHeight": 639,
+    "subtitle": "湖之魔法学院、卡利亚城寨与月光祭坛",
+    "recommendedLevelRange": [35, 65]
+  },
+  {
+    "id": "caelid",
+    "name": "盖利德",
+    "enName": "Caelid & Dragonbarrow",
+    "order": 4,
+    "mapImageUrl": "/assets/maps/04_caelid.png",
+    "mapWidth": 768,
+    "mapHeight": 421,
+    "subtitle": "猩红腐败荒原、红狮子城与龙墓高地",
+    "recommendedLevelRange": [60, 95]
+  },
+  {
+    "id": "mt_gelmir",
+    "name": "格密尔火山",
+    "enName": "Mt. Gelmir & Volcano Manor",
+    "order": 5,
+    "mapImageUrl": "/assets/maps/05_mt_gelmir.png",
+    "mapWidth": 750,
+    "mapHeight": 421,
+    "subtitle": "火山官邸、熔岩峭壁与亵渎君王领地",
+    "recommendedLevelRange": [75, 100]
+  },
+  {
+    "id": "altus_plateau",
+    "name": "亚坛高原",
+    "enName": "Altus Plateau",
+    "order": 6,
+    "mapImageUrl": "/assets/maps/06_altus_plateau.png",
+    "mapWidth": 771,
+    "mapHeight": 421,
+    "subtitle": "黄金树麓、日荫城、风车村与王城外围",
+    "recommendedLevelRange": [65, 95]
+  },
+  {
+    "id": "leyndell",
+    "name": "王城与灰城",
+    "enName": "Leyndell, Royal & Ashen Capital",
+    "order": 7,
+    "mapImageUrl": "/assets/maps/07_leyndell.png",
+    "mapWidth": 750,
+    "mapHeight": 421,
+    "subtitle": "黄金树王都、下水道深处与焚毁后的灰城终战",
+    "recommendedLevelRange": [85, 135]
+  },
+  {
+    "id": "mountaintops",
+    "name": "巨人山顶与雪原",
+    "enName": "Mountaintops, Snowfield & Haligtree",
+    "order": 8,
+    "mapImageUrl": "/assets/maps/08_mountaintops_snowfield.png",
+    "mapWidth": 729,
+    "mapHeight": 409,
+    "subtitle": "巨人火焰大锅、化圣雪原与米凯拉的圣树",
+    "recommendedLevelRange": [105, 150]
+  },
+  {
+    "id": "farum_azula",
+    "name": "法姆·亚兹拉",
+    "enName": "Crumbling Farum Azula",
+    "order": 9,
+    "mapImageUrl": "/assets/maps/09_farum_azula.png",
+    "mapWidth": 772,
+    "mapHeight": 433,
+    "subtitle": "风暴之外的崩毁天空龙城与黑剑命定之死",
+    "recommendedLevelRange": [115, 145]
+  },
+  {
+    "id": "underground",
+    "name": "地下三河",
+    "enName": "Siofra, Ainsel & Deeproot Depths",
+    "order": 10,
+    "mapImageUrl": "/assets/maps/10_underground.png",
+    "mapWidth": 771,
+    "mapHeight": 433,
+    "subtitle": "永恒之城星空、蒙格温王朝、腐败湖与深根底层",
+    "recommendedLevelRange": [55, 120]
+  }
+]
