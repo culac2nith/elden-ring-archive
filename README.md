@@ -16,6 +16,10 @@
 
 角色选择框会显示各自的周目。结局按角色核对专属通关标记、通关记录和结局过场。浏览器会记住同一角色已从存档确认的结局，换周目后仍能查到。菈妮的支线步骤按当前存档单独核对，持有暗月大剑不能单独证明选过「星星时代」。
 
+### 存档概览
+
+[打开存档概览](https://culac2nith.github.io/elden-ring-archive/?view=overview)可查看所选角色的能力、探索进度和读取来源。雪原配炭灰卡片，星空配蓝黑卡片，两套主题都以金色刻度显示进度。状态行右侧可以暂停背景动效，系统开启「减少动态效果」时会直接显示最终数值，并停用粒子和视差。[雪原预览](previews/概览-雪原云海.png)、[星空预览](previews/概览-永恒星空.png)和[手机预览](previews/概览-手机.png)均使用模拟角色。
+
 ## 收录范围
 
 | 模块 | 内容 |
@@ -58,7 +62,8 @@
 - 运行 `python scripts/test_materials_ui.py` 可验证逐级获取路线、本体与 DLC 的材料地图、移动端筛选、仓库数量和按角色的地点补记。
 
 - 运行 `python scripts/test_archive_design.py --local-layout` 可验证双主题、长名称排版、地图键盘操作和本机弹窗焦点。测试仅使用隔离的本机配置。
+- 运行 `python scripts/test_overview_design.py` 可检查双主题概览在 320 至 2048 像素宽度下的对齐、角色切换、数值动效和减少动态效果设置。测试使用临时生成的存档。
 
-中文标题使用随站点提供的 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto%2BSerif%2BSC) 字体子集，授权见 [SIL Open Font License](licenses/noto-serif-sc.txt)。
+中文标题使用随站点提供的 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto%2BSerif%2BSC) 字体子集，授权见 [SIL Open Font License](licenses/noto-serif-sc.txt)。存档概览的属性和进度数字采用 [Source Serif 4](https://github.com/adobe-fonts/source-serif) 的等宽数字，授权见[随附许可](licenses/source-serif-4.txt)。字体无需外网加载。
 
 本项目为非官方玩家工具。游戏、地图及游戏内名称归各自权利人所有。第三方组件和数据的归属见 [licenses](licenses/) 与[数据来源](data/SOURCES.md)。

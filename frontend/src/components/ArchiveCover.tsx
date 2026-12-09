@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 
-interface CoverProps {title:string;english:string;description?:string;children?:ReactNode;actions?:ReactNode;kind?:'collection'|'achievements'|'overview'}
+interface CoverProps {title:string;english:string;description?:string;children?:ReactNode;actions?:ReactNode;kind?:'collection'|'achievements'}
 export function ArchiveCover({title,english,description,children,actions,kind='collection'}:CoverProps){
   return <header className={'archive-cover cover-'+kind}>
     <div className="cover-inner">

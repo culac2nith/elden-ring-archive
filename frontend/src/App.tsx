@@ -1,4 +1,4 @@
-import { hosted, siteAsset } from './runtime';
+import { hosted } from './runtime';
 import { withJourneyHistory } from './journeyHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -10,6 +10,7 @@ import type {
 import { fetchAutoSave, fetchHealth, fetchStaticAtlas, uploadSaveFile, fetchJournal } from './api';
 import type { Edition, JournalCatalog } from '@shared/journal';
 import { TopBar } from './components/TopBar';
+import { WorldScenery } from './components/WorldScenery';
 import { OverviewView } from './components/OverviewView';
 import { JournalView } from './components/JournalView';
 import { AtlasView } from './components/AtlasView';
@@ -17,6 +18,7 @@ import { AdvisorDrawer } from './components/AdvisorDrawer';
 import { SettingsModal } from './components/SettingsModal';
 
 const THEME_KEY = 'elden_archive_theme';
+const MOTION_KEY='elden_archive_scene_motion';
 
 export function App() {
   const [theme, setTheme] = useState<ThemeAtmosphere>(() => {
@@ -25,7 +27,12 @@ export function App() {
 
   const requestedView=new URLSearchParams(window.location.search).get('view');
   const materialsLink=requestedView==='materials';
-  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'?'atlas':hosted||materialsLink?'collection':'overview');
+  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'||requestedView==='overview'?requestedView:hosted||materialsLink?'collection':'overview');
+  const [sceneMotion,setSceneMotion]=useState(()=>{try{return localStorage.getItem(MOTION_KEY)!=='off';}catch{return true;}});
+  function toggleSceneMotion(){
+    const next=!sceneMotion;setSceneMotion(next);
+    try{localStorage.setItem(MOTION_KEY,next?'on':'off');}catch{/* Keep the choice for this session. */}
+  }
   const [achInitialFilter, setAchInitialFilter] = useState<'explored' | 'incomplete' | 'missable' | 'all'>('all');
   const [edition,setEdition]=useState<Edition>(materialsLink&&new URLSearchParams(window.location.search).get('edition')==='dlc'?'dlc':'base');
   const [catalog,setCatalog]=useState<JournalCatalog|null>(null);
@@ -166,10 +173,7 @@ export function App() {
     <>
       <a className="skip-content" href="#archive-content">跳到主要内容</a>
       <div className="app-shell">
-        <div className="world-scenery" aria-hidden="true">
-          <img className="world-landscape" alt="" draggable={false} fetchPriority="high"
-            src={siteAsset(theme==='eternal'?'assets/backgrounds/bg-eternal-city.jpg':'assets/backgrounds/bg-snow-bridge.jpg')}/>
-        </div>
+        <WorldScenery theme={theme} overview={activeView==='overview'} motion={sceneMotion}/>
         <TopBar
           activeView={activeView}
           onViewChange={v=>{setAchInitialFilter('all');setActiveView(v);}}
@@ -181,6 +185,7 @@ export function App() {
 
         {errorBanner && (
           <div className="save-notice" role="status">
+            <div className="save-notice-inner">
             <span>{errorBanner}</span>
             <button
               type="button"
@@ -188,6 +193,7 @@ export function App() {
             >
               关闭
             </button>
+            </div>
           </div>
         )}
 
@@ -200,6 +206,7 @@ export function App() {
             <OverviewView
               payload={payload}
               loading={loading}
+              motion={sceneMotion} onToggleMotion={toggleSceneMotion}
               onRefresh={() =>
                 loadAutoSave({
                   slotIndex: payload.source.sourceKind === 'auto_local' ? payload.selectedSlotIndex : undefined,

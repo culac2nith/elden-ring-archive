@@ -4,6 +4,7 @@ import contextlib
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,23 +14,28 @@ from test_pages import ROOT, expect, local_site, sync_playwright
 
 
 @contextlib.contextmanager
-def desktop_site():
+def desktop_site(save=None):
     # Use a separate app-data directory and config file for every run.
     code = """import {createBackend} from './backend/src/server.ts';
 import {join} from 'node:path';
 const dir=process.argv[1];
 const s=createBackend({appData:dir,configFile:join(dir,'settings.json')});
 s.listen(0,'127.0.0.1',()=>console.log(s.address().port));"""
-    with tempfile.TemporaryDirectory() as temp, subprocess.Popen(
-        ['node', '--input-type=module', '-e', code, temp],
-        cwd=ROOT, env={**os.environ, 'APPDATA':temp,'ER_NO_BROWSER':'1'}, stdout=subprocess.PIPE, text=True
-    ) as server:
-        try:
-            port = int(server.stdout.readline().strip())
-            yield 'http://127.0.0.1:'+str(port)
-        finally:
-            server.terminate()
-            server.wait(timeout=10)
+    with tempfile.TemporaryDirectory() as temp:
+        if save is not None:
+            folder=Path(temp)/'EldenRing'/'76561198000001000'
+            folder.mkdir(parents=True)
+            shutil.copy2(save,folder/'ER0000.co2')
+        with subprocess.Popen(
+            ['node', '--input-type=module', '-e', code, temp],
+            cwd=ROOT, env={**os.environ, 'APPDATA':temp,'ER_NO_BROWSER':'1'}, stdout=subprocess.PIPE, text=True
+        ) as server:
+            try:
+                port = int(server.stdout.readline().strip())
+                yield 'http://127.0.0.1:'+str(port)
+            finally:
+                server.terminate()
+                server.wait(timeout=10)
 
 
 def chromium(pw):
