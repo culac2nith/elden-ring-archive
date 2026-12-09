@@ -26,9 +26,10 @@ export function App() {
   });
   const [veilActive, setVeilActive] = useState(false);
 
-  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(hosted?'collection':'overview');
+  const materialsLink=new URLSearchParams(window.location.search).get('view')==='materials';
+  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(hosted||materialsLink?'collection':'overview');
   const [achInitialFilter, setAchInitialFilter] = useState<'explored' | 'incomplete' | 'missable' | 'all'>('all');
-  const [edition,setEdition]=useState<Edition>('base');
+  const [edition,setEdition]=useState<Edition>(materialsLink&&new URLSearchParams(window.location.search).get('edition')==='dlc'?'dlc':'base');
   const [catalog,setCatalog]=useState<JournalCatalog|null>(null);
   const [catalogError,setCatalogError]=useState('');
   const requestId=useRef(0);
@@ -219,7 +220,7 @@ export function App() {
               }}
             />
           ) : activeView === 'achievements' || activeView==='collection' ? (
-            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition}
+            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink}
               initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} onUpload={handleUploadFile}
               onSlot={handleSelectSlot} onCollection={()=>setActiveView('collection')} onMap={handleLocateOnMap}
               onAsk={(prompt, achId) => {

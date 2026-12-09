@@ -136,6 +136,21 @@ def main():
         return list(found.values())
     for e in es:
         k=e['kind'];en=norm(basic(e['enName']));rs={l['region'] for l in e['locations']};results=[]
+        if k=='material':
+            for route in e['material']['routes']:
+                rows=[]
+                for ident in route['markers']:
+                    m=markers[ident]
+                    assert allowed(route['region'],m['layer']), (e['name'],ident)
+                    marker_name=norm(m['name'])
+                    if route.get('namedReference'):
+                        assert m['cat'] in ('locations','site of grace','bosses','npc'),(e['name'],ident)
+                    else:assert en in marker_name, (e['enName'],m['name'],ident)
+                    rows.append({'p':ident,'r':route['region'],'k':'ref' if route.get('landmark') else 'pin','n':route['place']})
+                entry_refs[route['id']]=rows
+                results.extend(rows)
+            entry_refs[e['id']]=compact(results)
+            continue
         direct={m['id'] for m in byname[en].values() if m['cat'] in MAP_CAT[k]}
         matched=guide_points[(k,en,e['part']=='dlc')]
         for ident in sorted(direct|matched):

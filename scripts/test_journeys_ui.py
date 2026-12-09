@@ -38,7 +38,7 @@ def check(url,src,expected,older=None):
         def row(title):return page.locator('.jr-row').filter(has=page.locator('.jr-item-text strong',has_text=re.compile('^'+title+'$')))
         def expand(r):
             if r.locator('.jr-row-head').get_attribute('aria-expanded')!='true':r.locator('.jr-row-head').click()
-        expect(page.locator('.jr-meter')).to_contain_text('2241')
+        expect(page.locator('.jr-meter')).to_contain_text('2280')
         go('全成就');expect(page.locator('.jr-meter')).to_contain_text('42')
         ctx.set_offline(True);offline=True
         upload(src);expect(page.get_by_label('当前角色')).to_be_visible(timeout=30000)

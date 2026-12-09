@@ -4,7 +4,7 @@ import {endings,isEnding} from '../../shared/endings.ts';
 
 export const kindNames: Record<EntryKind,string> = {
   weapon:'武器', shield:'盾牌', armor:'防具', talisman:'护符', ash:'战灰', spirit:'骨灰', sorcery:'魔法', incantation:'祷告',
-  tear:'灵药露滴', cookbook:'制作笔记', key:'关键道具', quest:'NPC 支线', dungeon:'地牢与洞窟', boss:'首领', grace:'赐福',
+  tear:'灵药露滴', cookbook:'制作笔记', key:'关键道具', quest:'NPC 支线', dungeon:'地牢与洞窟', boss:'首领', grace:'赐福',material:'强化材料',
 };
 export const achievementNames: Record<AchievementEntry['category'],string> = {
   legendary_weapons:'传说武器', legendary_ashes:'传说骨灰', legendary_spells:'传说魔法与祷告', legendary_talismans:'传说护符',
@@ -12,12 +12,12 @@ export const achievementNames: Record<AchievementEntry['category'],string> = {
 };
 export type Status = 'held'|'flag'|'history'|'manual'|'open'|'unknown'|'static'|'complete';
 export const done = (s:Status) => ['held','flag','history','manual','complete'].includes(s);
-export const normalize = (s:string) => s.normalize('NFKC').toLowerCase().replace(/[’‘']/g,'').replace(/[·・‐‑–—-]/g,'').replace(/\s+/g,'');
+export const normalize = (s:string) => s.normalize('NFKC').toLowerCase().replace(/【/g,'[').replace(/】/g,']').replace(/[’‘']/g,'').replace(/[·・‐‑–—-]/g,'').replace(/\s+/g,'');
 export function searchText(text:string, query:string) {
   const hay=normalize(text);
   return query.trim().split(/\s+/).every(q=>hay.includes(normalize(q)));
 }
-export function manualKey(id:string, ng:number|string) {return /^(?:q|d|b|g)-/.test(id) ? 'ng'+ng+'/'+id : id;}
+export function manualKey(id:string, ng:number|string) {return /^(?:q|d|b|g|mr)-/.test(id) ? 'ng'+ng+'/'+id : id;}
 export function canonicalMark(id:string){
   for(const [ending,def] of Object.entries(endings))if(id==='as-'+ending+'-'+def.finalStep)return 'a-'+ending;
   return id;
@@ -36,6 +36,7 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
   }
   function entry(e:JournalEntry):Status {
     const own=state(e.id); if(done(own)||own==='static')return own;
+    if(e.material?.costs && byId.get(e.id)?.material?.routes.some(r=>done(state(r.id))))return 'manual';
     if(e.kind==='dungeon'){
       const bosses=e.finalBosses?.length?e.finalBosses:e.bosses;
       if(bosses?.length){const s=bosses.map(state);return s.every(done)?'complete':s.includes('open')?'open':'unknown';}

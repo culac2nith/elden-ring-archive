@@ -16,10 +16,13 @@
 
 | 模块 | 内容 |
 | --- | --- |
-| 全收集 | 本体 2,241 项，DLC 654 项。包含装备、战灰、骨灰、魔法、祷告、护符、露滴、制作笔记、关键道具、赐福和首领。 |
+| 全收集 | 本体 2,280 项，DLC 693 项。两地均能取得的 39 种强化材料在各自地图中展示，共用同一条角色记录。 |
+| 强化材料 | [本体获取路线](https://culac2nith.github.io/elden-ring-archive/?view=materials)和[幽影之地获取路线](https://culac2nith.github.io/elden-ring-archive/?view=materials&edition=dlc)。锻造石、失色锻造石、墓地铃兰、灵依墓地铃兰可按等级筛选。圣杯瓶和 DLC 庇佑可查逐级用量与拾取地点。 |
 | NPC 和地牢 | 52 条 NPC 支线按阶段和分支展开，102 处地牢分别核对通关目标和收藏奖励。 |
 | 全成就 | 42 项本体成就，传说物品可逐件检索。《黄金树幽影》没有独立的平台成就。 |
 | 交界地舆图 | 本体十个分区的首领、赐福和路线。 |
+
+![按等级查看强化材料、获取路线和对应铃珠](previews/强化材料.png)
 
 ## 在地图上找东西
 
@@ -43,5 +46,6 @@
 - 在根目录运行 `node --test backend/tests/*.test.ts frontend/tests/*.test.ts` 检查解析器和进度逻辑。安装 Python Playwright 后可运行 `python scripts/test_pages.py` 核验浏览器版。如需测试导入，可传入自己的多角色存档路径，测试服务仅监听本机。
 - 运行 `python scripts/test_journal_maps.py` 可在浏览器中检查地图的图层、筛选、条目定位、键盘操作和手机布局。
 - 运行 `python scripts/test_journeys_ui.py` 会生成测试存档，并在浏览器断网时验证多角色的周目、结局、NPC 步骤和备份导入。
+- 运行 `python scripts/test_materials_ui.py` 可验证逐级获取路线、本体与 DLC 的材料地图、移动端筛选、仓库数量和按角色的地点补记。
 
 本项目为非官方玩家工具。游戏、地图及游戏内名称归各自权利人所有。第三方组件和数据的归属见 [licenses](licenses/) 与[数据来源](data/SOURCES.md)。

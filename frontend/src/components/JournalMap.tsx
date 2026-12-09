@@ -144,7 +144,7 @@ function DataMap({targets,region,edition,viewKey,names,individual,conditions,onR
       <MapCanvas layer={layer} pins={inLayer} box={fallback??db.bounds[layer]} viewKey={viewKey} onPick={select}/>
       <div className="jm-legend"><span><i className="jm-dot"/>记录位置</span><span><i className="jm-diamond"/>参考地标</span>{targets.some(t=>t.status!=='static')&&<span><Check size={13}/>已完成或持有</span>}<small>点击标记查看详情</small></div>
       {!!active.length&&<div className="jm-picked"><div className="jm-picked-head"><strong>选中位置 · {active.length} 条记录</strong><button type="button" onClick={()=>setPicked(null)} aria-label="清除地图选中位置"><X size={15}/></button></div>
-        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?'参考地标 · '+p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
+        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?'参考地标 · '+p.label:p.target.group==='强化材料'?p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
           {onReveal&&<button type="button" className="jm-text-btn" onClick={()=>onReveal(p.target.owner)}>查看条目</button>}</li>)}</ul>
         {active.length>limit&&<button className="jm-text-btn" type="button" onClick={()=>setLimit(v=>v+24)}>显示更多位置</button>}</div>}
     </>}

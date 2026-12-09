@@ -16,6 +16,8 @@ export interface ParsedCharacter {
   summary: CharacterSlotSummary;
   hasFlag(id: number): boolean;
   items: ReadonlySet<number>;
+  bagGoods?: ReadonlyMap<number,number>;
+  chestGoods?: ReadonlyMap<number,number>;
   weapons: ReadonlyMap<number, number>;
   highestWeaponLevel: number;
   hasMaxWeapon: boolean;
@@ -129,7 +131,7 @@ function registryAt(data: Buffer, count: number, weaponExtra: number) {
   return player ? { player, offset, registry, mounted } : null;
 }
 
-function readInventory(data: Buffer, offset: number, capacity: number, registry: Map<number, number>, items: Set<number>, mounted: Map<number, number>) {
+function readInventory(data: Buffer, offset: number, capacity: number, registry: Map<number, number>, items: Set<number>, mounted: Map<number, number>, goods:Map<number,number>) {
   const end = offset + 4 + capacity * 12;
   if (end > data.length || data.readUInt32LE(offset) > capacity) throw new RangeError('inventory');
   for (let entry = offset + 4; entry < end; entry += 12) {
@@ -142,6 +144,7 @@ function readInventory(data: Buffer, offset: number, capacity: number, registry:
       prefix === 10 ? 0x20000000 + paramId : undefined);
     if (id !== undefined && id !== 0 && [0, 1, 2, 4, 6, 8].includes(id >>> 28)) {
       items.add(id);
+      if (id >>> 28 === 4) goods.set(id,(goods.get(id)??0)+quantity);
       const gemHandle = mounted.get(handle);
       const gem = gemHandle === undefined ? undefined : registry.get(gemHandle);
       if (gem !== undefined && gem >>> 28 === 8) items.add(gem);
@@ -158,14 +161,15 @@ function sectionSize(data: Buffer, offset: number, unitBytes: number, maxCount: 
 
 function readSlotSections(data: Buffer, playerOffset: number, registry: Map<number, number>, mounted: Map<number, number>) {
   const items = new Set<number>();
+  const bagGoods=new Map<number,number>(), chestGoods=new Map<number,number>();
   let offset = playerOffset + 0x1b0 + 0xd0 + 0x58 + 0x1c + 0x58 + 0x58;
-  offset = readInventory(data, offset, 0xa80, registry, items, mounted);
-  offset = readInventory(data, offset, 0x180, registry, items, mounted) + 8;
+  offset = readInventory(data, offset, 0xa80, registry, items, mounted, bagGoods);
+  offset = readInventory(data, offset, 0x180, registry, items, mounted, bagGoods) + 8;
   offset += 0x74 + 0x8c + 0x18;
   offset += sectionSize(data, offset, 8, 7000);
   offset += 0x9c + 0x0c + 0x12f;
-  offset = readInventory(data, offset, 0x780, registry, items, mounted);
-  offset = readInventory(data, offset, 0x80, registry, items, mounted) + 8;
+  offset = readInventory(data, offset, 0x780, registry, items, mounted, chestGoods);
+  offset = readInventory(data, offset, 0x80, registry, items, mounted, chestGoods) + 8;
   offset += 0x100;
   const regionSize = sectionSize(data, offset, 4, 1024);
   const worldRegionIds = new Set<number>();
@@ -197,7 +201,7 @@ function readSlotSections(data: Buffer, playerOffset: number, registry: Map<numb
     if(validCount&&Math.min(clearCount,7)!==laps[0])ngPlus=null;
     if(!validCount&&laps[0]<7)ngPlus=laps[0];
   }
-  return { items, ngPlus, worldRegionIds, flags };
+  return { items, bagGoods, chestGoods, ngPlus, worldRegionIds, flags };
 }
 
 function recoverPlayer(data: Buffer, name: string) {
@@ -275,7 +279,7 @@ export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
       profileKey: Buffer.from(key).toString('hex'), sectionsVerified: !!sections,
       summary: { slotIndex: index, ...player, playtimeSeconds: hint.name === player.name ? hint.playtime : 0,
         ngPlus: sections?.ngPlus ?? null, ...(sections?.ngPlus==null?{journeySnapshot:'save-'+Buffer.from(hashes.sha256(data)).subarray(0,16).toString('hex')}:{}), active: true },
-      items, weapons, highestWeaponLevel, hasMaxWeapon,
+      items, bagGoods:sections?.bagGoods, chestGoods:sections?.chestGoods, weapons, highestWeaponLevel, hasMaxWeapon,
       worldRegionIds: sections?.worldRegionIds ?? new Set(),
       hasFlag(id) {
         const position = eventFlagPosition(id);

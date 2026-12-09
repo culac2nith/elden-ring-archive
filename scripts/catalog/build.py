@@ -271,6 +271,8 @@ for d in dungeons.values():
 # Editorial corrections/additions are small, human-readable and keyed by stable IDs.
 from supplements import finish
 finish(items,dungeons,regions,byname,loc,tr,addloc,graces)
+from materials import add_materials
+add_materials(items,regions,fm,additem,slots)
 weapons={e['item'] for e in items.values() if e['kind'] in ('weapon','shield')}
 somber=sorted(v['id'] for v in game('weapons') if v['id'] in weapons and v['upgradeMaterial']=='Somber Smithing Stone')
 (ROOT/'backend/src/weaponLevels.ts').write_text('// Retail base game and Shadow of the Erdtree weapon parameters. See data/SOURCES.md.\nexport const somberWeaponIds = new Set<number>([\n'+''.join('  '+', '.join(map(str,somber[i:i+10]))+',\n' for i in range(0,len(somber),10))+']);\n',encoding='utf8')

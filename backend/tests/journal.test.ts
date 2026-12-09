@@ -23,7 +23,7 @@ test('catalog has unique, fully located, bilingual entries in both editions, map
   const regions=new Set(cat.regions.map(r=>r.id)), ids=new Set(rows.keys());
   for(const part of ['base','dlc']){
     const kinds=new Set(cat.entries.filter(e=>e.part===part).map(e=>e.kind));
-    assert.equal(kinds.size,15);
+    assert.equal(kinds.size,16);
   }
   for(const e of rows.values()){
     assert.ok(e.name.trim()&&e.enName.trim()&&e.locations.length,e.id);

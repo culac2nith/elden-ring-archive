@@ -10,6 +10,8 @@ export interface SynthSlotSpec {
   accessories?: number[];
   bag?: number[];
   chest?: number[];
+  bagQuantities?: number[];
+  chestQuantities?: number[];
   flags?: number[];
   mounted?: number;
   ng?: number;
@@ -105,13 +107,13 @@ export function buildSyntheticSave(slots: SynthSlotSpec[]): Buffer {
       slotPayload.writeUInt32LE(level, playerOff + 0x60);
       Buffer.from(spec.name, 'utf16le').copy(slotPayload, playerOff + 0x94);
       let inv=playerOff+0x1b0+0xd0+0x58+0x1c+0x58+0x58;
-      function inventory(handles:number[],capacity:number){
+      function inventory(handles:number[],capacity:number,quantities:number[]=[]){
         slotPayload.writeUInt32LE(handles.length,inv);
-        for(const [idx,h] of handles.entries()){slotPayload.writeUInt32LE(h,inv+4+12*idx);slotPayload.writeUInt32LE(1,inv+8+12*idx);}
+        for(const [idx,h] of handles.entries()){slotPayload.writeUInt32LE(h,inv+4+12*idx);slotPayload.writeUInt32LE(quantities[idx]??1,inv+8+12*idx);}
         inv+=4+capacity*12;
       }
-      inventory(bag,0xa80);inventory([],0x180);inv+=8+0x74+0x8c+0x18+4+0x9c+0x0c+0x12f;
-      inventory(chest,0x780);inventory([],0x80);inv+=8+0x100+4;
+      inventory(bag,0xa80,spec.bagQuantities);inventory([],0x180);inv+=8+0x74+0x8c+0x18+4+0x9c+0x0c+0x12f;
+      inventory(chest,0x780,spec.chestQuantities);inventory([],0x80);inv+=8+0x100+4;
       const blood=inv+0x28+1;
       slotPayload[inv+0x28]=1;
       slotPayload.writeFloatLE(1,blood+0x1b); // unrelated bytes at the old decoder's offset

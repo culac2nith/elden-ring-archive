@@ -5,11 +5,13 @@ import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
 import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
 import {journeyLabel} from '../../../shared/endings';
-import {entryTarget, questTarget, trophyTarget, type MapTarget} from '../journalMapModel';
+import {entryTarget, questTarget, trophyTarget, materialRouteTarget, type MapTarget} from '../journalMapModel';
+import { editionEntry, entriesForEdition, materialOrder, materialGrade, materialSearch, materialAliases } from '../materialModel';
+import { MaterialFilters, MaterialDetails } from './MaterialDetails';
 import '../styles/journal.css';
 const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
 const MapDialog=lazy(()=>import('./JournalMap').then(m=>({default:m.MapDialog})));
-type Focus={kind:'entry'|'quest'|'achievement';id:string;step?:string};
+type Focus={kind:'entry'|'quest'|'achievement'|'route';id:string;step?:string};
 
 type Filter='all'|'missing'|'done'|'unknown'|'explored'|'missable';
 interface Props {
@@ -17,9 +19,10 @@ interface Props {
   changeEdition:(e:Edition)=>void; loading:boolean; onUpload:(file:File)=>void; onSlot:(n:number)=>void;
   onCollection:()=>void; onMap:(id:string,boss?:string|null)=>void; onAsk:(prompt:string,id:string)=>void;
   initial?:'all'|'explored'|'incomplete'|'missable';
+  initialMaterials?:boolean;
 }
 const stateLabels:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
-const orderedKinds=['quest','dungeon','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
+const orderedKinds=['quest','dungeon','material','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
 const PAGE=30;
 function EntryName({name,english,context}:{name:string;english:string;context:string}){
   return <span className="jr-item-text"><strong>{name}</strong>
@@ -33,9 +36,10 @@ function readMarks(key:string|null):Set<string>{
   if(!key)return new Set();
   try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string').map(canonicalMark):[]);}catch{return new Set();}
 }
-function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void}){
+interface MaterialSelection { active:boolean; family:string; grade:string }
+function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen,selection,setSelection}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void;selection:MaterialSelection;setSelection:(v:MaterialSelection)=>void}){
   const achievements=mode==='achievements';
-  const [kind,setKind]=useState('all'),[reg,setReg]=useState('all'),[query,setQuery]=useState('');
+  const [kind,setKind]=useState(!achievements&&selection.active?'material':'all'),[reg,setReg]=useState('all'),[query,setQuery]=useState('');
   const [filter,setFilter]=useState<Filter>(initial==='incomplete'?'missing':initial??'all');
   const [page,setPage]=useState(0),[expanded,setExpanded]=useState<string|null>(null),[fullSet,setFullSet]=useState(false);
   const [focusMap,setFocusMap]=useState<Focus|null>(null);
@@ -46,7 +50,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   const [storageError,setStorageError]=useState(false);
   const model=useMemo(()=>createJournalModel(catalog,payload,marks),[catalog,payload,marks]);
   const names=useMemo(()=>new Map(catalog.regions.map(r=>[r.id,r.name])),[catalog]);
-  const entries=useMemo(()=>catalog.entries.filter(e=>e.part===edition),[catalog,edition]);
+  const entries=useMemo(()=>entriesForEdition(catalog.entries,edition),[catalog,edition]);
+  const family=entries.some(e=>e.material?.family===selection.family)?selection.family:'all';
+  const grade=family==='all'?'all':selection.grade;
   const counts=useMemo(()=>{
     const c:Record<string,number>={};let checked=0;
     if(achievements){for(const a of edition==='base'?payload.achievements:[]){c[a.category]=(c[a.category]??0)+1;if(done(model.achStates.get(a.id)!))checked++;}}
@@ -56,9 +62,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   const regions=useMemo(()=>{
     const ids=new Set<string>();
     if(achievements){for(const a of payload.achievements)for(const s of a.allSteps)for(const l of model.locations(a,s))ids.add(l.region);}
-    else for(const e of entries)for(const l of e.locations)ids.add(l.region);
+    else for(const e of entries)if(kind!=='material'||e.material&&(family==='all'||e.material.family===family))for(const l of e.locations)ids.add(l.region);
     return catalog.regions.filter(r=>ids.has(r.id));
-  },[catalog,entries,model,payload.achievements,achievements]);
+  },[catalog,entries,model,payload.achievements,achievements,kind,family]);
   function mark(id:string,others:string[]=[]){
     if(!storage||loading)return;
     const key=manualKey(id,model.ng),next=new Set(marks);
@@ -74,17 +80,18 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     if(achievements||!entries.length)return [];
     return entries.filter(e=>{
       if(kind!=='all'&&kind!==e.kind||!accepts(model.entry(e)))return false;
+      if(kind==='material'&&(family!=='all'&&e.material?.family!==family||grade!=='all'&&materialGrade(e)!==grade))return false;
       const locs=reg==='all'?e.locations:e.locations.filter(l=>l.region===reg);
       if(reg!=='all'&&!locs.length)return false;
       if(!query.trim())return true;
       const steps=e.steps?.filter(s=>reg==='all'||s.region===reg)??[];
-      return searchText([e.name,e.enName,kindNames[e.kind],e.subtype,model.regionText(locs),...steps.map(s=>s.name+' '+s.place),
+      return searchText([e.name,e.enName,kindNames[e.kind],e.subtype,model.regionText(locs),materialSearch(e,reg,model.byId.get(e.material?.bellId??'')?.name),...steps.map(s=>s.name+' '+s.place),
         ...(e.rewards??[]).map(id=>{const r=model.byId.get(id);return r?r.name+' '+r.enName:'';})].join(' '),query);
     }).sort((a,b)=>{
-      const q=normalize(query),rank=(e:JournalEntry)=>!q?0:[e.name,e.enName].some(t=>normalize(t)===q)?0:[e.name,e.enName].some(t=>normalize(t).includes(q))?1:2;
-      return rank(a)-rank(b)||orderedKinds.indexOf(a.kind)-orderedKinds.indexOf(b.kind)||a.name.localeCompare(b.name,'zh-CN');
+      const q=normalize(query),rank=(e:JournalEntry)=>!q?0:[e.name,e.enName].some(t=>normalize(t)===q)?0:normalize(e.name+' '+e.enName+' '+materialAliases(e)).includes(q)?1:2;
+      return rank(a)-rank(b)||orderedKinds.indexOf(a.kind)-orderedKinds.indexOf(b.kind)||materialOrder(a,b)||a.name.localeCompare(b.name,'zh-CN');
     });
-  },[achievements,entries,kind,reg,query,filter,model]);
+  },[achievements,entries,kind,reg,query,filter,model,family,grade]);
   function stepMatches(a:AchievementEntry,s:AchievementEntry['allSteps'][number]){
     const i=s.collectionId?model.byId.get(s.collectionId):undefined;
     return searchText([s.name,s.id.replaceAll('_',' '),i?.name,i?.enName,s.route,model.regionText(model.locations(a,s))].join(' '),query);
@@ -104,7 +111,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     });
   },[payload.achievements,achievements,edition,kind,reg,query,filter,model]);
   function reset(){setPage(0);setExpanded(null);setFullSet(false);}
-  function pickKind(k:string){setKind(k);reset();}
+  function pickKind(k:string){setKind(k);if(!achievements)setSelection({active:k==='material',family:'all',grade:'all'});if(k==='material')setReg('all');reset();}
   function toggle(id:string){setExpanded(expanded===id?null:id);setFullSet(false);}
   const size=achievements?trophyRows.length:results.length;
   const pages=Math.max(1,Math.ceil(size/PAGE)),p=Math.min(page,pages-1);
@@ -120,10 +127,19 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
       const steps=focusMap.step?a.allSteps.filter(s=>s.id===focusMap.step):a.allSteps;
       return {title:focusMap.step?steps[0]?.name??a.name:a.name,targets:trophyLocations(a,steps)};
     }
-    const e=model.byId.get(focusMap.id);if(!e)return null;
+    const canonical=model.byId.get(focusMap.id);if(!canonical)return null;
+    const e=editionEntry(canonical,edition)??canonical;
+    if(focusMap.kind==='route'){
+      const route=e.material?.routes.find(r=>r.id===focusMap.step);if(!route)return null;
+      return {title:e.name+' · '+route.place,targets:[materialRouteTarget(e,route,model)]};
+    }
+    if(e.material&&reg!=='all'&&e.material.routes.some(r=>r.region===reg)){
+      const scoped={...e,locations:e.locations.filter(l=>l.region===reg),material:{...e.material,routes:e.material.routes.filter(r=>r.region===reg)}};
+      return {title:e.name,targets:[entryTarget(scoped,model)]};
+    }
     const s=focusMap.kind==='quest'?e.steps?.find(v=>v.id===focusMap.step):undefined;
     return {title:s?.name??e.name,targets:[s?questTarget(e,s,model):entryTarget(e,model)]};
-  },[focusMap,model,payload]);
+  },[focusMap,model,payload,edition,reg]);
   function reveal(id:string){
     const i=achievements?trophyRows.findIndex(v=>v.a.id===id):results.findIndex(e=>e.id===id);
     if(i<0)return;
@@ -139,7 +155,12 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     const st=model.entry(e),terminals=e.steps?.filter(t=>t.terminal)??[];
     return <div className="jr-details">
       {e.warning&&<p className="jr-warning">{e.warning}</p>}
-      {e.kind==='quest'?<>
+      {e.material?<MaterialDetails key={e.id} entry={e} region={reg} names={names} character={!!payload.currentCharacter} partial={payload.journal?.materialRouteCounts} stock={payload.journal?.materialStock?(payload.journal.materialStock[e.id]??{bag:0,chest:0}):undefined}
+        bell={model.byId.get(e.material.bellId??'')} bellMap={()=>mapLink(model.byId.get(e.material!.bellId!)!.name,{kind:'entry',id:e.material!.bellId!})}
+        routeMap={r=>mapLink(r.place,{kind:'route',id:e.id,step:r.id})} routeDone={r=>done(model.state(r.id))}
+        routeControl={r=>{const s=model.state(r.id),n=payload.journal?.materialRouteCounts?.[r.id];return s==='static'?null:<span className="jr-check"><Evidence s={s} label={n&&s!=='manual'?('存档已取 '+n+' / '+r.quantity):undefined}/>{storage&&s!=='flag'&&<button type="button" disabled={loading} onClick={()=>mark(r.id)}>{s==='manual'?'撤销地点补记':'标记此处已取齐'}</button>}</span>;}}
+        record={st==='manual'&&model.state(e.id)!=='manual'?<Evidence s={st}/>:controls(e.id,st)}/>
+      :e.kind==='quest'?<>
         {e.id==='q-ranni-the-witch'&&payload.currentCharacter&&<p className="jr-note">{payload.journal.ranniInOtherSave?'同一角色的其他存档已确认菈妮支线终点。下列步骤仍按这份存档逐项核对。':'下列步骤按这份存档逐项核对。为菈妮戴上戒指后，还需要在终战选择召唤她，才会达成「星星时代」。'}</p>}
         <p className="jr-detail-title">支线步骤{terminals.length>1?' · 完成任一结局即可':''}</p>
         <ol className="jr-steps">{e.steps?.map(t=><li key={t.id}>
@@ -211,13 +232,14 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
       {options.filter(([id])=>counts.c[id]).map(([id,n])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>pickKind(id)}>{n}<span>{counts.c[id]}</span></button>)}</aside>
       <div className="jr-main"><div className="jr-tools" ref={listTop}><label className="jr-search"><Search size={16}/><input aria-label={achievements?'检索成就或条件':'检索收集条目'} value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder={achievements?'搜索成就、传说物品或地区':'搜索物品、NPC、地点或英文名'}/>{query&&<button aria-label="清空检索" onClick={()=>{setQuery('');reset();}}><X size={14}/></button>}</label>
         <div className="jr-selects"><label className="jr-mobile-kind">类别<select value={kind} onChange={e=>pickKind(e.target.value)}><option value="all">全部类别</option>{options.filter(([id])=>counts.c[id]).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
-        <label>地区<select aria-label="按实际地点筛选地区" value={reg} onChange={e=>{setReg(e.target.value);reset();}}><option value="all">全部地区</option>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+        <label>地区<select aria-label="按实际地点筛选地区" value={reg} onChange={e=>{setReg(e.target.value);if(kind==='material')setPage(0);else reset();}}><option value="all">全部地区</option>{regions.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         <label>进度<select aria-label="筛选进度" value={filter} onChange={e=>{setFilter(e.target.value as Filter);reset();}}><option value="all">全部状态</option><option value="missing">尚未确认完成</option><option value="done">已完成</option><option value="unknown">待确认</option>{achievements&&<><option value="explored">已探索地区遗漏</option><option value="missable">可错过</option></>}</select></label></div></div>
         <p className="jr-caption">{!payload.currentCharacter?(hosted?'选择 .co2 或 .sl2 即可核对进度。存档仅在你的浏览器内解析。':'当前为图鉴模式。导入 .co2 或 .sl2 后即可核对角色进度。'):!payload.journal.readable?'当前槽位的物品和事件数据未通过校验。可以查看清单或手动补记。':'物品栏、仓库或事件记录可确认进度。没有可靠记录的条目可在展开后补记。'}{achievements?' 此处显示角色记录，无法读取 Steam 账号的成就历史。':''}</p>
+        {!achievements&&kind==='material'&&<MaterialFilters entries={entries} family={family} grade={grade} onFamily={f=>{setSelection({active:true,family:f,grade:'all'});setReg('all');reset();}} onGrade={g=>{setSelection({active:true,family,grade:g});reset();}}/>}
         {storageError&&<p role="alert" className="jr-warning">浏览器无法保存补记，本次打开页面期间仍可使用。</p>}
         <div className="jr-results"><h2>{reg==='all'?'全部地区':names.get(reg)}{kind==='all'?'':' / '+(achievements?achievementNames[kind as AchievementEntry['category']]:kindNames[kind as JournalEntry['kind']])}</h2><div className="jr-result-actions"><span aria-live="polite">{size} 项</span><button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
-        {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,reg,filter,query.trim(),payload.journal?.profileKey])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
-        {!size?<div className="jr-blank"><Compass size={27}/><h3>没有匹配的条目</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={()=>{setQuery('');setReg('all');setKind('all');setFilter('all');reset();}}>清除筛选</button></div>:
+        {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,family,grade,reg,filter,query.trim(),payload.journal?.profileKey])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
+        {!size?<div className="jr-blank"><Compass size={27}/><h3>没有匹配的条目</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={()=>{setQuery('');setReg('all');pickKind('all');setFilter('all');}}>清除筛选</button></div>:
         <div className="jr-list">{achievements?trophyRows.slice(p*PAGE,(p+1)*PAGE).map(renderTrophy):results.slice(p*PAGE,(p+1)*PAGE).map(renderEntry)}</div>}
         {size>PAGE&&<div className="jr-pagination"><button disabled={p===0} onClick={()=>turn(p-1)}><ArrowLeft size={14}/>上一页</button><span>{p+1} / {pages}</span><button disabled={p>=pages-1} onClick={()=>turn(p+1)}>下一页<ArrowRight size={14}/></button></div>}
       </div></div>}</div>
@@ -226,7 +248,8 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
 }
 export function JournalView(props:Props) {
   const [mapOpen,setMapOpen]=useState(false);
+  const [selection,setSelection]=useState<MaterialSelection>({active:!!props.initialMaterials,family:'all',grade:'all'});
   // Keep a comparison on the same region, query and expanded row when switching characters.
-  return <JournalBody key={[props.mode,props.edition].join('/')} {...props} mapOpen={mapOpen} setMapOpen={setMapOpen}/>;
+  return <JournalBody key={[props.mode,props.edition].join('/')} {...props} mapOpen={mapOpen} setMapOpen={setMapOpen} selection={selection} setSelection={setSelection}/>;
 }
 

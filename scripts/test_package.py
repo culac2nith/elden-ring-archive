@@ -1,0 +1,40 @@
+"""Smoke-test the locally built Windows ZIP from a clean directory with an empty save profile."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import json, os, re, socket, subprocess, time, urllib.request
+
+def check():
+    root=Path(__file__).resolve().parents[1]
+    catalog=json.loads((root/'data/collection.json').read_bytes())
+    with TemporaryDirectory(prefix='elden-ring-package-') as td:
+        with ZipFile(root/'交界地典籍-全收集版.zip') as archive:
+            assert archive.testzip() is None
+            assert not any(n.endswith(('.co2','.sl2','.bak','/local-config.json')) or 'node_modules/' in n or '.catalog-cache/' in n for n in archive.namelist())
+            archive.extractall(td)
+        work=Path(td)/'交界地典籍'
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+        env={**os.environ,'PORT':str(port),'ER_NO_BROWSER':'1','APPDATA':td}
+        base='http://127.0.0.1:'+str(port)
+        client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with subprocess.Popen(['node','scripts/launch.mjs'],cwd=work,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as server:
+            try:
+                for _ in range(70):
+                    try:html=client.open(base,timeout=1).read().decode();break
+                    except OSError:time.sleep(.12)
+                else:raise RuntimeError('The packaged site did not start')
+                for url in re.findall(r'(?:src|href)="(/assets/[^"]+)"',html):
+                    assert len(client.open(base+url,timeout=4).read())>100,url
+                assert json.load(client.open(base+'/api/journal',timeout=6))['data']==catalog
+                maps=json.load(client.open(base+'/assets/journal-map/index.json',timeout=4))
+                assert all(r['id'] in maps['entries'] for e in catalog['entries'] if e.get('material') for r in e['material']['routes'])
+                assert len(json.load(client.open(base+'/api/atlas/static',timeout=6))['data']['achievements'])==42
+                if os.name=='nt':
+                    bat=subprocess.run([os.environ['ComSpec'],'/d','/c','call','启动交界地典籍.bat'],cwd=work,env=env,input=b'\r\n',capture_output=True,timeout=25)
+                    assert bat.returncode==0 and base.encode() in bat.stdout
+            finally:
+                server.terminate();server.wait(timeout=10)
+    print('Passed: clean archive, runnable launcher, matching catalogue, all material route maps and achievements.')
+
+if __name__=='__main__':check()

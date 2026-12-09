@@ -20,6 +20,8 @@
 
 ## 重建
 
+强化材料使用上述游戏物品编号、拾取事件和地图标记。[铃珠清单](https://roundtablehold.net/checklists/bell_bearings.html)和[幽影之地庇佑收集表](https://github.com/RoundtableHold/roundtablehold.github.io/blob/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists/scadutree_fragment_revered_spirit_ash.yaml)用于交叉核对获取方式和数量。庇佑逐级用量分别核对[幽影树碎片](https://eldenring.fandom.com/wiki/Scadutree_Fragment)和[灵灰](https://eldenring.fandom.com/wiki/Revered_Spirit_Ash)的强化表。路线、地点标记与存档事件的对应关系列在 `scripts/catalog/upgrade_routes.txt`、`flask_blessing_routes.txt` 和 `material_pickup_flags.txt`。同一材料的拾取、库存和地点补记分别记录。
+
 在安装了 Python 3 与 PyYAML 的环境中运行 `python scripts/catalog/build.py`。脚本按固定的 Git 提交下载参考文件并缓存到 `.catalog-cache`。它还会更新满级失色武器的编号表。人工核对的地点和支线分别位于 `scripts/catalog/supplements.py`、`scripts/catalog/questlines.txt`。测试会检查中英名称、地区、唯一编号、可寻址的事件标记和跨条目引用。
 
 浏览器核验使用了[公开的多角色 PC 测试存档](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/save-parser/test/fixtures)和本项目生成的多槽位 CO2 测试文件。发布包不包含游戏存档。
