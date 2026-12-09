@@ -396,9 +396,9 @@
       "熔炉百相之尾"
     ],
     "achievementId": null,
-    "defaultGraceId": "grace_limgrave_stormgate",
+    "defaultGraceId": "grace_limgrave_stormhill_shack",
     "routeSteps": [
-      "从「风暴关卡」赐福向南偏西攀上风暴山丘南缘高地。",
+      "从「风暴山丘的破屋」赐福向东南前往风暴山丘的封印监牢。",
       "踏入石圈中心「风暴山丘的封印监牢」互动进入。"
     ]
   },

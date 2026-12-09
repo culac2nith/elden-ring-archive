@@ -3,12 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Compass, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-react';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
+import {AtlasTerrain} from './AtlasTerrain';
+import {nearbyGraces} from '../mapTerrain';
+import {useDisplayDensity} from '../useDisplayDensity';
 
 interface AtlasViewProps {
   regions: RegionProgress[];
   selectedRegionId: string;
   selectedBossId: string | null;
   playerLevel: number | null;
+  graceFlagsReadable: boolean;
   onSelectRegion: (regionId: string) => void;
   onSelectBoss: (bossId: string | null) => void;
   onAskAdvisor: (prompt: string, regionId: string, bossId: string) => void;
@@ -19,6 +23,7 @@ export function AtlasView({
   selectedRegionId,
   selectedBossId,
   playerLevel,
+  graceFlagsReadable,
   onSelectRegion,
   onSelectBoss,
   onAskAdvisor,
@@ -29,6 +34,8 @@ export function AtlasView({
   const [hoveredBossId, setHoveredBossId] = useState<string | null>(null);
   const [hoveredGrace, setHoveredGrace] = useState<GracePoint | null>(null);
 
+  const density=useDisplayDensity();
+  const [tileFailure,setTileFailure]=useState<string|null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
@@ -97,8 +104,11 @@ export function AtlasView({
       h = maxH;
       w = h * ratio;
     }
-    return { width: Math.round(w), height: Math.round(h) };
-  }, [region, stageSize]);
+    return { width: Math.round(w*zoom), height: Math.round(h*zoom) };
+  }, [region, stageSize, zoom]);
+
+  const graceGroups=useMemo(()=>nearbyGraces(region?.graces??[],planeDims),[region,planeDims]);
+  const graceState=(g:GracePoint)=>playerLevel===null?'赐福':!graceFlagsReadable?'点亮状态未知':g.unlocked?'已点亮':'未点亮';
 
   // Declutter closely clustered boss pins so every badge remains individually clickable
   const bossPinOffsets = useMemo(() => {
@@ -147,7 +157,7 @@ export function AtlasView({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(density, 2, Math.sqrt(10000000/(planeDims.width*planeDims.height)));
     canvas.width = Math.floor(planeDims.width * dpr);
     canvas.height = Math.floor(planeDims.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -280,7 +290,7 @@ export function AtlasView({
     motion.addEventListener('change',redraw);
     document.addEventListener('visibilitychange',redraw);
     return ()=>{cancelAnimationFrame(rafId);motion.removeEventListener('change',redraw);document.removeEventListener('visibilitychange',redraw);};
-  }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims]);
+  }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims, density]);
 
   useEffect(()=>{
     const node=stageRef.current;
@@ -410,11 +420,11 @@ export function AtlasView({
           onPointerCancel={handlePointerUp} onLostPointerCapture={handlePointerUp}
         >
           <div
-            className="map-plane"
+            className="map-plane" data-zoom={zoom}
             style={{
               width: planeDims.width,
               height: planeDims.height,
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              transform: `translate(${pan.x}px, ${pan.y}px)`,
             }}
           >
             <img
@@ -423,27 +433,34 @@ export function AtlasView({
               className="map-base-img"
               draggable={false}
             />
+            <AtlasTerrain region={region.id} plane={planeDims} stage={stageSize} pan={pan} density={density} onError={()=>setTileFailure(region.id)}/>
             <div className="map-parchment-rim" />
             <canvas ref={fxCanvasRef} className="map-fx-canvas" />
 
             <div className="map-markers-layer">
               {showGraces &&
-                region.graces.map((grace) => {
+                graceGroups.map((group) => {
+                  const grace=group.find(g=>g.id===selectedBoss?.activeRoute?.originGraceId)??group[0];
                   const isOrigin = selectedBoss?.activeRoute?.originGraceId === grace.id;
+                  const label=group.map(g=>g.name+' · '+graceState(g)).join('、');
                   return (
                     <button
                       key={grace.id}
                       type="button"
                       className={`marker-grace${isOrigin ? ' route-origin' : ''}`}
                       style={{ left: `${grace.x}%`, top: `${grace.y}%` }}
+                      onFocus={()=>setHoveredGrace(grace)} onBlur={()=>setHoveredGrace(null)}
+                      onClick={()=>setHoveredGrace(grace)}
+                      aria-label={label}
                       onMouseEnter={() => setHoveredGrace(grace)}
                       onMouseLeave={() => setHoveredGrace((prev) => (prev?.id === grace.id ? null : prev))}
-                      title={`${grace.name}（${playerLevel===null?'赐福':grace.unlocked ? '已点亮' : '未点亮'}）`}
+                      title={label}
                     >
-                      <GraceIcon unlocked={grace.unlocked} size={isOrigin ? 24 : 19} highlight={isOrigin} />
+                      <GraceIcon unlocked={!graceFlagsReadable||(isOrigin?grace.unlocked:group.some(g=>g.unlocked))} size={isOrigin ? 28 : 24} highlight={isOrigin} />
+                      {group.length>1&&<small className="grace-count" aria-hidden="true">{group.length}</small>}
                       {hoveredGrace?.id === grace.id && (
                         <span className="marker-tooltip">
-                          <strong>{grace.name}</strong> · {playerLevel===null?'赐福':grace.unlocked ? '已点亮' : '未点亮'}
+                          {group.map(g=><span className="grace-tip-row" key={g.id}><strong>{g.name}</strong> · {graceState(g)}</span>)}
                         </span>
                       )}
                     </button>
@@ -498,7 +515,7 @@ export function AtlasView({
 
           {selectedBoss && selectedBoss.activeRoute && (
             <div className="route-pill-hud">
-              <GraceIcon unlocked={selectedBoss.activeRoute.originUnlocked} size={14} />
+              <GraceIcon unlocked={!graceFlagsReadable||selectedBoss.activeRoute.originUnlocked} size={14} />
               <span>
                 {selectedBoss.activeRoute.originUnlocked ? '最近已开赐福' : '推荐起点赐福'}{' '}
                 <strong>{selectedBoss.activeRoute.originGraceName}</strong> → {selectedBoss.name}
@@ -507,6 +524,7 @@ export function AtlasView({
             </div>
           )}
 
+          {tileFailure===region.id&&<span className="atlas-tile-error" role="status">部分高清地形未载入，已保留区域底图。</span>}
           <div className="map-zoom-controls">
             <button
               type="button"
@@ -552,13 +570,11 @@ export function AtlasView({
               夜间限定
             </span>
             <span className="legend-item">
-              <GraceIcon unlocked size={13} />
-              已开赐福
+              <GraceIcon unlocked size={18} />
+              {playerLevel===null?'赐福位置':!graceFlagsReadable?'赐福位置（点亮状态未知）':'已开赐福'}
             </span>
-            <span className="legend-item">
-              <GraceIcon unlocked={false} size={13} />
-              {playerLevel===null?'赐福位置':'未开赐福'}
-            </span>
+            {graceFlagsReadable&&<span className="legend-item"><GraceIcon unlocked={false} size={18}/>未开赐福</span>}
+            <small className="atlas-map-credit">地图 © FromSoftware / Bandai Namco · Fextralife</small>
           </div>
 
         </section>
@@ -709,12 +725,12 @@ export function AtlasView({
                     fontSize: 12.5,
                   }}
                 >
-                  <GraceIcon unlocked={selectedBoss.activeRoute.originUnlocked} size={16} />
+                  <GraceIcon unlocked={!graceFlagsReadable||selectedBoss.activeRoute.originUnlocked} size={16} />
                   <span>
                     起点：<strong>{selectedBoss.activeRoute.originGraceName}</strong>
                   </span>
                   {playerLevel!==null && !selectedBoss.activeRoute.originUnlocked && (
-                    <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>未点亮</span>
+                    <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>{graceFlagsReadable?'未点亮':'点亮状态未知'}</span>
                   )}
                 </div>
 

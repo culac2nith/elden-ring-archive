@@ -28,6 +28,9 @@ def check():
                     assert len(client.open(base+url,timeout=4).read())>100,url
                 assert json.load(client.open(base+'/api/journal',timeout=6))['data']==catalog
                 maps=json.load(client.open(base+'/assets/journal-map/index.json',timeout=4))
+                for layer in ('overworld','underground','ashen','dlc'):
+                    tile=client.open(base+'/assets/journal-map/'+layer+'/z6/7-8.webp',timeout=4).read()
+                    assert tile[:4]==b'RIFF' and tile[8:12]==b'WEBP',layer
                 assert all(r['id'] in maps['entries'] for e in catalog['entries'] if e.get('material') for r in e['material']['routes'])
                 assert len(json.load(client.open(base+'/api/atlas/static',timeout=6))['data']['achievements'])==42
                 if os.name=='nt':

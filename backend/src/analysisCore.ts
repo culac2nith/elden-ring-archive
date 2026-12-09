@@ -129,7 +129,7 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
   const hasFlag = (id: number) => selected?.hasFlag(id) ?? false;
   const endRecords=endingProof(id=>selected?.sectionsVerified!==false && hasFlag(id));
   const journal = journalProgress(kb.journal, selected,endRecords);
-  const graces = new Map(kb.graces.map(grace => [grace.id, { ...grace, unlocked: hasFlag(grace.eventFlagId) }]));
+  const graces = new Map(kb.graces.map(grace => [grace.id, { ...grace, unlocked: journal.readable && hasFlag(grace.eventFlagId) }]));
   const bosses = new Map(kb.bosses.map(boss => {
     const global = boss.achievementId ? globalBossFlags[boss.achievementId] : undefined;
     return [boss.id, { ...boss, defeated: hasFlag(boss.eventFlagId) || (global !== undefined && hasFlag(global)) }];

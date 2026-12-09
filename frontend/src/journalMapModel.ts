@@ -8,16 +8,16 @@ export type Box=[number,number,number,number];
 export interface Reference {p:string;r:string;k:'pin'|'ref';n:string}
 export interface MapIndex {
   version:1; bounds:Record<Layer,Box>; regions:Record<string,Partial<Record<Layer,Box>>>;
-  points:Record<string,[Layer,number,number]>;entries:Record<string,Reference[]>;places:Record<string,Reference[]>;
+  points:Record<string,[Layer,number,number,'grace'?]>;entries:Record<string,Reference[]>;places:Record<string,Reference[]>;
 }
 export interface MapTarget {
-  id:string; owner:string; name:string; group:string; status:Status;
+  id:string; owner:string; name:string; group:string; status:Status; kind?:JournalEntry['kind'];
   keys:{id:string;asRef?:boolean;status?:Status}[]; locations:JournalLocation[];
 }
-export interface Pin { key:string;layer:Layer;x:number;y:number;ref:boolean;label:string;region:string;target:MapTarget }
+export interface Pin { key:string;layer:Layer;x:number;y:number;grace:boolean;ref:boolean;label:string;region:string;target:MapTarget }
 export const mapStatus:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
 export function entryTarget(e:JournalEntry,model:JournalModel):MapTarget{
-  return {id:e.id,owner:e.id,name:e.name,group:kindNames[e.kind],status:model.entry(e),keys:e.material?e.material.routes.map(r=>({id:r.id,status:model.state(r.id)})):[{id:e.id}],locations:e.locations};
+  return {id:e.id,owner:e.id,name:e.name,group:kindNames[e.kind],kind:e.kind,status:model.entry(e),keys:e.material?e.material.routes.map(r=>({id:r.id,status:model.state(r.id)})):[{id:e.id}],locations:e.locations};
 }
 export function materialRouteTarget(e:JournalEntry,r:MaterialRoute,model:JournalModel):MapTarget{
   return {id:r.id,owner:e.id,name:r.place,group:e.name,status:model.state(r.id),keys:[{id:r.id}],locations:[{region:r.region,place:r.place,method:r.directions}]};
@@ -53,7 +53,7 @@ export function spatialResults(db:MapIndex,targets:MapTarget[],region:string){
       const p=db.points[r.p];if(!p)continue;
       const key=target.id+'/'+r.p;
       if(seen.has(key))continue;
-      seen.add(key);pins.push({key,layer:p[0],x:p[1],y:p[2],ref:r.k==='ref',label:r.n,region:r.r,target:r.status?{...target,status:r.status}:target});
+      seen.add(key);pins.push({key,layer:p[0],x:p[1],y:p[2],grace:p[3]==='grace',ref:r.k==='ref',label:r.n,region:r.r,target:r.status?{...target,status:r.status}:target});
     }
     if(!seen.size)unplaced.push(target);
   }

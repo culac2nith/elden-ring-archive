@@ -130,12 +130,15 @@ def check_pages(url, pictures):
             for w in (768,390,320):
                 page.set_viewport_size({'width':w,'height':844});contained();check_scenery(page,'bg-eternal-city')
         stage=page.locator('.map-stage')
+        initial=page.locator('.map-plane').evaluate('(e)=>e.clientWidth')
         stage.focus();stage.press('+')
-        expect(page.locator('.map-plane')).to_have_attribute('style',re.compile(r'scale\(1\.25\)'))
+        expect(page.locator('.map-plane')).to_have_attribute('data-zoom','1.25')
+        assert abs(page.locator('.map-plane').evaluate('(e)=>e.clientWidth')-initial*1.25)<=2
         stage.press('ArrowDown')
         expect(page.locator('.map-plane')).to_have_attribute('style',re.compile('-36px'))
         stage.press('Home')
-        expect(page.locator('.map-plane')).to_have_attribute('style',re.compile(r'scale\(1\)'))
+        expect(page.locator('.map-plane')).to_have_attribute('data-zoom','1')
+        assert page.locator('.map-plane').evaluate('(e)=>e.clientWidth')==initial
         switches=page.locator('.map-toggle-btn')
         switches.first.click()
         expect(stage.locator('.marker-boss')).to_have_count(0)

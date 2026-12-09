@@ -7,6 +7,9 @@ import type { Edition } from '@shared/journal';
 import { done } from '../journalModel';
 import { defaultLayer, layers, mapStatus, regionBox, spatialResults, type Box, type Layer, type MapIndex, type MapTarget, type Pin } from '../journalMapModel';
 import { siteAsset } from '../runtime';
+import {densityShift,tileFile,type TileLevel} from '../mapTerrain';
+import {useDisplayDensity} from '../useDisplayDensity';
+import {GraceIcon,graceSprite} from './GraceIcon';
 import '../styles/journalMap.css';
 
 let cache:Promise<MapIndex>|undefined;
@@ -18,7 +21,21 @@ function loadMap(){
 }
 function bounds(box:Box):L.LatLngBounds {return L.latLngBounds([-box[3],box[0]],[-box[1],box[2]]);}
 const shell:Box=[0,0,256,256];
+function graceMarker(count:number,unlit:boolean,verified:boolean,reference:boolean):HTMLElement{
+  const wrapper=document.createElement('span');
+  const image=document.createElement('img');image.src=graceSprite;image.alt='';image.draggable=false;
+  image.className='grace-icon'+(unlit?' is-unlit':'');wrapper.append(image);
+  const badge=(text:string,side=false)=>{const b=document.createElement('small');b.className='jm-grace-badge'+(side?' jm-grace-ref-badge':'');b.textContent=text;wrapper.append(b);};
+  if(count>1)badge(String(count));
+  else{
+    if(verified)badge('✓');
+    if(reference)badge('◇',verified);
+  }
+  return wrapper;
+}
 function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:Box;viewKey:string;onPick:(p:Pin[])=>void}){
+  const density=useDisplayDensity(),shift=densityShift(density);
+  const singleZoom=Math.min(5.5,Math.max(4,6-Math.log2(Math.max(1,density))));
   const el=useRef<HTMLDivElement>(null), map=useRef<L.Map|null>(null), pick=useRef(onPick);
   const reset=useRef<()=>void>(()=>{});pick.current=onPick;
   const [tilesError,setTilesError]=useState(false),[level,setLevel]=useState(1);
@@ -46,23 +63,25 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
     setTilesError(false);
     const base=siteAsset('assets/journal-map/'+layer+'/');
     const bg=L.imageOverlay(base+'overview.webp',bounds(shell),{interactive:false,alt:'',pane:'journalBackdrop'}).addTo(instance);
-    const hires=L.tileLayer(base+'{x}-{y}.webp',{tileSize:1024,minZoom:3,maxZoom:7,minNativeZoom:5,maxNativeZoom:5,noWrap:true,bounds:bounds(shell),keepBuffer:0,updateWhenIdle:true}).addTo(instance);
+    const hires=L.tileLayer('',{tileSize:1024/(2**shift),minZoom:Math.max(0,2-shift),maxZoom:7,minNativeZoom:4-shift,maxNativeZoom:6-shift,noWrap:true,bounds:bounds(shell),keepBuffer:1,updateWhenIdle:true});
+    hires.getTileUrl=({z,x,y})=>siteAsset(tileFile(layer,(z+shift) as TileLevel,x,y));
+    hires.addTo(instance);
     const fail=()=>setTilesError(true);
     bg.on('error',fail);hires.on('tileerror',fail);
     return ()=>{bg.off('error',fail);hires.off('tileerror',fail);bg.remove();hires.remove();};
-  },[instance,layer]);
+  },[instance,layer,shift]);
   useEffect(()=>{
     if(!instance)return;
     const fit=()=>{
       const {pins:values,box:b}=latest.current;
       const bb=values.length?L.latLngBounds(values.map(p=>[-p.y,p.x] as L.LatLngTuple)):bounds(b);
-      if(values.length===1||bb.getNorthEast().equals(bb.getSouthWest()))instance.setView(bb.getCenter(),5.25,{animate:false});
-      else instance.fitBounds(bb,{padding:[26,26],maxZoom:values.length?5.25:4,animate:false});
+      if(values.length===1||bb.getNorthEast().equals(bb.getSouthWest()))instance.setView(bb.getCenter(),singleZoom,{animate:false});
+      else instance.fitBounds(bb,{padding:[26,26],maxZoom:values.length?singleZoom:4,animate:false});
       setLevel(instance.getZoom());
     };
     reset.current=fit;
     if(previousFit.current!==viewKey+'|'+layer){previousFit.current=viewKey+'|'+layer;fit();}
-  },[instance,layer,viewKey]);
+  },[instance,layer,viewKey,singleZoom]);
   useEffect(()=>{
     if(!instance)return;
     const overlay=L.layerGroup().addTo(instance);
@@ -78,9 +97,14 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
       }
       for(const g of groups.values()){
         const n=g.pins.length,first=g.pins[0],cluster=n>1,allDone=g.pins.every(p=>done(p.target.status));
-        const html=cluster?String(n):allDone?'✓':first.ref?'◇':'●';
-        const icon=L.divIcon({className:'jm-symbol '+(cluster?'jm-cluster':first.ref?'jm-ref':'jm-pin')+(allDone?' jm-done':''),html,iconSize:cluster?[32,32]:[24,24],iconAnchor:cluster?[16,16]:[12,12]});
-        const label=cluster?n+' 条位置记录':first.target.name+' · '+(first.ref?'参考地标':'记录位置');
+        const grace=g.pins.every(p=>p.grace);
+        // A nearby grace can locate a collectible without saying anything about that grace's save flag.
+        const unlit=grace&&g.pins.every(p=>p.target.kind==='grace'&&!p.ref&&p.target.status==='open');
+        const html=grace?graceMarker(n,unlit,allDone,first.ref):cluster?String(n):allDone?'✓':first.ref?'◇':'●';
+        const size=cluster?32:grace?28:24;
+        const classes=['jm-symbol',cluster?'jm-cluster':first.ref?'jm-ref':'jm-pin',grace?'jm-grace':'',allDone?'jm-done':''].join(' ');
+        const icon=L.divIcon({className:classes,html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
+        const label=cluster?n+' 条位置记录':first.target.name+' · '+(first.ref?(grace?'参考赐福':'参考地标'):(grace?'赐福位置':'记录位置'));
         const marker=L.marker([-g.y/n,g.x/n],{icon,title:label,keyboard:true,autoPanOnFocus:false,riseOnHover:true}).addTo(overlay);
         const element=marker.getElement();element?.setAttribute('aria-label',label);
         element?.addEventListener('mousedown',e=>e.stopPropagation());
@@ -139,9 +163,9 @@ function DataMap({targets,region,edition,viewKey,names,individual,conditions,onR
       <div className="jm-layers" role="group" aria-label="地图图层">{available.map(l=><button type="button" key={l} aria-pressed={l===layer} onClick={()=>setChoice({key:viewKey,layer:l})}>{layers[l]}</button>)}</div>
       {!inLayer.length&&<p className="jm-notice">{data.pins.length?'当前图层没有匹配点位，可切换其他图层。':fallback?'目前只有地点说明，地图展示相应地区的范围。':'目前只有地点说明，没有可靠坐标。'}</p>}
       <MapCanvas layer={layer} pins={inLayer} box={fallback??db.bounds[layer]} viewKey={viewKey} onPick={select}/>
-      <div className="jm-legend"><span><i className="jm-dot"/>记录位置</span><span><i className="jm-diamond"/>参考地标</span>{targets.some(t=>t.status!=='static')&&<span><Check size={13}/>已完成或持有</span>}<small>点击标记查看详情</small></div>
+      <div className="jm-legend">{inLayer.some(p=>p.grace)&&<span><GraceIcon unlocked size={18}/>赐福</span>}<span><i className="jm-dot"/>记录位置</span><span><i className="jm-diamond"/>参考地标</span>{targets.some(t=>t.status!=='static')&&<span><Check size={13}/>已完成或持有</span>}<small>点击标记查看详情</small></div>
       {!!active.length&&<div className="jm-picked"><div className="jm-picked-head"><strong>选中位置 · {active.length} 条记录</strong><button type="button" onClick={()=>setPicked(null)} aria-label="清除地图选中位置"><X size={15}/></button></div>
-        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?'参考地标 · '+p.label:p.target.group==='强化材料'?p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
+        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?(p.grace?'参考赐福 · ':'参考地标 · ')+p.label:p.target.group==='强化材料'?p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
           {onReveal&&<button type="button" className="jm-text-btn" onClick={()=>onReveal(p.target.owner)}>查看条目</button>}</li>)}</ul>
         {active.length>limit&&<button className="jm-text-btn" type="button" onClick={()=>setLimit(v=>v+24)}>显示更多位置</button>}</div>}
     </>}

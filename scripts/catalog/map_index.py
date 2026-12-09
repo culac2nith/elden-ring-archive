@@ -16,6 +16,9 @@ UG={'siofra','ainsel','deeproot','mohgwyn'}
 MAP_CAT={'weapon':{'weapons'},'shield':{'shields','weapons'},'armor':{'armor'},'talisman':{'talismans'},'sorcery':{'spells'},'incantation':{'spells'},'ash':{'ashes of war','ash of war'},'spirit':{'spirit ashes'},'tear':{'flask upgrades','key'},'key':{'flask upgrades','key','maps','remembrance','revered spirit ash','scadutree fragment','consumables','consumable'},'cookbook':{'key'},'grace':{'site of grace'},'dungeon':{'locations'},'boss':{'bosses','npc invader'},'quest':{'npc','npc invader'}}
 GUIDE_CAT={'ash-of-war':'ash','spirit-ash':'spirit','crystal-tear':'tear','key-item':'key','map-fragment':'key','great-rune':'key','remembrance':'key','whetblade':'key','bell-bearing':'key','memory-stone':'key','sacred-tear':'key','golden-seed':'key','revered-spirit-ash':'key','scadutree-fragment':'key','tool':'key'}
 BOUNDS={'overworld':[36,25,231,241],'underground':[39,80,165,200],'ashen':[101,83,142,119],'dlc':[85,95,169,199]}
+# The map source uses a longer name or a regional qualifier for these game warp points.
+GRACE_MARKERS={'g-73117':'A1570','g-76111':'A403','g-71403':'A2212','g-76402':'A2934',
+               'g-76451':'A2352','g-76156':'A822','g-73211':'A4577','g-71120':'C7660'}
 def source(repo,sha,path):
     dest=CACHE/repo.split('/')[-1]/path
     if not dest.exists():
@@ -193,6 +196,10 @@ def main():
                 loc=next(iter(sorted(translations[norm(m['name'])])),m['name'])
                 if not any(v['n']==loc and v['r']==reg and markers[v['p']]['layer']==m['layer'] for v in results):
                     results.append({'p':raw_id,'r':reg,'k':'ref','n':loc})
+        if e['id'] in GRACE_MARKERS:
+            m=markers[GRACE_MARKERS[e['id']]];reg=e['locations'][0]['region']
+            assert k=='grace' and m['cat']=='site of grace' and allowed(reg,m['layer'])
+            results=[{'p':m['id'],'r':reg,'k':'pin','n':e['name']}]
         if results:entry_refs[e['id']]=compact(results)
     # These static achievement locations appear in journalModel in addition to the collection index.
     for r,pl in [('limgrave_north','宁姆格福神授塔'),('caelid','盖利德神授塔'),('altus_plateau','西亚坛神授塔'),('leyndell','东亚坛神授塔'),('haligtree','孤立神授塔'),('liurnia','通往城寨的道路')]:remember(r,pl)
@@ -204,7 +211,7 @@ def main():
         for r in regions:
             pts=[m for m,reg in rows if reg==r]
             if pts:areas[r][layer]=[round(min(m['x'] for m in pts)-2,2),round(min(m['y'] for m in pts)-2,2),round(max(m['x'] for m in pts)+2,2),round(max(m['y'] for m in pts)+2,2)]
-    data={'version':1,'bounds':BOUNDS,'regions':areas,'points':{i:[m['layer'],round(m['x'],4),round(m['y'],4)] for i,m in markers.items() if i in used},'entries':entry_refs,'places':known_places}
+    data={'version':1,'bounds':BOUNDS,'regions':areas,'points':{i:[m['layer'],round(m['x'],4),round(m['y'],4)]+(['grace'] if m['cat']=='site of grace' else []) for i,m in markers.items() if i in used},'entries':entry_refs,'places':known_places}
     out=ROOT/'assets/journal-map';out.mkdir(exist_ok=True,parents=True)
     (out/'index.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     print('Located entries:',sum(e['id'] in entry_refs for e in es),'of',len(es),'; source positions:',len(used))

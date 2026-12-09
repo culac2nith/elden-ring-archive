@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {analyzeSave,loadKnowledgeBase} from '../../backend/src/analyzer.ts';
 import {createJournalModel} from '../src/journalModel.ts';
 import {defaultLayer,entryTarget,layers,questTarget,regionBox,spatialResults,trophyTarget,type MapIndex} from '../src/journalMapModel.ts';
+import {atlasTiles,densityShift,nearbyGraces,regionFrame,tileFile} from '../src/mapTerrain.ts';
 
 const root=join(import.meta.dirname,'../..'),dir=join(root,'assets/journal-map');
 const [kb,raw]=await Promise.all([loadKnowledgeBase(join(root,'data')),readFile(join(dir,'index.json'),'utf8')]);
@@ -17,7 +18,10 @@ test('each map layer ships all of its offline tiles and each reference has real 
   await Promise.all(Object.keys(layers).map(async layer=>{
     const files=new Set(await readdir(join(dir,layer)));
     assert.ok(files.has('overview.webp'));
-    for(let x=0;x<8;x++)for(let y=0;y<8;y++)assert.ok(files.has(x+'-'+y+'.webp'));
+    for(const z of [4,5,6] as const){
+      const n=2**(z-2),list=z===5?files:new Set(await readdir(join(dir,layer,'z'+z)));
+      for(let x=0;x<n;x++)for(let y=0;y<n;y++)assert.ok(list.has(x+'-'+y+'.webp'),[layer,z,x,y].join('/'));
+    }
   }));
   for(const [layer,x,y] of Object.values(db.points)){
     assert.ok(layer in layers);assert.ok(Number.isFinite(x)&&x>=0&&x<=256);assert.ok(Number.isFinite(y)&&y>=0&&y<=256);
@@ -43,15 +47,51 @@ test('acquisition points, nearby landmarks and independent scenes remain disting
   const moon=entryTarget(item('Moonveil'),model);
   assert.equal(moon.locations[0].place,'盖尔坑道');
   const {pins}=spatialResults(db,[moon],'caelid');assert.equal(pins.length,1);assert.equal(pins[0].ref,false);
+  assert.equal(pins[0].grace,false);
+  const church=spatialResults(db,[entryTarget(item('Church of Elleh'),model)],'all').pins;
+  assert.equal(church.length,1);assert.equal(church[0].grace,true);assert.equal(church[0].ref,false);
   assert.equal(spatialResults(db,[moon],'liurnia').located,0);
   const indoors=spatialResults(db,[entryTarget(item('Sacred Relic Sword'),model)],'all');
   assert.deepEqual(indoors.pins,[]);assert.equal(indoors.unplaced.length,1);
   const ranni=item('Ranni the Witch'),step=ranni.steps![0];
   const meeting=spatialResults(db,[questTarget(ranni,step,model)],step.region);
   assert.ok(meeting.pins.length);assert.ok(meeting.pins.every(p=>p.ref&&p.label==='艾雷教堂'));
+  assert.ok(meeting.pins.some(p=>p.grace));assert.ok(meeting.pins.every(p=>p.target.kind!=='grace'));
   const underground=spatialResults(db,[entryTarget(ranni,model)],'ainsel');
   assert.equal(defaultLayer('base',underground.pins,underground.regions,db),'underground');
   assert.equal(defaultLayer('dlc',[],['rauh'],db),'dlc');
   assert.equal(regionBox(db,['roundtable'],'overworld'),undefined);
   assert.ok(regionBox(db,['leyndell'],'ashen'));
+});
+
+test('all regional atlas graces use their recorded position and game flag, including both capital phases',()=>{
+  for(const region of atlas.regions){
+    const frame=regionFrame(region.id)!;assert.ok(frame,region.id);
+    const [l,t,r,b]=frame.box;
+    for(const g of region.graces){
+      const key='g-'+g.eventFlagId,e=model.byId.get(key)!;assert.equal(e?.kind,'grace',g.id);
+      const layer=g.id.startsWith('grace_leyndell_ashen_')?'ashen':frame.layer;
+      assert.ok(db.entries[key]?.filter(v=>v.k==='pin').map(v=>db.points[v.p]).some(([m,x,y,kind])=>{
+        return m===layer&&kind==='grace'&&Math.abs(l+(r-l)*g.x/100-x)<.001&&Math.abs(t+(b-t)*g.y/100-y)<.001;
+      }),g.id);
+    }
+  }
+  const graces=atlas.regions.flatMap(r=>r.graces);
+  assert.equal(graces.find(g=>g.enName==="Warmaster's Shack")?.eventFlagId,76118);
+  assert.equal(graces.find(g=>g.enName==='Impassable Greatbridge')?.eventFlagId,76417);
+});
+
+test('native terrain follows screen density, zoom and viewport; overlapping graces separate when zoomed',()=>{
+  const f=regionFrame('caelid')!,p={width:800,height:460},s={width:560,height:320},origin={x:0,y:0};
+  const at=atlasTiles(f,p,s,origin,1),hi=atlasTiles(f,p,s,origin,2);
+  assert.ok(hi.level>at.level);
+  const close=atlasTiles(f,{width:2400,height:1380},s,origin,2);
+  assert.equal(close.level,6);assert.ok(close.tiles.length>0&&close.tiles.length<16);
+  assert.deepEqual(atlasTiles(f,p,s,{x:3000,y:0},1).tiles,[]);
+  assert.ok(close.tiles.every(v=>v.x>=0&&v.x<16&&v.y>=0&&v.y<16));
+  assert.deepEqual([1,2,3].map(densityShift),[0,1,2]);
+  assert.ok(tileFile('ashen',5,3,4).endsWith('/ashen/3-4.webp'));
+  assert.ok(tileFile('ashen',6,8,7).endsWith('/ashen/z6/8-7.webp'));
+  const pair=[{x:20,y:25},{x:21,y:25}];
+  assert.equal(nearbyGraces(pair,p).length,1);assert.equal(nearbyGraces(pair,{width:2000,height:800}).length,2);
 });

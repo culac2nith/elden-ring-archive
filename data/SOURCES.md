@@ -28,3 +28,5 @@
 
 更新地图时，先运行 `python scripts/catalog/map_index.py` 生成索引，再运行 `python scripts/catalog/map_art.py` 生成四个图层的 WebP 预览和高清分块。前者需要 PyYAML，后者需要 Pillow。两者均从固定版本重建，生成的文件位于 `assets/journal-map/`。站点运行时不请求第三方地图服务。
 
+高清底图保留上游原生第 4 至 6 级图像。最高一级每层为 16,384 × 16,384 像素。十张旧分区图与世界图层的对应范围记录在 `shared/atlasFrames.json`。需要重新校准时可用 OpenCV、NumPy 与 Pillow 运行 `python scripts/catalog/register_atlas.py`，再用 `python scripts/catalog/align_graces.py` 将舆图赐福对齐到清单的游戏事件与地图坐标。王城和灰城的同名赐福按游戏阶段分别核对，普通物品的参考赐福不提供该物品的拾取证明。
+

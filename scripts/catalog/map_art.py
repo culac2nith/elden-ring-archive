@@ -1,4 +1,4 @@
-"""Prepare a low-zoom overview and offline high-resolution tiles for each map layer."""
+"""Build the local map pyramid from the pinned native zoom levels, without upscaling."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import io, shutil, tempfile, urllib.request, zipfile
@@ -19,21 +19,33 @@ def main():
         Path(tmp.name).replace(archive)
     with zipfile.ZipFile(archive) as z:
         prefix=z.namelist()[0].split('/')[0]+'/public/tiles/'
-        def combine(layer,zlevel,left,top,n):
-            canvas=Image.new('RGB',(n*256,n*256))
-            for y in range(n):
-                for x in range(n):
-                    with Image.open(io.BytesIO(z.read(f'{prefix}{layer}/{zlevel}/{left+x}/{top+y}.webp'))) as tile:
-                        canvas.paste(tile,(x*256,y*256))
-            return canvas
+        def mosaic(paths):
+            # Four adjacent native tiles per side. Never resample the cartography.
+            result=Image.new('RGB',(1024,1024))
+            for i,path in enumerate(paths):
+                with Image.open(io.BytesIO(z.read(path))) as tile:result.paste(tile,((i%4)*256,(i//4)*256))
+            return result
         for layer in LAYERS:
             folder=OUT/layer;folder.mkdir(exist_ok=True,parents=True)
-            combine(layer,2,0,0,4).save(folder/'overview.webp','WEBP',quality=88,method=4)
-            def detail(pos):
-                x,y=pos
-                im=combine(layer,5,x*4,y*4,4)
-                im.save(folder/f'{x}-{y}.webp','WEBP',quality=84,method=4)
-            with ThreadPoolExecutor(4) as pool:list(pool.map(detail,((x,y) for x in range(8) for y in range(8))))
-            print(layer,'ready',flush=True)
-    print('Map asset size in MiB',round(sum(p.stat().st_size for p in OUT.rglob('*.webp'))/1048576,1))
-if __name__=='__main__': main()
+            for level,quality in [(2,88),(4,90),(5,84),(6,92)]:
+                n=2**(level-2)
+                dest=folder if level in (2,5) else folder/f'z{level}'
+                dest.mkdir(exist_ok=True)
+                # Identical ocean blocks share an encode, including on a clean build.
+                jobs={}
+                for y in range(n):
+                    for x in range(n):
+                        names=tuple(f'{prefix}{layer}/{level}/{x*4+u}/{y*4+v}.webp' for v in range(4) for u in range(4))
+                        signature=tuple((z.getinfo(k).CRC,z.getinfo(k).file_size) for k in names)
+                        targets=jobs.setdefault(signature,(names,[]))[1]
+                        targets.append(dest/('overview.webp' if level==2 else f'{x}-{y}.webp'))
+                def bake(job):
+                    names,paths=job
+                    with mosaic(names) as img, io.BytesIO() as out:
+                        img.save(out,'WEBP',quality=quality,method=4)
+                        blob=out.getvalue()
+                        for p in paths:p.write_bytes(blob)
+                with ThreadPoolExecutor(6) as pool:list(pool.map(bake,jobs.values()))
+                print(layer,'zoom',level,'ready',flush=True)
+    print('Map imagery in MiB',round(sum(p.stat().st_size for p in OUT.rglob('*.webp'))/1048576,1))
+if __name__=='__main__':main()

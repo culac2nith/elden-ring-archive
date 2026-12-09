@@ -23,8 +23,9 @@ export function App() {
     try{return localStorage.getItem(THEME_KEY)==='eternal'?'eternal':'snowfield';}catch{return 'snowfield';}
   });
 
-  const materialsLink=new URLSearchParams(window.location.search).get('view')==='materials';
-  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(hosted||materialsLink?'collection':'overview');
+  const requestedView=new URLSearchParams(window.location.search).get('view');
+  const materialsLink=requestedView==='materials';
+  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'?'atlas':hosted||materialsLink?'collection':'overview');
   const [achInitialFilter, setAchInitialFilter] = useState<'explored' | 'incomplete' | 'missable' | 'all'>('all');
   const [edition,setEdition]=useState<Edition>(materialsLink&&new URLSearchParams(window.location.search).get('edition')==='dlc'?'dlc':'base');
   const [catalog,setCatalog]=useState<JournalCatalog|null>(null);
@@ -230,6 +231,7 @@ export function App() {
               selectedRegionId={selectedRegionId}
               selectedBossId={selectedBossId}
               playerLevel={payload.currentCharacter?.level ?? null}
+              graceFlagsReadable={payload.journal.readable}
               onSelectRegion={(id) => {
                 setSelectedRegionId(id);
                 setSelectedBossId(null);

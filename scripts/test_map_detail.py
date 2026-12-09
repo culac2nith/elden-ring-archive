@@ -1,0 +1,118 @@
+"""Verify native terrain, game markers and character-specific grace states in the browser."""
+import argparse
+import contextlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from urllib.parse import urlparse
+
+from test_pages import ROOT, expect, local_site, sync_playwright
+from test_archive_design import chromium
+
+
+def make_sample(path):
+    js = """import {writeFileSync} from 'node:fs';
+import {buildSyntheticSave} from './backend/tests/fixtures.ts';
+const slots=[[76118],[76100]].map((flags,slotIndex)=>({slotIndex,flags,name:'Map '+slotIndex,
+ng:0,stats:Array(8).fill(20),playtimeSeconds:60}));
+writeFileSync(process.argv[1],buildSyntheticSave(slots));"""
+    subprocess.run(['node','--input-type=module','-e',js,str(path)],cwd=ROOT,check=True)
+
+
+def check(url, pictures=None):
+    host=urlparse(url).netloc
+    assert urlparse(url).hostname in ('localhost','127.0.0.1','culac2nith.github.io')
+    regions=json.loads((ROOT/'data/regions.json').read_bytes())
+    warm=next(g['name'] for g in json.loads((ROOT/'data/graces.json').read_bytes()) if g['eventFlagId']==76118)
+    if pictures:pictures.mkdir(parents=True,exist_ok=True)
+    with sync_playwright() as pw,chromium(pw) as browser,tempfile.TemporaryDirectory() as td:
+        save=Path(td)/'map-test.co2';make_sample(save)
+        for dpr,width in [(1,1440),(2,390)]:
+            ctx=browser.new_context(device_scale_factor=dpr,viewport={'width':width,'height':900},reduced_motion='reduce')
+            p=ctx.new_page();bad=[]
+            p.on('pageerror',lambda e:bad.append(str(e)))
+            p.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
+            def guard(route):
+                req=route.request;u=urlparse(req.url)
+                if req.method!='GET' or u.netloc!=host or '/api/' in u.path:
+                    bad.append((req.method,req.url));route.abort()
+                else:route.continue_()
+            ctx.route('**/*',guard)
+            p.goto(url+'?view=atlas',wait_until='domcontentloaded')
+            expect(p.get_by_role('heading',name='交界地舆图',exact=True)).to_be_visible()
+            rail=p.locator('.region-rail')
+            stage=p.locator('.map-stage')
+            tiles=stage.locator('.atlas-native-tiles')
+            def tile_check(region_id):
+                expect(tiles).to_have_attribute('data-region',region_id)
+                imgs=tiles.locator('img');expect(imgs.first).to_be_attached()
+                assert imgs.evaluate_all('async a=>{await Promise.all(a.map(i=>i.decode()));return a.length>0&&a.every(i=>i.naturalWidth===1024&&i.naturalHeight===1024)}')
+                assert not stage.locator('.atlas-tile-error').count()
+                return int(tiles.get_attribute('data-native-level'))
+            def show(n):rail.get_by_role('button',name=re.compile(n)).click()
+            if dpr==1:
+                for reg in regions:
+                    show(reg['name']);tile_check(reg['id'])
+            show('宁姆格福北');base=tile_check('limgrave_north')
+            grace=stage.get_by_role('button',name='艾雷教堂 · 赐福',exact=True)
+            sprite=grace.locator('img')
+            assert sprite.evaluate('async i=>{await i.decode();return i.naturalWidth===135&&i.naturalHeight===135}')
+            original=stage.locator('.map-plane').bounding_box()['width'];size=sprite.bounding_box()['width']
+            stage.get_by_role('button',name='放大',exact=True).click()
+            expect(stage.locator('.map-plane')).to_have_attribute('data-zoom','1.25')
+            plane=stage.locator('.map-plane').bounding_box()
+            assert abs(plane['width']-original*1.25)<2 and abs(sprite.bounding_box()['width']-size)<1
+            assert tile_check('limgrave_north')>=base
+            stage.focus();stage.press('Home')
+            toggle=p.get_by_role('button',name=re.compile('赐福点'))
+            toggle.click();expect(stage.locator('.marker-grace')).to_have_count(0)
+            toggle.click();expect(grace).to_be_attached()
+            if pictures and dpr==1:
+                p.get_by_role('button',name=re.compile(r'^首领 \d+')).click()
+                for _ in range(2):stage.get_by_role('button',name='放大',exact=True).click()
+                tile_check('limgrave_north');grace.hover();expect(grace.locator('.marker-tooltip')).to_contain_text('艾雷教堂')
+                p.locator('.atlas-map-sheet').screenshot(path=str(pictures/'赐福地图.png'),animations='disabled')
+            nav=p.get_by_role('navigation',name='主导航')
+            def go(name):nav.get_by_role('button',name=name,exact=True).click()
+            def search(name):p.locator('.jr-search input').fill(name)
+            def one(name):
+                row=p.locator('.jr-row').filter(has=p.locator('.jr-item-text strong',has_text=re.compile('^'+re.escape(name)+'$'))).first
+                row.locator('.jr-quick-map').click()
+                return p.get_by_role('dialog')
+            go('全收集');search('Church of Elleh')
+            modal=one('艾雷教堂')
+            m=modal.get_by_role('button',name='艾雷教堂 · 赐福位置',exact=True)
+            expect(m).to_be_visible()
+            assert m.locator('img').evaluate('async i=>{await i.decode();return i.naturalWidth===135}')
+            hi=modal.locator('img.leaflet-tile[src*="/overworld/z6/"]')
+            expect(hi.first).to_be_attached(timeout=30000)
+            assert hi.evaluate_all('async a=>{await Promise.all(a.map(i=>i.decode()));return a.every(i=>i.naturalWidth===1024)}')
+            if pictures and dpr==2:modal.screenshot(path=str(pictures/'grace-mobile.png'),animations='disabled')
+            modal.get_by_role('button',name='关闭条目地图').click()
+            if dpr==1:
+                p.locator('input[type=file]').set_input_files(str(save))
+                select=p.get_by_label('当前角色');expect(select).to_be_visible(timeout=30000)
+                def state(name,lit):
+                    mark=stage.get_by_role('button',name=re.compile(re.escape(name)+' · '+('已点亮' if lit else '未点亮')))
+                    expect(mark).to_be_attached();expect(mark.locator('img.is-unlit')).to_have_count(0 if lit else 1)
+                for idx in range(2):
+                    go('交界地舆图');show('宁姆格福北')
+                    state(warm,idx==0);state('艾雷教堂',idx==1)
+                    go('全收集');search('Church of Elleh');modal=one('艾雷教堂')
+                    expect(modal.locator('.jm-grace img.is-unlit')).to_have_count(1 if idx==0 else 0)
+                    expect(modal.locator('.jm-grace-badge')).to_have_count(0 if idx==0 else 1)
+                    modal.get_by_role('button',name='关闭条目地图').click()
+                    if idx==0:
+                        values=select.locator('option').evaluate_all('a=>a.map(o=>o.value)')
+                        select.select_option(next(v for v in values if v!=select.input_value()))
+            assert not bad,bad[:4]
+            ctx.close()
+    print('Passed: 10 calibrated maps, real grace sprites, zoom, native terrain at 1x/2x and two independent synthetic save slots.')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--live');parser.add_argument('--pictures',type=Path);args=parser.parse_args()
+    with (contextlib.nullcontext(args.live) if args.live else local_site()) as url:
+        check(url,args.pictures)
