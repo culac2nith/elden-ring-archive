@@ -14,6 +14,13 @@ function playtime(s:number){return Math.floor(s/3600)+' 小时 '+Math.floor(s%36
 function timestamp(s:string){const d=new Date(s);return Number.isNaN(d.getTime())?s:d.toLocaleString('zh-CN',{hour12:false});}
 const stats=[['生命','vigor'],['集中','mind'],['耐力','endurance'],['力气','strength'],['灵巧','dexterity'],['智力','intelligence'],['信仰','faith'],['感应','arcane']] as const;
 
+function RecordTrack({value,total,metric=false}:{value:number;total:number;metric?:boolean}){
+  const progress=Math.max(0,Math.min(1,value/Math.max(total,1)));
+  return <i className={'record-track'+(metric?' metric-track':'')} aria-hidden="true" data-empty={progress===0?'':undefined}>
+    <b style={{width:(progress*100)+'%'}}/>
+  </i>;
+}
+
 export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,onSelectSlot,onUploadFile,onOpenSettings,onNavigate}:OverviewViewProps){
   const {source,slots,currentCharacter:c,metrics:m}=payload,input=useRef<HTMLInputElement>(null);
   const metrics=[
@@ -46,7 +53,7 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,on
       </header>
       <div className={'overview-grid'+(c?'':' without-character')} key={identity} ref={grid}>
         <section className="record-section"><div className="section-title"><h2>{c?'角色能力':'角色档案'}</h2>{c&&<span>Lv. {c.level}</span>}</div>
-          {c?<div className="character-page"><dl className="stats-strip">{stats.map(([label,k])=><div className="stat-cell" key={k}><dt>{label}</dt><dd><RecordNumber value={c.stats[k]}/></dd><i className="record-track" aria-hidden="true"><b style={{width:Math.min(100,c.stats[k]/99*100)+'%'}}/></i></div>)}</dl>
+          {c?<div className="character-page"><dl className="stats-strip">{stats.map(([label,k])=><div className="stat-cell" key={k}><dt>{label}</dt><dd><RecordNumber value={c.stats[k]}/></dd><RecordTrack value={c.stats[k]} total={99}/></div>)}</dl>
             <p className="record-foot"><Compass size={16}/>已踏足 {m.exploredRegionCount} / {m.totalRegionCount} 个舆图分区</p></div>:
             <div className="record-empty"><h3>尚未导入角色</h3><p>选择无缝联机的 .co2、原版的 .sl2 或相应的 .bak 备份，即可查看这个角色的记录。</p>
               <button className="record-link" type="button" onClick={()=>onNavigate('collection')}>先浏览全收集 <ArrowUpRight size={15}/></button></div>}
@@ -56,7 +63,7 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,on
             <span className="metric-icon"><v.Icon size={20} strokeWidth={1.6} aria-hidden="true"/></span>
             <span className="metric-head"><strong className="metric-label">{v.label}</strong><small>{v.note}</small></span>
             <span className="metric-val-row"><b><RecordNumber value={c?v.have:v.total}/></b>{c&&<small>/ {v.total}</small>}</span><ChevronRight className="metric-arrow" aria-hidden="true" size={16}/>
-            {c&&<i className="record-track metric-track" aria-hidden="true"><b style={{width:Math.min(100,v.have/Math.max(v.total,1)*100)+'%'}}/></i>}
+            {c&&<RecordTrack metric value={v.have} total={v.total}/>}
           </button>)}</div>
           {c&&m.missableUrgentCount>0?<button className="urgent-banner" onClick={()=>onNavigate('achievements','missable')} type="button"><span className="urgent-stamp"><ShieldAlert size={19} strokeWidth={1.6} aria-hidden="true"/></span><span className="urgent-copy"><b>{m.missableUrgentCount} 项可错过的成就仍待核对</b><small>查看受王城变化影响的条件与地点。</small></span><ChevronRight className="metric-arrow" size={16} aria-hidden="true"/></button>:c?<p className="record-foot"><Check size={16}/>当前没有需要优先处理的可错过成就。</p>:<p className="record-foot"><FileArchive size={16}/>导入存档后，这里会显示角色的实际进度。</p>}
         </section>

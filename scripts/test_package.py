@@ -26,6 +26,11 @@ def check():
                 else:raise RuntimeError('The packaged site did not start')
                 for url in re.findall(r'(?:src|href)="(/assets/[^"]+)"',html):
                     assert len(client.open(base+url,timeout=4).read())>100,url
+                for name in ('bg-snow-bridge.png','bg-eternal-city.jpg'):
+                    assert client.open(base+'/assets/backgrounds/'+name,timeout=4).read()==(root/'assets/backgrounds'/name).read_bytes(),name
+                for style in ('normal','italic'):
+                    asset,=(work/'frontend/dist/assets').glob('gelasio-latin-'+style+'-*.woff2')
+                    assert client.open(base+'/assets/'+asset.name,timeout=4).read()==asset.read_bytes(),style
                 assert json.load(client.open(base+'/api/journal',timeout=6))['data']==catalog
                 maps=json.load(client.open(base+'/assets/journal-map/index.json',timeout=4))
                 for layer in ('overworld','underground','ashen','dlc'):

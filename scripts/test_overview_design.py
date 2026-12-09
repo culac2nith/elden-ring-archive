@@ -1,7 +1,7 @@
 """Check the character overview on Pages and a clean desktop server using a synthetic two-slot save."""
 import argparse
 import contextlib
-import json
+from io import BytesIO
 from pathlib import Path
 import re
 import subprocess
@@ -9,6 +9,8 @@ import tempfile
 from urllib.parse import urlparse
 from test_pages import ROOT, expect, local_site, sync_playwright
 from test_archive_design import chromium, desktop_site
+from PIL import Image
+from overview_visual_checks import check_landscape, check_type
 
 
 def sample(folder):
@@ -48,7 +50,9 @@ def check_layout(p):
     geo=get_geometry(p)
     assert abs(geo['title'][0]-geo['ledger'][0])<1 and abs(geo['ledger'][0]-geo['card'][0])<1,geo
     assert p.locator('.record-hero .save-ledger').count()==1
-    assert p.locator('.overview-view').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1')
+    if p.viewport_size['width']<=420 and p.locator('.save-ledger time').count():
+        assert p.locator('.save-ledger time').evaluate("e=>getComputedStyle(e,'::before').display==='none' && Math.abs(e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left)<1")
+    assert p.locator('.overview-view').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1'),(p.viewport_size,geo)
     assert p.locator('.record-actions').evaluate("""el=>{
       const boxes=[...el.querySelectorAll('button,select')].map(e=>e.getBoundingClientRect());
       return boxes.length>0 && boxes.every(b=>Math.abs(b.height-boxes[0].height)<=2 && b.left>=0 && b.right<=innerWidth);
@@ -61,6 +65,55 @@ def check_layout(p):
         assert abs(geo['card'][1]-geo['other'][1])<1 and geo['card'][0]+geo['card'][2]<geo['other'][0]
     else:
         assert abs(geo['card'][0]-geo['other'][0])<1 and geo['card'][1]+geo['card'][3]<geo['other'][1]
+
+
+def check_silver(p):
+    """Check the actual hue and the legibility of small text over each rendered landscape."""
+    p.mouse.move(0,0)
+    p.evaluate('document.fonts.ready')
+    panel=p.locator('.record-section');button=p.locator('.record-import')
+    expect(panel).to_have_css('backdrop-filter','blur(12px)')
+    expect(button).to_have_css('color','rgb(22, 36, 49)')
+    expect(button).to_have_css('background-color','rgba(230, 240, 250, 0.92)')
+    expect(p.locator('.stat-cell dd').first).to_have_css('color','rgb(255, 255, 255)')
+    expect(p.locator('.metric-val-row b').first).to_have_css('color','rgb(255, 255, 255)')
+    expect(p.locator('.urgent-banner')).to_have_css('border-left-color','rgb(169, 196, 220)')
+    expect(p.locator('.urgent-copy b')).to_have_css('color','rgb(255, 255, 255)')
+    expect(p.locator('.nav-tab.active')).to_have_css('color','rgb(169, 196, 220)')
+    expect(p.locator('.theme-btn[aria-pressed=true]')).to_have_css('color','rgb(244, 247, 250)')
+    fill=p.locator('.record-track>b').first
+    assert fill.evaluate("""e=>{const fill=getComputedStyle(e).backgroundImage,tip=getComputedStyle(e,'::after');
+      return fill.includes('rgb(93, 122, 148)') && fill.includes('rgb(207, 224, 238)') && tip.boxShadow.includes('169, 196, 220');
+    }""")
+    # Sample the resolved background directly under the text; translucent CSS colors alone cannot measure it.
+    selectors=['.record-import','.hero-meta-row strong','.ledger-file','.section-title>span','.stat-cell dt',
+               '.metric-head small','.metric-val-row small','.urgent-copy small','.record-foot']
+    targets=p.evaluate("""sels=>sels.map(s=>{
+      const el=document.querySelector(s),node=[...el.childNodes].filter(n=>n.nodeType===3 && n.textContent.trim()).at(-1);
+      const range=document.createRange();range.selectNodeContents(node);const r=range.getBoundingClientRect();
+      return [s,getComputedStyle(el).color.match(/[0-9.]+/g).slice(0,3).map(Number),
+        [Math.ceil(r.left),Math.ceil(r.top),Math.floor(r.right),Math.floor(r.bottom)]];
+    })""",selectors)
+    hide=p.add_style_tag(content='.overview-view *{-webkit-text-fill-color:transparent!important;text-shadow:none!important;}')
+    try:image=Image.open(BytesIO(p.screenshot(animations='disabled'))).convert('RGB')
+    finally:hide.evaluate('e=>e.remove()')
+    def lum(rgb):
+        values=[v/255 for v in rgb]
+        return sum(w*(s/12.92 if s<=.04045 else ((s+.055)/1.055)**2.4) for w,s in zip((.2126,.7152,.0722),values))
+    scores={}
+    for name,ink,rect in targets:
+        assert 0<=rect[0]<rect[2]<=image.width and 0<=rect[1]<rect[3]<=image.height,(name,rect)
+        a=lum(ink)
+        patch=image.crop(tuple(rect))
+        colors=patch.getcolors(patch.width*patch.height)
+        scores[name]=min((max(a,b)+.05)/(min(a,b)+.05) for b in (lum(rgb) for _,rgb in colors))
+        assert scores[name]>=4.5,(name,round(scores[name],2))
+    print('Minimum sampled small-text contrast on',p.locator('html').get_attribute('data-theme'),round(min(scores.values()),2),flush=True)
+    before=panel.evaluate('e=>getComputedStyle(e).borderTopColor')
+    panel.hover();expect(panel).to_have_css('border-top-color','rgba(200, 225, 245, 0.38)')
+    assert panel.evaluate('e=>getComputedStyle(e).borderTopColor')!=before
+    button.hover();expect(button).to_have_css('background-color','rgb(244, 248, 252)')
+    p.mouse.move(0,0)
 
 
 def check(url,save,desktop,pictures):
@@ -91,7 +144,8 @@ def check(url,save,desktop,pictures):
             p.get_by_role('button',name='刷新本机存档').click()
             expect(p.get_by_role('button',name='导入 .co2 / .sl2')).to_be_enabled()
             op=p.get_by_role('button',name='路径配置');op.click()
-            expect(p.get_by_role('dialog',name='本地路径配置')).to_be_visible()
+            dialog=p.get_by_role('dialog',name='本地路径配置');expect(dialog).to_be_visible()
+            expect(dialog).to_have_css('background-color','rgb(23, 31, 41)')
             p.keyboard.press('Escape');expect(op).to_be_focused()
         colors=[]
         for theme in ('雪原云海','永恒星空'):
@@ -105,15 +159,14 @@ def check(url,save,desktop,pictures):
                     assert p.locator('.hero-profile').evaluate("e=>getComputedStyle(e,'::before').maskImage.includes('radial-gradient')")
                     colors.append(p.locator('.record-section').evaluate("e=>getComputedStyle(e).backgroundImage"))
                     expect(p.locator('.urgent-banner')).to_be_visible()
+                    check_silver(p)
+                    check_landscape(p,theme=='雪原云海')
+                    if theme=='雪原云海':check_type(p)
                     if desktop:screenshot(p,pictures,'概览-'+theme)
                 if desktop and w==390 and theme=='永恒星空':screenshot(p,pictures,'概览-手机')
             p.set_viewport_size({'width':1440,'height':900})
         assert colors[0]!=colors[1] and all('linear-gradient' in s for s in colors)
-        assert p.evaluate("""async()=>{
-          await document.fonts.ready;
-          const ctx=document.createElement('canvas').getContext('2d');ctx.font='700 25px "Record Numerals"';
-          return document.fonts.check(ctx.font,'123') && Math.abs(ctx.measureText('111').width-ctx.measureText('888').width)<.1;
-        }""")
+        assert p.locator('.metric-val-row .record-number').first.evaluate("e=>getComputedStyle(e).fontVariantNumeric.includes('tabular-nums')")
         expect(p.locator('.stat-cell dd').first).to_have_text('43')
         expect(p.locator('.stat-cell .record-digits').first).to_have_attribute('data-display','43')
         expect(p.locator('.scene-motion-toggle')).to_be_hidden()
@@ -122,6 +175,8 @@ def check(url,save,desktop,pictures):
         slot=p.get_by_label('切换角色槽位');slot.select_option('2')
         expect(p.locator('.record-hero h1')).to_have_text('月影');expect(p.locator('.hero-meta-row')).to_contain_text('三周目')
         expect(p.locator('.stat-cell .record-digits').first).to_have_attribute('data-display','25')
+        assert p.locator('.metric-track[data-empty] b').evaluate_all("""a=>a.length>0 && a.every(e=>
+          e.getBoundingClientRect().width===0&&getComputedStyle(e,'::after').content==='none')""")
         slot.select_option('0');expect(p.locator('.record-hero h1')).to_have_text('Aster')
         p.locator('.urgent-banner').click();expect(p.get_by_role('navigation').get_by_role('button',name=re.compile('全成就'))).to_have_attribute('aria-current','page')
         p.get_by_role('navigation').get_by_role('button',name='存档概览',exact=True).click()
@@ -138,7 +193,12 @@ def check_motion(url,save):
         expect(scene).to_have_attribute('data-parallax','active')
         p.mouse.move(1180,720)
         p.wait_for_function("parseFloat(getComputedStyle(document.querySelector('.world-scenery')).getPropertyValue('--scene-x'))>2")
-        assert scene.evaluate("""e=>['--scene-x','--scene-y'].every(s=>Math.abs(parseFloat(e.style.getPropertyValue(s)))<=8)""")
+        assert scene.evaluate("""e=>['--scene-x','--scene-y'].every(s=>Math.abs(parseFloat(getComputedStyle(e).getPropertyValue(s)))<=8)""")
+        assert p.locator('.world-landscape').evaluate("""i=>{const r=i.getBoundingClientRect();
+          const scale=Math.max(innerWidth/i.naturalWidth,innerHeight/i.naturalHeight);
+          return Math.abs(r.width-i.naturalWidth*scale)<=1 && Math.abs(r.height-i.naturalHeight*scale)<=1
+            && r.left<=0 && r.right>=innerWidth && r.top<=0 && r.bottom>=innerHeight;
+        }""")
         assert canvas.evaluate("""el=>el.width>0&&el.height>0&&el.getContext('2d').getImageData(0,0,el.width,el.height).data.some((v,i)=>i%4===3&&v>0)""")
         p.evaluate("""()=>{window.sawCount=false;new MutationObserver(rs=>{for(const r of rs){const t=r.target;
           if(Number(t.dataset.display)>0&&Number(t.dataset.display)<Number(t.dataset.value))window.sawCount=true;

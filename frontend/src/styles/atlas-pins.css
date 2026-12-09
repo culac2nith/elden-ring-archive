@@ -54,7 +54,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 600;
   cursor: pointer;
@@ -163,7 +163,7 @@
 .atlas-native-tiles{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;}
 .atlas-native-tiles img{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none;}
 .atlas-native-tiles img[hidden]{display:none;}
-.grace-count{position:absolute;right:-4px;bottom:-2px;background:#272119;color:#fff2ce;border:1px solid #c3a465;border-radius:8px;min-width:13px;height:13px;line-height:11px;text-align:center;font:700 10px/11px var(--font-mono);}
+.grace-count{position:absolute;right:-4px;bottom:-2px;background:#272119;color:#fff2ce;border:1px solid #c3a465;border-radius:8px;min-width:13px;height:13px;line-height:11px;text-align:center;font:700 10px/11px var(--font-sans);}
 .grace-tip-row{display:block;text-align:left;}
 .grace-icon{display:inline-block;object-fit:contain;flex:none;max-width:none;vertical-align:middle;pointer-events:none;user-select:none;}
 .grace-icon.is-unlit{filter:grayscale(.95) brightness(.77);}

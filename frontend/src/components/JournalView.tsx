@@ -187,7 +187,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
         {(e.bosses??[]).length>0?<><p className="jr-detail-title">地牢首领</p>{e.bosses!.map(id=><div className="jr-fact" key={id}><span><strong className="jr-fact-name">{model.byId.get(id)?.name}</strong>{e.finalBosses?.includes(id)&&<small className="jr-fact-note">通关目标</small>}</span>{controls(id,model.state(id))}</div>)}</>:
         <div className="jr-fact"><span>{e.subtype==='锻造遗迹'?'调查最深处的祭坛':'探索终点'}</span>{controls(e.id,st)}</div>}
         <p className="jr-detail-title">地牢奖励 <span>{(e.rewards??[]).filter(id=>done(model.state(id))).length} / {(e.rewards??[]).length}</span></p>
-        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small>{item.enName}</small>{mapLink(item.name,{kind:'entry',id})}</div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
+        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small lang="en">{item.enName}</small>{mapLink(item.name,{kind:'entry',id})}</div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
       </>:<>
         <p className="jr-detail-title">{e.kind==='grace'?'赐福所在地点':e.kind==='boss'?'首领所在地点':'获取地点'}</p>
         <ul className="jr-places">{e.locations.map((l,i)=><li key={i}><MapPin size={14}/><strong>{l.place||names.get(l.region)}</strong>{l.place&&l.place!==names.get(l.region)&&<span>{names.get(l.region)}</span>}{l.method&&<small>{l.method}</small>}</li>)}</ul>

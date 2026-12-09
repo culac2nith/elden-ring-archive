@@ -585,7 +585,7 @@ export function AtlasView({
                 <h2 className="tome-region-title">区域首领名录</h2>
                 <div className="tome-region-sub">
                   <span>{region.subtitle}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
+                  <span style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', color: 'var(--accent-primary)' }}>
                     {playerLevel===null?region.bossTotal+' 位首领':region.bossDefeated+'/'+region.bossTotal}
                   </span>
                 </div>
@@ -630,11 +630,11 @@ export function AtlasView({
               </div>
 
               <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--accent-primary)' }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', fontSize: 11, color: 'var(--accent-primary)' }}>
                   NO.{String(selectedBoss.displayNumber).padStart(2, '0')} · {selectedBoss.subRegion}
                 </div>
                 <h2 ref={tacticsTitle} tabIndex={-1} className="tactic-title">{selectedBoss.name}</h2>
-                <div className="tactic-meta">{selectedBoss.enName}</div>
+                <div className="tactic-meta" lang="en">{selectedBoss.enName}</div>
               </div>
 
               <div className="tactic-block">
@@ -672,13 +672,13 @@ export function AtlasView({
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
                   <span>
-                    推荐 <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-bright)' }}>
+                    推荐 <strong style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', color: 'var(--accent-bright)' }}>
                       Lv.{selectedBoss.recommendedLevel[0]}–{selectedBoss.recommendedLevel[1]}
                     </strong>
                   </span>
                   {playerLevel !== null && (
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      当前 <strong style={{ fontFamily: 'var(--font-mono)' }}>Lv.{playerLevel}</strong>
+                      当前 <strong style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}>Lv.{playerLevel}</strong>
                     </span>
                   )}
                 </div>

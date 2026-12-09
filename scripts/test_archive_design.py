@@ -92,6 +92,13 @@ def check_pages(url, pictures):
                 for l in page.locator(selector).all():
                     assert l.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), (selector,page.viewport_size)
         expect(page.get_by_role('heading',level=1,name='全收集')).to_be_visible()
+        def english_type(selector):
+            item=page.locator(selector).first
+            expect(item).to_be_visible()
+            assert item.evaluate("e=>getComputedStyle(e).fontFamily.split(',')[0]==='Georgia'"), selector
+        english_type('.brand-sub')
+        english_type('.cover-heading [lang=en]')
+        english_type('.jr-item-meta [lang=en]')
         assert page.evaluate("""async()=>{const a=await document.fonts.load('700 24px "Archive Song"','全收集');return a.length>0&&a[0].status==='loaded';}""")
         for w in (1440,1024,768,390,320):
             page.set_viewport_size({'width':w,'height':844 if w<500 else 900})
@@ -130,12 +137,15 @@ def check_pages(url, pictures):
         expect(page.locator('html')).to_have_attribute('data-theme','eternal')
         expect(page.get_by_role('button',name='永恒星空')).to_have_attribute('aria-pressed','true')
         go('全成就')
+        english_type('.cover-heading [lang=en]')
+        english_type('.jr-item-meta [lang=en]')
         check_scenery(page,'bg-eternal-city')
         for label in ('存档概览','交界地舆图'):
             go(label)
             for w in (768,390,320):
                 page.set_viewport_size({'width':w,'height':844});contained();check_scenery(page,'bg-eternal-city')
         stage=page.locator('.map-stage')
+        english_type('.atlas-title [lang=en]')
         initial=page.locator('.map-plane').evaluate('(e)=>e.clientWidth')
         stage.focus();stage.press('+')
         expect(page.locator('.map-plane')).to_have_attribute('data-zoom','1.25')

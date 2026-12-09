@@ -1,6 +1,6 @@
 import { hosted } from './runtime';
 import { withJourneyHistory } from './journeyHistory';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   AdvisorFocusContext,
   HealthData,
@@ -53,12 +53,12 @@ export function App() {
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [focusedAchievementId, setFocusedAchievementId] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try{localStorage.setItem(THEME_KEY,theme);}catch{/* The theme still applies in this session. */}
   }, [theme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.remove('view-overview', 'view-achievements', 'view-atlas','view-collection');
     document.body.classList.add(`view-${activeView}`);
   }, [activeView]);

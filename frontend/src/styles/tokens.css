@@ -1,10 +1,14 @@
 @font-face{font-family:Archive Song;src:url('../art/noto-serif-sc-headings.woff2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:Gelasio;src:url('../art/gelasio-latin-normal.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+@font-face{font-family:Gelasio;src:url('../art/gelasio-latin-italic.woff2') format('woff2');font-weight:400 700;font-style:italic;font-display:swap;}
 :root{
   color-scheme:light;
-  --font-serif:'Archive Song','Noto Serif CJK SC','Songti SC',STSong,SimSun,Georgia,serif;
-  --font-display:Georgia,'Times New Roman',var(--font-serif);
-  --font-sans:'Segoe UI','PingFang SC','Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
-  --font-name:var(--font-sans);--font-mono:Consolas,ui-monospace,monospace;
+  --font-latin:Georgia,Gelasio;
+  --font-serif:var(--font-latin),'Archive Song','Noto Serif CJK SC','Songti SC',STSong,SimSun,serif;
+  --font-display:var(--font-latin),'Times New Roman',serif;
+  --font-ui:'Segoe UI','PingFang SC','Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+  --font-sans:var(--font-latin),var(--font-ui);
+  --font-name:var(--font-sans);
   --name-list-size:clamp(1.26rem,1.19rem + .39vw,1.52rem);--name-detail-size:clamp(1.02rem,.99rem + .2vw,1.16rem);
   --bg-base:#eef0e8;--surface-panel:#e6eae1;--surface-panel-strong:#fbfaf4;--surface-elevated:#fffef9;
   --surface-hover:#e8efe6;--border-subtle:#d3dbcf;--border-medium:#b2c0b3;--border-strong:#71877a;

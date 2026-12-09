@@ -13,7 +13,7 @@ await Promise.all([mkdir(resolve(out,'data'),{recursive:true}),mkdir(resolve(out
 await Promise.all([
   cp(resolve(root,'assets/maps'),resolve(out,'assets/maps'),{recursive:true}),
   cp(resolve(root,'assets/journal-map'),resolve(out,'assets/journal-map'),{recursive:true}),
-  ...['bg-eternal-city.jpg','bg-snow-bridge.jpg'].map(n=>cp(resolve(root,'assets/backgrounds',n),resolve(out,'assets/backgrounds',n))),
+  ...['bg-eternal-city.jpg','bg-snow-bridge.png','bg-snow-bridge.jpg'].map(n=>cp(resolve(root,'assets/backgrounds',n),resolve(out,'assets/backgrounds',n))),
   writeFile(resolve(out,'data/collection.json'),JSON.stringify(journal)),
   writeFile(resolve(out,'data/atlas.json'),JSON.stringify(atlas)),
   writeFile(resolve(out,'.nojekyll'),''),
