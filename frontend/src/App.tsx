@@ -10,6 +10,7 @@ import type {
 import { fetchAutoSave, fetchHealth, fetchStaticAtlas, uploadSaveFile, fetchJournal } from './api';
 import type { Edition, JournalCatalog } from '@shared/journal';
 import { TopBar } from './components/TopBar';
+import { useColorMode } from './useColorMode';
 import { WorldScenery } from './components/WorldScenery';
 import { OverviewView } from './components/OverviewView';
 import { JournalView } from './components/JournalView';
@@ -21,13 +22,14 @@ const THEME_KEY = 'elden_archive_theme';
 const MOTION_KEY='elden_archive_scene_motion';
 
 export function App() {
+  const colors=useColorMode();
   const [theme, setTheme] = useState<ThemeAtmosphere>(() => {
     try{return localStorage.getItem(THEME_KEY)==='eternal'?'eternal':'snowfield';}catch{return 'snowfield';}
   });
 
   const requestedView=new URLSearchParams(window.location.search).get('view');
   const materialsLink=requestedView==='materials';
-  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'||requestedView==='overview'?requestedView:hosted||materialsLink?'collection':'overview');
+  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'||requestedView==='overview'||requestedView==='achievements'||requestedView==='collection'?requestedView:hosted||materialsLink?'collection':'overview');
   const [sceneMotion,setSceneMotion]=useState(()=>{try{return localStorage.getItem(MOTION_KEY)!=='off';}catch{return true;}});
   function toggleSceneMotion(){
     const next=!sceneMotion;setSceneMotion(next);
@@ -178,6 +180,9 @@ export function App() {
           activeView={activeView}
           onViewChange={v=>{setAchInitialFilter('all');setActiveView(v);}}
           theme={theme}
+          colorMode={colors.mode}
+          appearance={colors.appearance}
+          onColorModeChange={colors.choose}
           onThemeChange={handleThemeChange}
           missedAchievementsCount={payload?.metrics.exploredMissedAchievements ?? 0}
           onOpenAdvisor={() => setAdvisorOpen(true)}

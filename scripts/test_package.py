@@ -31,6 +31,9 @@ def check():
                 for style in ('normal','italic'):
                     asset,=(work/'frontend/dist/assets').glob('gelasio-latin-'+style+'-*.woff2')
                     assert client.open(base+'/assets/'+asset.name,timeout=4).read()==asset.read_bytes(),style
+                for part in ('ui','catalog'):
+                    asset,=(work/'frontend/dist/assets').glob('archive-song-'+part+'-bold-*.woff2')
+                    assert client.open(base+'/assets/'+asset.name,timeout=4).read()==asset.read_bytes(),part
                 assert json.load(client.open(base+'/api/journal',timeout=6))['data']==catalog
                 maps=json.load(client.open(base+'/assets/journal-map/index.json',timeout=4))
                 for layer in ('overworld','underground','ashen','dlc'):

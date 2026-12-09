@@ -3,12 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        let mode = 'system';
+        try {
+          const saved = localStorage.getItem('elden_archive_color_mode');
+          if (saved === 'dark' || saved === 'light') mode = saved;
+          if (localStorage.getItem('elden_archive_theme') === 'eternal') document.documentElement.dataset.theme = 'eternal';
+        } catch {}
+        document.documentElement.dataset.colorMode = mode;
+        document.documentElement.dataset.appearance = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+      })();
+    </script>
     <meta name="theme-color" content="#19212e" />
     <meta name="description" content="艾尔登法环中文图鉴。按地区检索本体与黄金树幽影的收集路线、成就和地图，也可在本机读取角色存档。" />
     <link rel="icon" href="data:," />
     <title>交界地典籍 · Elden Ring Archive</title>
-    <script type="module" crossorigin src="/assets/index-gmgGhWMu.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BG38mmm9.css">
+    <script type="module" crossorigin src="/assets/index-CkspGKoZ.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B4LtEzEZ.css">
   </head>
   <body>
     <div id="root"></div>

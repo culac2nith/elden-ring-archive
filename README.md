@@ -10,7 +10,9 @@
 
 打开图鉴即可浏览。选择「全收集」或「全成就」，点击「导入存档」并选择 PC 原版的 `.sl2` 或无缝联机的 `.co2`。使用角色选择框切换槽位，再按游戏版本、地区和进度筛选。可以用中文或英文名搜索。
 
-右上角可切换「雪原云海」与「永恒星空」。风景铺满整个窗口，滚动清单时保持原位。雪桥使用原始无损图，两幅风景只在画面裁切范围内做视差移动。雪原用浅色清单，星空用深色清单。桌面左侧是分类目录，手机可用搜索框下的「类别」选择。按 `/` 可以直接检索，按 Esc 可从条目地图返回原来的按钮。[查看手机界面](previews/全收集-手机.png)。
+右上角的配色菜单默认「跟随系统」。系统切到深色时显示[月白冷银](previews/清单-月白冷银.png)，切到浅色时显示[冷白浅底](previews/清单-冷白浅底.png)。也可以手动固定其中一套，浏览器会记住选择。「雪原云海」与「永恒星空」独立切换，两幅全屏风景都可搭配任一配色。滚动清单时背景保持原位。
+
+桌面左侧是分类目录，手机可用搜索框下的「类别」选择。按 `/` 可以直接检索，按 Esc 可从条目地图返回原来的按钮。[查看手机界面](previews/全收集-手机.png)。
 
 在线版只在当前浏览器里读取玩家选择的文件。不会上传存档，也无法自动查找电脑上的存档。刷新或关闭页面后需要重新选择文件。手动补记保留在当前浏览器中，分别按角色记录。清除站点数据会删除补记。网站显示存档中能确认的游戏进度，无法读取平台账号的成就历史。
 
@@ -18,7 +20,7 @@
 
 ### 存档概览
 
-[打开存档概览](https://culac2nith.github.io/elden-ring-archive/?view=overview)可查看所选角色的能力、探索进度和读取来源。雪原与星空都采用月白冷银配色。深色玻璃卡片上，白色大字显示当前数值，灰色小字显示总数。蓝白刻度和末端光点标出进度。状态行右侧可以暂停背景动效。系统开启「减少动态效果」时会直接显示最终数值，并停用粒子和视差。[雪原预览](previews/概览-雪原云海.png)、[星空预览](previews/概览-永恒星空.png)和[手机预览](previews/概览-手机.png)均使用模拟角色。
+[打开存档概览](https://culac2nith.github.io/elden-ring-archive/?view=overview)可查看所选角色的能力、探索进度和读取来源。进度行右侧用大字显示当前数值，小字显示总数，各行数字和斜线纵向对齐。状态行右侧可以暂停背景动效。系统开启「减少动态效果」时会直接显示最终数值，并停用粒子和视差。[雪原预览](previews/概览-雪原云海.png)、[星空预览](previews/概览-永恒星空.png)和[手机预览](previews/概览-手机.png)均使用模拟角色。
 
 ## 收录范围
 
@@ -63,7 +65,8 @@
 
 - 运行 `python scripts/test_archive_design.py --local-layout` 可验证双主题、长名称排版、地图键盘操作和本机弹窗焦点。测试仅使用隔离的本机配置。
 - 安装 Python Playwright 和 Pillow 后，运行 `python scripts/test_overview_design.py` 可检查双主题概览在 320 至 2048 像素宽度下的对齐、角色切换、数值动效和减少动态效果设置。测试使用临时生成的存档，并从实际渲染的底图采样核对小字对比度。
+- 运行 `python scripts/test_appearance.py` 可在网页版和 Windows 本地版验证跟随系统、手动配色、跨标签页同步、中文标题实际使用的字体、标题与计数的基线及小字对比度。
 
-中文标题使用随站点提供的 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto%2BSerif%2BSC) 字体子集，授权见 [SIL Open Font License](licenses/noto-serif-sc.txt)。英文和探索进度沿用旧版的 Georgia。没有安装 Georgia 的设备使用随站点提供的 [Gelasio](https://github.com/SorkinType/Gelasio)，授权见[随附许可](licenses/gelasio.txt)。字体无需外网加载。
+中文标题使用随站点提供的[思源宋体（Noto Serif CJK SC）](https://github.com/notofonts/noto-cjk/blob/9b0f1436e455d902de067a2501422e5dc71ad16b/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Bold.otf)，授权见 [SIL Open Font License](licenses/noto-serif-cjk-sc.txt)。界面和图鉴用字按需加载。更新图鉴后，可以用 FontTools、Brotli 和 `python scripts/build_heading_font.py NotoSerifCJKsc-Bold.otf` 重建字库。英文和进度数字沿用 Georgia。没有安装 Georgia 的设备使用随站点提供的 [Gelasio](https://github.com/SorkinType/Gelasio)，授权见[随附许可](licenses/gelasio.txt)。字体无需外网加载。
 
 本项目为非官方玩家工具。游戏、地图及游戏内名称归各自权利人所有。第三方组件和数据的归属见 [licenses](licenses/) 与[数据来源](data/SOURCES.md)。

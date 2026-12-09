@@ -10,24 +10,24 @@
 .jm-layers button,.jm-close,.jm-picked-head>button {color:var(--text-secondary);background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 9px;font:600 .825rem/1.45 var(--font-name);}
 .jm-layers button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent-bright);border-color:var(--border-medium);}
 .jm-layers button:hover,.jm-close:hover,.jm-picked-head>button:hover {color:var(--text-name);background:var(--surface-hover);}
-.jm-frame {position:relative;isolation:isolate;overflow:hidden;border-radius:4px;border:1px solid var(--border-subtle);background:#262626;}
-.jm-canvas {width:100%;height:clamp(300px,44vh,470px);background:#242522;font:inherit;}
-.jm-frame .leaflet-container {background:#262725;}
+.jm-frame {position:relative;isolation:isolate;overflow:hidden;border-radius:4px;border:1px solid var(--border-subtle);background:var(--map-glass);}
+.jm-canvas {width:100%;height:clamp(300px,44vh,470px);background:var(--map-glass);font:inherit;}
+.jm-frame .leaflet-container {background:var(--map-glass);}
 .jm-frame .leaflet-container:focus-visible,.jm-panel :focus-visible,.jm-dialog :focus-visible {outline:2px solid var(--accent-bright);outline-offset:-2px;}
 .jm-frame .leaflet-container .leaflet-control-attribution {display:none;}
-.jm-tools {position:absolute;z-index:500;top:9px;right:9px;display:flex;flex-direction:column;border:1px solid #62594a;border-radius:4px;overflow:hidden;background:#12151a;}
-.jm-tools button {padding:0;width:34px;height:34px;display:grid;place-items:center;background:transparent;color:#ffefcf;border:0;}
-.jm-tools button+button {border-top:1px solid #433d35;}
+.jm-tools {position:absolute;z-index:500;top:9px;right:9px;display:flex;flex-direction:column;border:1px solid var(--map-edge);border-radius:4px;overflow:hidden;background:var(--map-glass);}
+.jm-tools button {padding:0;width:34px;height:34px;display:grid;place-items:center;background:transparent;color:var(--map-ink);border:0;}
+.jm-tools button+button {border-top:1px solid var(--map-edge);}
 .jm-tools button:disabled {color:#777;}
-.jm-tools button:hover:not(:disabled) {background:#39382f;}
-.jm-credit,.jm-tile-error {position:absolute;z-index:450;background:rgba(12,15,17,.88);color:#dedcd3;font:10px/1.5 var(--font-sans);padding:2px 6px;max-width:100%;}
+.jm-tools button:hover:not(:disabled) {background:var(--map-hover);}
+.jm-credit,.jm-tile-error {position:absolute;z-index:450;background:var(--map-glass);color:var(--map-ink);font:10px/1.5 var(--font-sans);padding:2px 6px;max-width:100%;}
 .jm-credit {right:0;bottom:0;}
 .jm-credit a {color:inherit;text-decoration:underline;}
 .jm-tile-error {top:0;left:0;}
-.jm-symbol {display:grid;place-items:center;border-radius:50%;box-sizing:border-box;text-align:center;color:#fff3cc;background:#44331a;border:2px solid #f6d590;box-shadow:0 1px 5px #121009;font:700 13px/1 var(--font-display);font-variant-numeric:lining-nums tabular-nums;}
+.jm-symbol {display:grid;place-items:center;border-radius:50%;box-sizing:border-box;text-align:center;color:var(--map-ink);background:#2c4151;border:2px solid var(--scene-foil);box-shadow:0 1px 5px #121009;font:700 13px/1 var(--font-display);font-variant-numeric:lining-nums tabular-nums;}
 .jm-symbol.jm-ref {background:#202b32;color:#e3edf2;border-color:#bccbd0;}
-.jm-symbol.jm-cluster {font-size:13px;color:#fff1cf;background:#383327;}
-.jm-symbol.jm-done {color:#defaea;background:#183a27;border-color:#95cea7;}
+.jm-symbol.jm-cluster {font-size:13px;color:var(--map-ink);background:var(--map-hover);}
+.jm-symbol.jm-done {color:#f3f7fc;background:#25445d;border-color:#c2d9ec;}
 .jm-legend {gap:5px 15px;margin-top:7px;}
 .jm-legend span {display:inline-flex;align-items:center;gap:5px;}
 .jm-legend svg {color:var(--jade-text);}
@@ -72,6 +72,6 @@
 .jm-symbol.jm-grace>span{position:relative;display:block;width:100%;height:100%;}
 .jm-frame .jm-grace .grace-icon{width:100%;height:100%;max-width:none!important;}
 .jm-grace-badge{position:absolute;right:-4px;bottom:-3px;min-width:13px;padding:1px 2px;background:#292419;border:1px solid #e6cd91;color:#fff4ce;border-radius:7px;font:700 10px/1.12 var(--font-display);font-variant-numeric:lining-nums tabular-nums;}
-.jm-grace.jm-done .jm-grace-badge{background:#214632;border-color:#a6d8b6;color:#f3fff4;}
+.jm-grace.jm-done .jm-grace-badge{background:#25445d;border-color:#c2d9ec;color:#f3f7fc;}
 .jm-grace.jm-done .jm-grace-ref-badge{left:-4px;right:auto;background:#292419;border-color:#e6cd91;color:#fff4ce;}
 .jm-legend .grace-icon{margin-block:-2px;}

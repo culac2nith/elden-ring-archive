@@ -87,7 +87,7 @@ def check_silver(p):
     }""")
     # Sample the resolved background directly under the text; translucent CSS colors alone cannot measure it.
     selectors=['.record-import','.hero-meta-row strong','.ledger-file','.section-title>span','.stat-cell dt',
-               '.metric-head small','.metric-val-row small','.urgent-copy small','.record-foot']
+               '.metric-head small','.metric-total','.urgent-copy small','.record-foot']
     targets=p.evaluate("""sels=>sels.map(s=>{
       const el=document.querySelector(s),node=[...el.childNodes].filter(n=>n.nodeType===3 && n.textContent.trim()).at(-1);
       const range=document.createRange();range.selectNodeContents(node);const r=range.getBoundingClientRect();
@@ -119,7 +119,7 @@ def check_silver(p):
 def check(url,save,desktop,pictures):
     assert urlparse(url).hostname in ('localhost','127.0.0.1','culac2nith.github.io')
     with sync_playwright() as pw,chromium(pw) as browser:
-        ctx=browser.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce')
+        ctx=browser.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce',color_scheme='dark')
         p=ctx.new_page();errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('response',lambda r:errors.append((r.status,r.url)) if r.status>=400 else None)
@@ -145,7 +145,7 @@ def check(url,save,desktop,pictures):
             expect(p.get_by_role('button',name='导入 .co2 / .sl2')).to_be_enabled()
             op=p.get_by_role('button',name='路径配置');op.click()
             dialog=p.get_by_role('dialog',name='本地路径配置');expect(dialog).to_be_visible()
-            expect(dialog).to_have_css('background-color','rgb(23, 31, 41)')
+            expect(dialog).to_have_css('background-color','rgb(27, 37, 48)')
             p.keyboard.press('Escape');expect(op).to_be_focused()
         colors=[]
         for theme in ('雪原云海','永恒星空'):

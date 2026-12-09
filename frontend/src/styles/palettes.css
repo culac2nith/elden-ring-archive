@@ -1,0 +1,59 @@
+/* Sheet colours follow the interface preference. Scenery, the dark rail on top of it
+   and the game's cartographic symbols are independent of that preference. */
+:root{
+  color-scheme:dark;
+  --bg-base:#141c26;--scene-sheet:rgb(23 31 42 / .92);--sheet-edge:#536372;
+  --surface-panel:#26323d;--surface-panel-strong:#1b2530;--surface-elevated:#26333f;--surface-hover:#334352;
+  --text-name:#f4f7fa;--text-primary:#e6ebf0;--text-secondary:#c8d3dd;--text-muted:#b2c1ce;--number-ink:#fff;
+  --accent-primary:#a9c4dc;--accent-bright:#cfdfed;--accent-soft:#2e4150;--accent-glow:rgb(169 196 220 / .35);
+  --border-subtle:#3d4c5a;--border-medium:#526575;--border-strong:#8295a5;
+  --notice-bg:#171f28;--notice-ink:var(--text-primary);--notice-rule:var(--accent-primary);
+  --done-ink:#d4e6f4;--done-bg:#304454;--selection-bg:#cfe0ee;--selection-ink:#162431;
+  --shadow:0 5px 20px #08111c28;
+
+  --record-top:rgb(24 32 42 / .81);--record-bottom:rgb(14 19 27 / .89);
+  --record-start:#5d7a94;--record-end:#cfe0ee;
+  --record-edge:rgb(190 210 230 / .18);--record-edge-hi:rgb(200 225 245 / .38);
+  --record-rule:rgb(196 215 232 / .16);--record-track:rgb(192 209 225 / .14);
+  --record-detail:rgb(200 220 240 / .4);--record-tick:rgb(218 232 246 / .20);
+  --record-top-line:inset 0 1px 0 rgb(255 255 255 / .06);--record-shadow:0 17px 36px -23px rgb(2 7 14 / .8);
+
+  --scene-name:#f4f7fa;--scene-ink:#e6ebf0;--scene-muted:#c3cfd9;--scene-foil:#a9c4dc;--scene-highlight:#cfe0ee;
+  --scene-glass:rgb(14 21 30 / .87);--scene-edge:rgb(190 210 230 / .24);--scene-edge-hi:rgb(200 225 245 / .38);
+  --scene-detail:rgb(200 220 240 / .4);--scene-tint:rgb(169 196 220 / .16);--scene-hover:rgb(221 232 241 / .12);
+  --scene-control:rgb(17 23 31 / .76);--scene-control-hi:rgb(39 50 62 / .92);
+  --scene-key:rgb(230 240 250 / .92);--scene-key-hover:#f4f8fc;--scene-key-ink:#162431;
+  --scene-shadow:0 5px 22px rgb(9 15 23 / .18);--record-hero-ink:10 15 23;
+  --chrome:#17212c;--chrome-ink:var(--scene-ink);--chrome-muted:#b7c2cd;--foil:var(--scene-foil);
+
+  --map-glass:rgb(17 25 34 / .95);--map-edge:#697d8e;--map-ink:#e6edf3;--map-muted:#beccd7;--map-hover:#304252;
+  --boss-main:#e8c375;--boss-region:#e6e8d8;--boss-night:#c5abe7;--grace-gold:#f4d18b;--grace-locked:#bcc5c7;
+}
+:root[data-appearance=light]{
+  color-scheme:light;
+  --bg-base:#e1ebf1;--scene-sheet:rgb(228 239 248 / .95);--sheet-edge:#a6bdcf;
+  --surface-panel:#dbe8f1;--surface-panel-strong:#eaf2f8;--surface-elevated:#f5f9fc;--surface-hover:#d5e4ee;
+  --text-name:#233e53;--text-primary:#304959;--text-secondary:#425d72;--text-muted:#496274;--number-ink:#233e53;
+  --accent-primary:#3f6683;--accent-bright:#2f5876;--accent-soft:#d4e4ef;--accent-glow:rgb(66 111 145 / .25);
+  --border-subtle:#c6d6e1;--border-medium:#a8bdcc;--border-strong:#728ea3;
+  --notice-bg:#dbe8f2;--done-ink:#2d526e;--done-bg:#d3e3ef;--selection-bg:#bad4e7;--selection-ink:#192f40;
+  --shadow:0 5px 20px #172b3a16;
+  --record-top:rgb(236 244 250 / .94);--record-bottom:rgb(224 236 245 / .96);
+  --record-start:#395f7b;--record-end:#597e99;
+  --record-edge:#acbfce;--record-edge-hi:#6c899e;--record-rule:#b8cbd9;--record-track:#c5d6e2;
+  --record-detail:#879faf;--record-tick:rgb(47 80 103 / .23);
+  --record-top-line:inset 0 1px 0 rgb(255 255 255 / .7);--record-shadow:0 17px 36px -23px rgb(13 27 39 / .4);
+}
+:root[data-theme=eternal]{--scene-glass:rgb(14 18 28 / .88);--record-hero-ink:10 12 21}
+:root[data-theme=eternal][data-appearance=dark]{--record-top:rgb(22 26 38 / .78);--record-bottom:rgb(12 16 26 / .9)}
+:root{
+  --record-name:var(--text-name);--record-text:var(--text-primary);--record-muted:var(--text-muted);
+  --record-number:var(--number-ink);--record-accent:var(--accent-primary);--record-glow:var(--accent-glow);
+  --record-notice:var(--notice-bg);--record-key:var(--scene-key);--record-key-ink:var(--scene-key-ink);
+  --record-control:var(--scene-control);--record-control-hi:var(--scene-control-hi);
+  --brass:var(--accent-bright);--brass-soft:var(--accent-soft);
+  --jade-text:var(--done-ink);--jade-bg:var(--done-bg);--jade-border:var(--border-medium);
+  --amber-text:var(--notice-ink);--amber-bg:var(--notice-bg);--amber-border:var(--notice-rule);
+  --danger-text:var(--notice-ink);--danger-bg:var(--notice-bg);--night-text:var(--text-secondary);--night-bg:var(--surface-panel);
+  accent-color:var(--accent-primary);
+}

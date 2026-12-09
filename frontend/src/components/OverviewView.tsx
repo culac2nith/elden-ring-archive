@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useRef, type CSSProperties} from 'react';
 import {ArrowUpRight, Check, ChevronDown, ChevronRight, Compass, FileArchive, Flame, FolderCog, Pause, Play, RefreshCw, ShieldAlert, ShieldCheck, Swords, Trophy, Upload, UserRound} from 'lucide-react';
 import type {SaveAnalysisPayload} from '@shared/contract';
 import {journeyLabel} from '../../../shared/endings';
@@ -59,10 +59,10 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,on
               <button className="record-link" type="button" onClick={()=>onNavigate('collection')}>先浏览全收集 <ArrowUpRight size={15}/></button></div>}
         </section>
         <section className="progress-section"><div className="section-title"><h2>{c?'探索进度':'本体图鉴'}</h2><span>{c?'当前角色':'收录范围'}</span></div>
-          <div className="metrics-deck">{metrics.map(v=><button className="metric-card" type="button" key={v.label} onClick={v.go}>
+          <div className="metrics-deck" style={{'--total-width':Math.max(...metrics.map(v=>String(v.total).length))+'ch'} as CSSProperties}>{metrics.map(v=><button className="metric-card" type="button" key={v.label} onClick={v.go}>
             <span className="metric-icon"><v.Icon size={20} strokeWidth={1.6} aria-hidden="true"/></span>
             <span className="metric-head"><strong className="metric-label">{v.label}</strong><small>{v.note}</small></span>
-            <span className="metric-val-row"><b><RecordNumber value={c?v.have:v.total}/></b>{c&&<small>/ {v.total}</small>}</span><ChevronRight className="metric-arrow" aria-hidden="true" size={16}/>
+            <span className="metric-val-row"><b><RecordNumber value={c?v.have:v.total}/></b>{c&&<small><span>/</span><span className="metric-total">{v.total}</span></small>}</span><ChevronRight className="metric-arrow" aria-hidden="true" size={16}/>
             {c&&<RecordTrack metric value={v.have} total={v.total}/>}
           </button>)}</div>
           {c&&m.missableUrgentCount>0?<button className="urgent-banner" onClick={()=>onNavigate('achievements','missable')} type="button"><span className="urgent-stamp"><ShieldAlert size={19} strokeWidth={1.6} aria-hidden="true"/></span><span className="urgent-copy"><b>{m.missableUrgentCount} 项可错过的成就仍待核对</b><small>查看受王城变化影响的条件与地点。</small></span><ChevronRight className="metric-arrow" size={16} aria-hidden="true"/></button>:c?<p className="record-foot"><Check size={16}/>当前没有需要优先处理的可错过成就。</p>:<p className="record-foot"><FileArchive size={16}/>导入存档后，这里会显示角色的实际进度。</p>}
