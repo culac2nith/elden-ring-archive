@@ -100,6 +100,16 @@ with sync_playwright() as pw:
     search('Bolt of Gransax')
     trophy = first_row('传说中的武器')
     expect(trophy.locator('.jr-match')).to_contain_text('古兰桑克斯的雷电')
+    for width in (320, 390, 768, 1376):
+        page.set_viewport_size({'width':width,'height':844})
+        art=trophy.locator('.jr-trophy-art')
+        expect(art).to_be_visible()
+        no_collision(art,trophy.locator('.jr-item-text'))
+        in_viewport(trophy.locator('.jr-quick-map'),width)
+        if width<=600:
+            status=trophy.locator('.jr-side-status').bounding_box()
+            title=trophy.locator('.jr-item-text').bounding_box()
+            assert status['y']>=title['y']+title['height']-1 and abs(status['x']-title['x'])<1
     assert trophy.locator('.jr-match').evaluate('(e) => parseFloat(getComputedStyle(e).fontSize) >= 16')
     trophy.locator('.jr-row-head').click()
     name_style('.jr-steps strong', 16)

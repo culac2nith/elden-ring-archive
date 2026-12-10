@@ -1,4 +1,4 @@
-import { hosted } from '../runtime';
+import { hosted, siteAsset } from '../runtime';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, Sprout, Trophy, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
@@ -214,8 +214,9 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
     const showSteps=fullSet||!localList?a.allSteps:matched;
     const autoPreview=!isOpen&&localList&&a.category.startsWith('legendary_');
     return <article className={'jr-row'+(isOpen?' is-open':'')} key={a.id} id={'jr-row-'+a.id}><div className="jr-row-line">
-      <button className="jr-row-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(a.id)}>
-        <span className="entry-glyph trophy-glyph"><CatalogGlyph kind={a.category} size={20}/></span>
+      <button className="jr-row-head jr-trophy-head" type="button" aria-expanded={isOpen} onClick={()=>toggle(a.id)}>
+        <img className="jr-trophy-art" src={siteAsset('assets/achievements/'+a.id+'.webp')}
+          alt="" width={64} height={64} loading="lazy" decoding="async"/>
         <EntryName name={a.name} english={a.enName} context={achievementNames[a.category]}/>
         <span className="jr-side-status">{s==='static'?<small>{a.category.startsWith('legendary_')?'全套 '+a.allSteps.length+' 件':a.allSteps.length?a.allSteps.length+' 项条件':'成就条件'}</small>:<><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>全套 {a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</>}</span><ChevronDown size={16} className="jr-caret"/>
       </button>{mapLink(a.name,{kind:'achievement',id:a.id},true)}</div>

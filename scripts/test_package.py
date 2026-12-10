@@ -43,7 +43,13 @@ def check(archive_path=None):
                     tile=client.open(base+'/assets/journal-map/'+layer+'/z6/7-8.webp',timeout=4).read()
                     assert tile[:4]==b'RIFF' and tile[8:12]==b'WEBP',layer
                 assert all(r['id'] in maps['entries'] for e in catalog['entries'] if e.get('material') for r in e['material']['routes'])
-                assert len(json.load(client.open(base+'/api/atlas/static',timeout=6))['data']['achievements'])==42
+                achievements=json.load(client.open(base+'/api/atlas/static',timeout=6))['data']['achievements']
+                assert len(achievements)==42
+                for entry in achievements:
+                    name=entry['id']+'.webp'
+                    with client.open(base+'/assets/achievements/'+name,timeout=4) as response:
+                        assert response.headers.get_content_type()=='image/webp',name
+                        assert response.read()==(root/'assets/achievements'/name).read_bytes(),name
                 if os.name=='nt':
                     bat=subprocess.run([os.environ['ComSpec'],'/d','/c','call','启动交界地典籍.bat'],cwd=work,env=env,input=b'\r\n',capture_output=True,timeout=25)
                     assert bat.returncode==0 and base.encode() in bat.stdout

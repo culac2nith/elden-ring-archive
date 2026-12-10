@@ -21,6 +21,29 @@ def local_site():
         try:yield f'http://127.0.0.1:{site.server_port}{prefix}'
         finally:site.shutdown();thread.join()
 
+def check_achievement_images(page):
+    expected={a['id'] for a in json.loads((ROOT/'data/achievements.json').read_bytes())}
+    images=page.locator('.jr-row-head img.jr-trophy-art')
+    seen=set()
+    while True:
+        expect(images.first).to_be_visible()
+        entries=images.evaluate_all("""async imgs => Promise.all(imgs.map(async img => {
+            img.loading='eager';
+            await img.decode();
+            const rect=img.getBoundingClientRect();
+            return [img.closest('article').id.slice('jr-row-'.length),new URL(img.currentSrc).pathname,
+                img.naturalWidth,img.naturalHeight,rect.width,rect.height];
+        }))""")
+        for key,path,width,height,display_width,display_height in entries:
+            assert key not in seen and path.endswith('/assets/achievements/'+key+'.webp'),(key,path)
+            assert width==height==256 and display_width==display_height and 48<=display_width<=64,key
+            seen.add(key)
+        next_page=page.get_by_role('button',name='下一页',exact=True)
+        if next_page.is_disabled():break
+        next_page.click()
+    assert seen==expected,(expected-seen,seen-expected)
+    page.get_by_role('button',name='上一页',exact=True).click()
+
 def check(url,saves):
     root=urlparse(url)
     assert root.hostname in ('127.0.0.1','localhost','culac2nith.github.io') and root.path.endswith('/elden-ring-archive/')
@@ -56,6 +79,7 @@ def check(url,saves):
         button('黄金树幽影 DLC').click();expect(page.locator('.jr-meter')).to_contain_text('693')
         module('全成就');expect(page.get_by_role('heading',name='幽影之地没有独立的平台成就')).to_be_visible()
         button('游戏本体').click();expect(page.locator('.jr-meter')).to_contain_text('42')
+        check_achievement_images(page)
         find('Bolt of Gransax');expect(page.locator('.jr-match')).to_contain_text('古兰桑克斯的雷电')
         module('交界地舆图');expect(page.locator('.roster-name').first).to_be_visible()
         expect(page.locator('img[src*="/maps/"]').first).to_be_visible()

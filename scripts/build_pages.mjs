@@ -11,6 +11,7 @@ if(result.status!==0)process.exit(result.status??1);
 const {journal,...atlas}=await loadKnowledgeBase(resolve(root,'data'));
 await Promise.all([mkdir(resolve(out,'data'),{recursive:true}),mkdir(resolve(out,'assets/backgrounds'),{recursive:true})]);
 await Promise.all([
+  cp(resolve(root,'assets/achievements'),resolve(out,'assets/achievements'),{recursive:true}),
   cp(resolve(root,'assets/maps'),resolve(out,'assets/maps'),{recursive:true}),
   cp(resolve(root,'assets/journal-map'),resolve(out,'assets/journal-map'),{recursive:true}),
   ...['bg-eternal-city.jpg','bg-snow-bridge.png','bg-snow-bridge.jpg'].map(n=>cp(resolve(root,'assets/backgrounds',n),resolve(out,'assets/backgrounds',n))),
