@@ -61,8 +61,11 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
     setTilesError(false);
     const base=siteAsset('assets/journal-map/'+layer+'/');
     const bg=L.imageOverlay(base+'overview.webp',bounds(shell),{interactive:false,alt:'',pane:'journalBackdrop'}).addTo(instance);
+    const backdrop=bg.getElement();
+    if(backdrop)backdrop.draggable=false;
     const hires=L.tileLayer('',{tileSize:1024/(2**shift),minZoom:Math.max(0,2-shift),maxZoom:7,minNativeZoom:4-shift,maxNativeZoom:6-shift,noWrap:true,bounds:bounds(shell),keepBuffer:1,updateWhenIdle:true});
     hires.getTileUrl=({z,x,y})=>siteAsset(tileFile(layer,(z+shift) as TileLevel,x,y));
+    hires.on('tileloadstart',e=>{e.tile.draggable=false;});
     hires.addTo(instance);
     const fail=()=>setTilesError(true);
     bg.on('error',fail);hires.on('tileerror',fail);
@@ -105,7 +108,6 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
         const label=cluster?n+' 条位置记录':first.target.name+' · '+(first.ref?(grace?'参考赐福':'参考地标'):(grace?'赐福位置':'记录位置'));
         const marker=L.marker([-g.y/n,g.x/n],{icon,title:label,keyboard:true,autoPanOnFocus:false,riseOnHover:true}).addTo(overlay);
         const element=marker.getElement();element?.setAttribute('aria-label',label);
-        element?.addEventListener('mousedown',e=>e.stopPropagation());
         marker.on('click',()=>{
           pick.current(g.pins);
           if(cluster&&zoom<7){
@@ -119,7 +121,8 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
     redraw();instance.on('moveend',redraw);
     return ()=>{instance.off('moveend',redraw);overlay.remove();};
   },[instance,pins]);
-  return <div className="jm-frame"><div className="jm-canvas" role="region" aria-label={layers[layer]+'互动地图'} ref={el}/>
+  return <div className="jm-frame"><div className="jm-canvas map-pan-surface" role="region" aria-label={layers[layer]+'互动地图'}
+    ref={el} onDragStartCapture={e=>e.preventDefault()}/>
     <div className="jm-tools" role="group" aria-label="地图操作">
       <button type="button" aria-label="放大地图" title="放大" disabled={level>=7} onClick={()=>map.current?.zoomIn()}><Plus size={17}/></button>
       <button type="button" aria-label="缩小地图" title="缩小" disabled={level<=0} onClick={()=>map.current?.zoomOut()}><Minus size={17}/></button>

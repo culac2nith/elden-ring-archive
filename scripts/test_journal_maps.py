@@ -3,6 +3,7 @@ import argparse, contextlib, os, re, sys
 from pathlib import Path
 from urllib.parse import urlparse
 from test_pages import local_site, ROOT
+from map_drag_checks import check_images, pan_from
 from playwright.sync_api import expect, sync_playwright
 
 def checks(url,out=None,save=None):
@@ -51,6 +52,13 @@ def checks(url,out=None,save=None):
         expect(global_map().locator('.jm-summary')).to_contain_text('/ 2280 项',timeout=25000)
         ready_image(global_map());expect(global_map().locator('.jm-cluster').first).to_be_visible()
         wheel_without_focus(global_map())
+        canvas=global_map().locator('.jm-canvas')
+        check_images(canvas)
+        # Leave room to pan inside Leaflet's world bounds.
+        for _ in range(2):global_map().get_by_role('button',name='放大地图').click()
+        pan_from(page,canvas,canvas.locator('.leaflet-map-pane'),'.jm-cluster')
+        expect(global_map().locator('.jm-picked')).to_have_count(0)
+        global_map().get_by_role('button',name='地图复位').click()
         global_map().locator('.jm-cluster').first.click()
         expect(global_map().locator('.jm-picked')).to_be_visible()
         search('Moonveil')
@@ -65,6 +73,12 @@ def checks(url,out=None,save=None):
         expect(modal().locator('.jm-summary')).to_contain_text('1 / 1')
         ready_image(modal())
         wheel_without_focus(modal())
+        canvas=modal().locator('.jm-canvas')
+        check_images(canvas)
+        for origin in (None,'.jm-symbol'):
+            pan_from(page,canvas,canvas.locator('.leaflet-map-pane'),origin)
+            expect(modal().locator('.jm-picked')).to_have_count(0)
+            modal().get_by_role('button',name='地图复位').click()
         marker=modal().get_by_role('button',name='名刀月隐 · 记录位置',exact=True)
         expect(marker).to_be_visible()
         marker.click();expect(modal().locator('.jm-picked')).to_contain_text('名刀月隐')

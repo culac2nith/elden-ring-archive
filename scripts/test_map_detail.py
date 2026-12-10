@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from test_pages import ROOT, expect, local_site, sync_playwright
 from test_archive_design import chromium
+from map_drag_checks import check_images, pan_from
 
 
 def check_wheel(page,stage):
@@ -44,6 +45,29 @@ def check_wheel(page,stage):
     expect(plane).to_have_attribute('data-zoom','1')
 
 
+def check_touch_tap_after_pan(page, stage, boss):
+    stage.get_by_role('button', name='复位视角').click()
+    stage.scroll_into_view_if_needed()
+    plane = stage.locator('.map-plane')
+    before = plane.bounding_box()
+    box = boss.bounding_box()
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    device = page.context.new_cdp_session(page)
+    try:
+        device.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x, 'y':y}]})
+        for step in range(1, 4):
+            device.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x+14*step, 'y':y+7*step}]})
+        device.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
+    finally:
+        device.detach()
+    after = plane.bounding_box()
+    assert abs(after['x']-before['x']-42)<2 and abs(after['y']-before['y']-21)<2
+    expect(boss).to_have_attribute('aria-pressed', 'false')
+    boss.tap()
+    expect(boss).to_have_attribute('aria-pressed', 'true')
+    page.locator('.tactic-back').tap()
+
+
 def make_sample(path):
     js = """import {writeFileSync} from 'node:fs';
 import {buildSyntheticSave} from './backend/tests/fixtures.ts';
@@ -62,7 +86,8 @@ def check(url, pictures=None):
     with sync_playwright() as pw,chromium(pw) as browser,tempfile.TemporaryDirectory() as td:
         save=Path(td)/'map-test.co2';make_sample(save)
         for dpr,width in [(1,1440),(2,390)]:
-            ctx=browser.new_context(device_scale_factor=dpr,viewport={'width':width,'height':900},reduced_motion='reduce')
+            ctx=browser.new_context(device_scale_factor=dpr,viewport={'width':width,'height':900},
+                                    has_touch=dpr==2, is_mobile=dpr==2, reduced_motion='reduce')
             p=ctx.new_page();bad=[]
             p.on('pageerror',lambda e:bad.append(str(e)))
             p.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
@@ -89,6 +114,18 @@ def check(url, pictures=None):
                     show(reg['name']);tile_check(reg['id'])
             show('宁姆格福北');base=tile_check('limgrave_north')
             check_wheel(p,stage)
+            check_images(stage)
+            for origin in (None,'.marker-grace','.marker-boss'):
+                label=pan_from(p,stage,stage.locator('.map-plane'),origin)
+                expect(stage.locator('.marker-boss.selected')).to_have_count(0)
+                if origin=='.marker-boss':
+                    boss=stage.get_by_role('button',name=label,exact=True)
+                    boss.press('Enter')
+                    expect(boss).to_have_attribute('aria-pressed','true')
+                    p.locator('.tactic-back').click()
+                    if dpr==2:
+                        check_touch_tap_after_pan(p,stage,boss)
+                stage.get_by_role('button',name='复位视角').click()
             grace=stage.get_by_role('button',name='艾雷教堂 · 赐福',exact=True)
             sprite=grace.locator('img')
             assert sprite.evaluate('async i=>{await i.decode();return i.naturalWidth===135&&i.naturalHeight===135}')

@@ -52,6 +52,7 @@ export function AtlasView({
   const [view, setView] = useState(initialView);
   const {zoom} = view;
   const dragRef = useRef<{id:number; x:number; y:number}|null>(null);
+  const didPan = useRef(false);
 
   const railRef=useRef<HTMLElement>(null);
   const tacticsTitle=useRef<HTMLHeadingElement>(null);
@@ -311,22 +312,46 @@ export function AtlasView({
       const x=e.clientX-box.left-box.width/2, y=e.clientY-box.top-box.height/2;
       setView(current=>zoomAt(current,current.zoom*Math.exp(-pixels*.0018),x,y));
     };
+    const touchMove=(e:TouchEvent)=>{
+      // A native fling can consume the next tap, even though the map has already panned.
+      if (dragRef.current && didPan.current && e.cancelable) e.preventDefault();
+    };
     node.addEventListener('wheel',wheel,{passive:false});
-    return ()=>node.removeEventListener('wheel',wheel);
+    node.addEventListener('touchmove',touchMove,{passive:false});
+    return ()=>{
+      node.removeEventListener('wheel',wheel);
+      node.removeEventListener('touchmove',touchMove);
+    };
   },[region?.id]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || e.button!==0 || (e.target as Element).closest('button')) return;
-    e.currentTarget.focus({preventScroll:true});
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!e.isPrimary || e.button!==0) return;
+    didPan.current=false;
+    const button=(e.target as Element).closest('button');
+    if (button && !button.closest('.map-markers-layer')) return;
+    e.preventDefault();
+    // Keep the original marker as the click target, even when its image was pressed.
+    const owner=button??e.currentTarget;
+    owner.focus({preventScroll:true});
+    owner.setPointerCapture(e.pointerId);
     dragRef.current = {id:e.pointerId,x:e.clientX,y:e.clientY};
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const previous=dragRef.current;
     if (!previous || previous.id!==e.pointerId) return;
+    if (!(e.buttons&1)) {
+      dragRef.current=null;
+      return;
+    }
     const dx=e.clientX-previous.x, dy=e.clientY-previous.y;
-    dragRef.current={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if (!didPan.current) {
+      if (Math.hypot(dx,dy)<4) return;
+      didPan.current=true;
+      e.currentTarget.focus({preventScroll:true});
+    }
+    previous.x=e.clientX;
+    previous.y=e.clientY;
     setView(current=>({...current,x:current.x+dx,y:current.y+dy}));
   };
 
@@ -416,7 +441,7 @@ export function AtlasView({
           </header>
         <div
           ref={stageRef}
-          className="map-stage"
+          className="map-stage map-pan-surface"
           tabIndex={0} role="group" aria-label={region.name+'地图，滚轮缩放，拖动或方向键平移，加减键缩放，Home 复位'}
           onKeyDown={e=>{
             if(e.target!==e.currentTarget)return;
@@ -430,6 +455,14 @@ export function AtlasView({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp} onLostPointerCapture={handlePointerUp}
+          onDragStartCapture={e=>e.preventDefault()}
+          onClickCapture={e=>{
+            if (didPan.current && e.detail>0) {
+              didPan.current=false;
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
         >
           <div
             className="map-plane" data-zoom={zoom}
