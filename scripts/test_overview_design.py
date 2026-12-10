@@ -20,7 +20,7 @@ import {buildSyntheticSave} from './backend/tests/fixtures.ts';
 import {eventFlagPosition} from './backend/src/eventFlagIndex.ts';
 const flags=(file,count)=>JSON.parse(readFileSync('data/'+file+'.json','utf8')).map(x=>x.eventFlagId).filter(x=>eventFlagPosition(x)).slice(0,count);
 const a={slotIndex:0,name:'Aster',stats:[43,30,10,15,15,75,7,9],playtimeSeconds:268980,ng:0,flags:[...flags('graces',116),...flags('bosses',72)]};
-const b={slotIndex:2,name:'月影',stats:[25,18,20,16,30,17,13,15],playtimeSeconds:13500,ng:2,flags:[76118]};
+const b={slotIndex:2,name:'月影下游历交界地的褪色者',stats:[25,18,20,16,30,17,13,15],playtimeSeconds:13500,ng:2,flags:[76118]};
 writeFileSync(process.argv[1],buildSyntheticSave([a,b]));"""
     subprocess.run(['node','--input-type=module','-e',code,str(path)],cwd=ROOT,check=True)
     return path
@@ -137,8 +137,11 @@ def check(url,save,desktop,pictures):
             expect(p.get_by_role('button',name='路径配置')).to_have_count(0)
             check_layout(p)
             p.locator('input[type=file]').set_input_files(str(save))
-        expect(p.locator('.record-character-name')).to_have_text('Aster',timeout=30000)
-        check_header_alignment(p)
+        title=p.get_by_role('heading',level=1)
+        expect(title).to_have_text('Aster',timeout=30000)
+        expect(p.locator('.hero-meta-row > span')).to_have_count(3)
+        expect(p.locator('.hero-meta-row')).not_to_contain_text('Aster')
+        check_header_alignment(p,overview_title='Aster')
         expect(p.locator('.save-ledger')).to_contain_text('本机只读同步' if desktop else '手动导入存档')
         if desktop:
             expect(p.locator('.save-ledger time')).to_have_count(1)
@@ -175,11 +178,20 @@ def check(url,save,desktop,pictures):
         expect(p.locator('.record-section')).to_have_css('animation-name','none')
         assert p.locator('.world-scenery').get_attribute('data-parallax') is None
         slot=p.get_by_label('当前角色');slot.select_option('2')
-        expect(p.locator('.record-character-name')).to_have_text('月影');expect(p.locator('.hero-meta-row')).to_contain_text('三周目')
+        expect(title).to_have_text('月影下游历交界地的褪色者')
+        expect(p.locator('.hero-meta-row')).to_contain_text('三周目')
+        p.set_viewport_size({'width':320,'height':680})
+        check_layout(p)
+        assert title.evaluate("""h=>{
+          const text=document.createRange();text.selectNodeContents(h.querySelector('bdi'));
+          const lines=[...text.getClientRects()], bounds=h.getBoundingClientRect();
+          return lines.at(-1).top>lines[0].top && lines.every(r=>r.left>=bounds.left-1 && r.right<=bounds.right+1)
+              && bounds.bottom<=document.querySelector('.hero-meta-row').getBoundingClientRect().top;
+        }"""),'The full character name should wrap above the stats on a narrow display'
         expect(p.locator('.stat-cell .record-digits').first).to_have_attribute('data-display','25')
         assert p.locator('.metric-track[data-empty] b').evaluate_all("""a=>a.length>0 && a.every(e=>
           e.getBoundingClientRect().width===0&&getComputedStyle(e,'::after').content==='none')""")
-        slot.select_option('0');expect(p.locator('.record-character-name')).to_have_text('Aster')
+        slot.select_option('0');expect(title).to_have_text('Aster')
         p.locator('.urgent-banner').click();expect(p.get_by_role('navigation').get_by_role('button',name=re.compile('全成就'))).to_have_attribute('aria-current','page')
         p.get_by_role('navigation').get_by_role('button',name='存档概览',exact=True).click()
         p.locator('.metric-card').filter(has_text='区域首领').click();expect(p.locator('.cover-atlas')).to_be_visible()

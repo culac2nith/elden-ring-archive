@@ -6,7 +6,7 @@
 .hero-meta-row {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;}
 .hero-meta-row>span {white-space:nowrap;}
 .hero-meta-row strong {color:var(--scene-name);font-variant-numeric:oldstyle-nums tabular-nums;}
-.record-character-name {max-width:min(14em,44%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-serif);}
+.record-character-name {letter-spacing:.016em;}
 .record-last-line {
   --record-text:var(--scene-ink);--record-end:var(--scene-highlight);--record-detail:var(--scene-detail);
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px;

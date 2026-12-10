@@ -6,7 +6,7 @@ import {hosted} from '../runtime';
 
 interface CoverProps {
   kind:'collection'|'achievements'|'atlas'|'overview';
-  title:string; english:string; description:ReactNode; actions:ReactNode;
+  title:ReactNode; english:string; description:ReactNode; actions:ReactNode;
 }
 export function ArchiveCover({title,english,description,actions,kind}:CoverProps){
   return <header className={'archive-cover cover-'+kind}>

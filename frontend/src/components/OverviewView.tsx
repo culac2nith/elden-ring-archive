@@ -32,9 +32,10 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,sa
   const identity=[payload.journal.profileKey,payload.selectedSlotIndex,c?.name,c?.ngPlus,...stats.map(([,k])=>c?.stats[k]),...metrics.map(v=>c?v.have:v.total)].join('|');
   const grid=useRecordNumbers(identity);
   return <section className="view-panel overview-view" aria-label="存档概览">
-    <ArchiveCover kind="overview" title="存档概览" english="Character record" actions={saveControls}
+    <ArchiveCover kind="overview" title={c ? <bdi className="record-character-name">{c.name}</bdi> : '存档概览'}
+      english="Character record" actions={saveControls}
       description={c?<span className="hero-meta-row">
-        <strong className="record-character-name" title={c.name}>{c.name}</strong><span>等级 <strong>{c.level}</strong></span>
+        <span>等级 <strong>{c.level}</strong></span>
         <span>周目 <strong>{journeyLabel(c.ngPlus,true)}</strong></span><span>游玩 <strong>{playtime(c.playtimeSeconds)}</strong></span>
       </span>:'读取一名褪色者的旅程，核对周目、角色能力与探索记录。'}/>
     <div className="overview-inner">

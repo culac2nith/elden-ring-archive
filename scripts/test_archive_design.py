@@ -45,16 +45,16 @@ def chromium(pw):
     return pw.chromium.launch(executable_path=exe)
 
 
-def check_header_alignment(page):
+def check_header_alignment(page, overview_title='存档概览'):
     size=page.viewport_size
-    previous=page.locator('.cover-heading h1').inner_text()
     nav=page.get_by_role('navigation',name='主导航')
+    previous=nav.locator('button[aria-current="page"] > span').first.inner_text()
     for width,height in ((1440,900),(768,820),(390,844),(320,650),(844,390)):
         page.set_viewport_size({'width':width,'height':height})
         reference=None
         for name in ('全成就','交界地舆图','存档概览','全收集'):
             nav.get_by_role('button',name=re.compile('^'+re.escape(name))).click()
-            expect(page.locator('h1')).to_have_text(name)
+            expect(page.get_by_role('heading',level=1)).to_have_text(overview_title if name=='存档概览' else name)
             page.evaluate('document.fonts.ready')
             layout=page.evaluate("""()=>['.archive-cover','.cover-heading h1','.cover-heading [lang=en]','.cover-description','.cover-actions']
               .map(selector=>{const el=document.querySelector(selector), b=el.getBoundingClientRect(), s=getComputedStyle(el);
