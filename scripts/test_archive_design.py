@@ -45,6 +45,30 @@ def chromium(pw):
     return pw.chromium.launch(executable_path=exe)
 
 
+def check_header_alignment(page):
+    size=page.viewport_size
+    previous=page.locator('.cover-heading h1').inner_text()
+    nav=page.get_by_role('navigation',name='主导航')
+    for width,height in ((1440,900),(768,820),(390,844),(320,650),(844,390)):
+        page.set_viewport_size({'width':width,'height':height})
+        reference=None
+        for name in ('全成就','交界地舆图','存档概览','全收集'):
+            nav.get_by_role('button',name=re.compile('^'+re.escape(name))).click()
+            expect(page.locator('h1')).to_have_text(name)
+            page.evaluate('document.fonts.ready')
+            layout=page.evaluate("""()=>['.archive-cover','.cover-heading h1','.cover-heading [lang=en]','.cover-description','.cover-actions']
+              .map(selector=>{const el=document.querySelector(selector), b=el.getBoundingClientRect(), s=getComputedStyle(el);
+                return [selector.includes('lang')?0:Math.round(b.x),Math.round(b.y),Math.round(b.height),
+                    s.fontFamily,s.fontSize,s.fontWeight,s.fontStyle]})""")
+            assert reference is None or layout==reference,(width,name,layout,reference)
+            reference=layout
+            # Switching away from a scrolled list must open the next feature at its header.
+            page.locator('.view-panel').evaluate('e=>e.scrollTop=e.scrollHeight')
+    page.set_viewport_size(size)
+    nav.get_by_role('button',name=re.compile('^'+re.escape(previous))).click()
+    page.locator('.view-panel').evaluate('e=>e.scrollTop=0')
+
+
 def check_scenery(page, image):
     scene = page.locator('.world-landscape')
     expect(scene).to_have_attribute('src',re.compile(image))
@@ -92,6 +116,7 @@ def check_pages(url, pictures):
                 for l in page.locator(selector).all():
                     assert l.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), (selector,page.viewport_size)
         expect(page.get_by_role('heading',level=1,name='全收集')).to_be_visible()
+        check_header_alignment(page)
         def english_type(selector):
             item=page.locator(selector).first
             expect(item).to_be_visible()
@@ -145,7 +170,7 @@ def check_pages(url, pictures):
             for w in (768,390,320):
                 page.set_viewport_size({'width':w,'height':844});contained();check_scenery(page,'bg-eternal-city')
         stage=page.locator('.map-stage')
-        english_type('.atlas-title [lang=en]')
+        english_type('.cover-atlas [lang=en]')
         initial=page.locator('.map-plane').evaluate('(e)=>e.clientWidth')
         stage.focus();stage.press('+')
         expect(page.locator('.map-plane')).to_have_attribute('data-zoom','1.25')

@@ -6,9 +6,9 @@ from PIL import Image, ImageChops, ImageStat
 
 def check_type(page):
     root = page.locator('html')
-    for selector in ('.brand-sub', '.record-heading h1', '.record-heading>span', '.record-import', '.metric-val-row b'):
+    for selector in ('.brand-sub', '.cover-heading h1', '.cover-heading>span', '.cover-actions .import-primary', '.metric-val-row b'):
         assert page.locator(selector).first.evaluate("e=>getComputedStyle(e).fontFamily.split(',')[0]==='Georgia'"), selector
-    assert page.locator('.record-heading>span').evaluate("e=>getComputedStyle(e).fontStyle==='italic'")
+    assert page.locator('.cover-heading>span').evaluate("e=>getComputedStyle(e).fontStyle==='italic'")
     # Compare actual ink with the old stylesheet, including on devices without Georgia.
     try:
         for face in ('Georgia', 'Gelasio'):
@@ -40,7 +40,7 @@ def check_landscape(page, snow):
     assert photo.evaluate('i=>[i.naturalWidth,i.naturalHeight]') == ([1879,1057] if snow else [1920,1080])
     src = photo.get_attribute('src')
     assert src.endswith('bg-snow-bridge.png' if snow else 'bg-eternal-city.jpg')
-    assert page.locator('.hero-profile').evaluate("e=>getComputedStyle(e,'::before').backdropFilter==='none'")
+    assert page.locator('.cover-copy').evaluate("e=>getComputedStyle(e,'::before').backdropFilter==='none'")
     # Measure edges of the bridge, foreground stonework and city, without the interface over them.
     hide = page.add_style_tag(content='.app-shell>:not(.world-scenery){visibility:hidden!important}.app-shell::after,.world-scenery::after{display:none!important}')
     def shot():

@@ -12,6 +12,38 @@ from test_pages import ROOT, expect, local_site, sync_playwright
 from test_archive_design import chromium
 
 
+def check_wheel(page,stage):
+    panel=page.locator('.atlas-view')
+    panel.evaluate('e=>e.scrollTop=0')
+    page.locator('.cover-heading').hover()
+    page.mouse.wheel(0,160)
+    page.wait_for_function("document.querySelector('.atlas-view').scrollTop>0")
+    stage.scroll_into_view_if_needed()
+    assert stage.evaluate('e=>!e.contains(document.activeElement)')
+    box=stage.bounding_box()
+    x,y=box['x']+box['width']*.64,box['y']+box['height']*.48
+    plane=stage.locator('.map-plane')
+    before=plane.bounding_box()
+    px=(x-before['x'])/before['width']
+    py=(y-before['y'])/before['height']
+    scroll=panel.evaluate('e=>e.scrollTop')
+    page.mouse.move(x,y)
+    page.mouse.wheel(0,-120)
+    page.wait_for_function("Number(document.querySelector('.map-plane').dataset.zoom)>1")
+    after=plane.bounding_box()
+    assert abs(after['x']+px*after['width']-x)<1.5 and abs(after['y']+py*after['height']-y)<1.5
+    assert panel.evaluate('e=>e.scrollTop')==scroll
+    assert stage.evaluate('e=>!e.contains(document.activeElement)')
+    page.mouse.wheel(0,120)
+    page.wait_for_function("Math.abs(Number(document.querySelector('.map-plane').dataset.zoom)-1)<.001")
+    for direction,limit in [(-1,'2.8'),(1,'0.85')]:
+        stage.evaluate("""(el,d)=>{for(let i=0;i<10;i++) el.dispatchEvent(new WheelEvent('wheel',
+            {deltaY:d,deltaMode:WheelEvent.DOM_DELTA_PAGE,bubbles:true,cancelable:true}))}""",direction)
+        expect(plane).to_have_attribute('data-zoom',limit)
+    stage.get_by_role('button',name='复位视角').click()
+    expect(plane).to_have_attribute('data-zoom','1')
+
+
 def make_sample(path):
     js = """import {writeFileSync} from 'node:fs';
 import {buildSyntheticSave} from './backend/tests/fixtures.ts';
@@ -56,6 +88,7 @@ def check(url, pictures=None):
                 for reg in regions:
                     show(reg['name']);tile_check(reg['id'])
             show('宁姆格福北');base=tile_check('limgrave_north')
+            check_wheel(p,stage)
             grace=stage.get_by_role('button',name='艾雷教堂 · 赐福',exact=True)
             sprite=grace.locator('img')
             assert sprite.evaluate('async i=>{await i.decode();return i.naturalWidth===135&&i.naturalHeight===135}')
@@ -92,6 +125,7 @@ def check(url, pictures=None):
             if pictures and dpr==2:modal.screenshot(path=str(pictures/'grace-mobile.png'),animations='disabled')
             modal.get_by_role('button',name='关闭条目地图').click()
             if dpr==1:
+                go('交界地舆图')
                 p.locator('input[type=file]').set_input_files(str(save))
                 select=p.get_by_label('当前角色');expect(select).to_be_visible(timeout=30000)
                 def state(name,lit):
@@ -105,6 +139,7 @@ def check(url, pictures=None):
                     expect(modal.locator('.jm-grace-badge')).to_have_count(0 if idx==0 else 1)
                     modal.get_by_role('button',name='关闭条目地图').click()
                     if idx==0:
+                        go('交界地舆图')
                         values=select.locator('option').evaluate_all('a=>a.map(o=>o.value)')
                         select.select_option(next(v for v in values if v!=select.input_value()))
             assert not bad,bad[:4]

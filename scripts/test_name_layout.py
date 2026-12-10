@@ -54,15 +54,18 @@ with sync_playwright() as pw:
     first_row('白面具梵雷')
     name_style('.jr-item-text strong', 22)
     picture('collection-desktop')
-    for width in (1376, 1024, 961, 901, 900, 841, 768, 701, 390, 375, 360, 320):
+    for width in (1376, 1024, 961, 921, 920, 900, 844, 841, 768, 701, 390, 375, 360, 320):
         page.set_viewport_size({'width': width, 'height': 900 if width > 700 else 844})
         in_viewport(nav, width)
         in_viewport(page.locator('.topbar-actions'), width)
         in_viewport(page.locator('.jr-main'), width)
-        if width > 840:
-            no_collision(nav, page.locator('.topbar-actions'))
+        actions=page.locator('.topbar-actions')
+        if page.locator('.topbar-inner').evaluate("e=>getComputedStyle(e).display==='flex'"):
+            no_collision(nav.get_by_role('button').last, actions)
         else:
-            no_collision(page.locator('.topbar .brand'), page.locator('.topbar-actions'))
+            no_collision(page.locator('.topbar .brand'), actions)
+            box=actions.bounding_box()
+            assert box['y']+box['height']<=nav.bounding_box()['y']+1
             in_viewport(nav.get_by_role('button').last, width)
         if width <= 700:
             boxes = [select.bounding_box() for select in page.locator('.jr-selects select').all()]

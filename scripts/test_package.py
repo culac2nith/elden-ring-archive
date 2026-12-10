@@ -2,13 +2,13 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
-import json, os, re, socket, subprocess, time, urllib.request
+import argparse, json, os, re, socket, subprocess, time, urllib.request
 
-def check():
+def check(archive_path=None):
     root=Path(__file__).resolve().parents[1]
     catalog=json.loads((root/'data/collection.json').read_bytes())
     with TemporaryDirectory(prefix='elden-ring-package-') as td:
-        with ZipFile(root/'交界地典籍-全收集版.zip') as archive:
+        with ZipFile(archive_path or root/'交界地典籍-全收集版.zip') as archive:
             assert archive.testzip() is None
             assert not any(n.endswith(('.co2','.sl2','.bak','/local-config.json')) or 'node_modules/' in n or '.catalog-cache/' in n for n in archive.namelist())
             archive.extractall(td)
@@ -51,4 +51,7 @@ def check():
                 server.terminate();server.wait(timeout=10)
     print('Passed: clean archive, runnable launcher, matching catalogue, all material route maps and achievements.')
 
-if __name__=='__main__':check()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--archive',type=Path)
+    check(parser.parse_args().archive)

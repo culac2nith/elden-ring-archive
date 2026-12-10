@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from urllib.parse import urlparse
 from test_pages import ROOT, expect, local_site, sync_playwright
-from test_archive_design import chromium, desktop_site
+from test_archive_design import chromium, desktop_site, check_header_alignment
 from PIL import Image
 from overview_visual_checks import check_landscape, check_type
 
@@ -49,11 +49,11 @@ def screenshot(page,pictures,name):
 def check_layout(p):
     geo=get_geometry(p)
     assert abs(geo['title'][0]-geo['ledger'][0])<1 and abs(geo['ledger'][0]-geo['card'][0])<1,geo
-    assert p.locator('.record-hero .save-ledger').count()==1
+    assert p.locator('.record-last-line .save-ledger').count()==1
     if p.viewport_size['width']<=420 and p.locator('.save-ledger time').count():
         assert p.locator('.save-ledger time').evaluate("e=>getComputedStyle(e,'::before').display==='none' && Math.abs(e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left)<1")
     assert p.locator('.overview-view').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1'),(p.viewport_size,geo)
-    assert p.locator('.record-actions').evaluate("""el=>{
+    assert p.locator('.cover-actions').evaluate("""el=>{
       const boxes=[...el.querySelectorAll('button,select')].map(e=>e.getBoundingClientRect());
       return boxes.length>0 && boxes.every(b=>Math.abs(b.height-boxes[0].height)<=2 && b.left>=0 && b.right<=innerWidth);
     }""")
@@ -71,7 +71,7 @@ def check_silver(p):
     """Check the actual hue and the legibility of small text over each rendered landscape."""
     p.mouse.move(0,0)
     p.evaluate('document.fonts.ready')
-    panel=p.locator('.record-section');button=p.locator('.record-import')
+    panel=p.locator('.record-section');button=p.locator('.cover-actions .import-primary')
     expect(panel).to_have_css('backdrop-filter','blur(12px)')
     expect(button).to_have_css('color','rgb(22, 36, 49)')
     expect(button).to_have_css('background-color','rgba(230, 240, 250, 0.92)')
@@ -86,7 +86,7 @@ def check_silver(p):
       return fill.includes('rgb(93, 122, 148)') && fill.includes('rgb(207, 224, 238)') && tip.boxShadow.includes('169, 196, 220');
     }""")
     # Sample the resolved background directly under the text; translucent CSS colors alone cannot measure it.
-    selectors=['.record-import','.hero-meta-row strong','.ledger-file','.section-title>span','.stat-cell dt',
+    selectors=['.cover-actions .import-primary','.hero-meta-row strong','.ledger-file','.section-title>span','.stat-cell dt',
                '.metric-head small','.metric-total','.urgent-copy small','.record-foot']
     targets=p.evaluate("""sels=>sels.map(s=>{
       const el=document.querySelector(s),node=[...el.childNodes].filter(n=>n.nodeType===3 && n.textContent.trim()).at(-1);
@@ -132,17 +132,18 @@ def check(url,save,desktop,pictures):
             ctx.route('**/*',guard)
         go_overview(p,url+'?view=overview')
         if not desktop:
-            expect(p.locator('.record-hero h1')).to_have_text('存档概览')
+            expect(p.locator('.cover-overview h1')).to_have_text('存档概览')
             expect(p.locator('.save-ledger')).to_contain_text('图鉴模式')
             expect(p.get_by_role('button',name='路径配置')).to_have_count(0)
             check_layout(p)
             p.locator('input[type=file]').set_input_files(str(save))
-        expect(p.locator('.record-hero h1')).to_have_text('Aster',timeout=30000)
+        expect(p.locator('.record-character-name')).to_have_text('Aster',timeout=30000)
+        check_header_alignment(p)
         expect(p.locator('.save-ledger')).to_contain_text('本机只读同步' if desktop else '手动导入存档')
         if desktop:
             expect(p.locator('.save-ledger time')).to_have_count(1)
             p.get_by_role('button',name='刷新本机存档').click()
-            expect(p.get_by_role('button',name='导入 .co2 / .sl2')).to_be_enabled()
+            expect(p.get_by_role('button',name='导入存档')).to_be_enabled()
             op=p.get_by_role('button',name='路径配置');op.click()
             dialog=p.get_by_role('dialog',name='本地路径配置');expect(dialog).to_be_visible()
             expect(dialog).to_have_css('background-color','rgb(27, 37, 48)')
@@ -156,7 +157,7 @@ def check(url,save,desktop,pictures):
                     header=get_geometry(p)
                     # The old version started the title at y=311 and the cards at y=543 at this viewport.
                     assert 170<=header['title'][1]<=245 and 395<=header['card'][1]<=460,header
-                    assert p.locator('.hero-profile').evaluate("e=>getComputedStyle(e,'::before').maskImage.includes('radial-gradient')")
+                    assert p.locator('.cover-copy').evaluate("e=>getComputedStyle(e,'::before').backgroundImage.includes('radial-gradient')")
                     colors.append(p.locator('.record-section').evaluate("e=>getComputedStyle(e).backgroundImage"))
                     expect(p.locator('.urgent-banner')).to_be_visible()
                     check_silver(p)
@@ -172,15 +173,15 @@ def check(url,save,desktop,pictures):
         expect(p.locator('.scene-motion-toggle')).to_be_hidden()
         expect(p.locator('.record-section')).to_have_css('animation-name','none')
         assert p.locator('.world-scenery').get_attribute('data-parallax') is None
-        slot=p.get_by_label('切换角色槽位');slot.select_option('2')
-        expect(p.locator('.record-hero h1')).to_have_text('月影');expect(p.locator('.hero-meta-row')).to_contain_text('三周目')
+        slot=p.get_by_label('当前角色');slot.select_option('2')
+        expect(p.locator('.record-character-name')).to_have_text('月影');expect(p.locator('.hero-meta-row')).to_contain_text('三周目')
         expect(p.locator('.stat-cell .record-digits').first).to_have_attribute('data-display','25')
         assert p.locator('.metric-track[data-empty] b').evaluate_all("""a=>a.length>0 && a.every(e=>
           e.getBoundingClientRect().width===0&&getComputedStyle(e,'::after').content==='none')""")
-        slot.select_option('0');expect(p.locator('.record-hero h1')).to_have_text('Aster')
+        slot.select_option('0');expect(p.locator('.record-character-name')).to_have_text('Aster')
         p.locator('.urgent-banner').click();expect(p.get_by_role('navigation').get_by_role('button',name=re.compile('全成就'))).to_have_attribute('aria-current','page')
         p.get_by_role('navigation').get_by_role('button',name='存档概览',exact=True).click()
-        p.locator('.metric-card').filter(has_text='区域首领').click();expect(p.locator('.atlas-title')).to_be_visible()
+        p.locator('.metric-card').filter(has_text='区域首领').click();expect(p.locator('.cover-atlas')).to_be_visible()
         assert not errors,errors[:4]
         ctx.close()
 
@@ -203,7 +204,7 @@ def check_motion(url,save):
         p.evaluate("""()=>{window.sawCount=false;new MutationObserver(rs=>{for(const r of rs){const t=r.target;
           if(Number(t.dataset.display)>0&&Number(t.dataset.display)<Number(t.dataset.value))window.sawCount=true;
         }}).observe(document.body,{attributes:true,attributeFilter:['data-display'],subtree:true});}""")
-        p.locator('input[type=file]').set_input_files(str(save));expect(p.locator('.record-hero h1')).to_have_text('Aster')
+        p.locator('input[type=file]').set_input_files(str(save));expect(p.locator('.record-character-name')).to_have_text('Aster')
         p.wait_for_function('window.sawCount===true')
         expect(p.locator('.stat-cell .record-digits').first).to_have_attribute('data-display','43')
         expect(p.locator('.progress-section')).to_have_css('animation-delay','0.06s')

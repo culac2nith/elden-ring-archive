@@ -1,13 +1,15 @@
 import { hosted, siteAsset } from '../runtime';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Compass, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-react';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 import {AtlasTerrain} from './AtlasTerrain';
 import {nearbyGraces} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
+import {ArchiveCover} from './ArchiveCover';
 
 interface AtlasViewProps {
+  saveControls: ReactNode;
   regions: RegionProgress[];
   selectedRegionId: string;
   selectedBossId: string | null;
@@ -18,7 +20,18 @@ interface AtlasViewProps {
   onAskAdvisor: (prompt: string, regionId: string, bossId: string) => void;
 }
 
+const initialView = {zoom:1, x:0, y:0};
+const minZoom = .85, maxZoom = 2.8;
+function zoomAt(view:typeof initialView, requested:number, x=0, y=0) {
+  const zoom = Math.max(minZoom,Math.min(maxZoom,requested));
+  if (zoom===view.zoom) return view;
+  const ratio = zoom/view.zoom;
+  // x and y are measured from the centre of the stage, just like the map's pan.
+  return {zoom, x:x+(view.x-x)*ratio, y:y+(view.y-y)*ratio};
+}
+
 export function AtlasView({
+  saveControls,
   regions,
   selectedRegionId,
   selectedBossId,
@@ -36,15 +49,9 @@ export function AtlasView({
 
   const density=useDisplayDensity();
   const [tileFailure,setTileFailure]=useState<string|null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
-    active: false,
-    sx: 0,
-    sy: 0,
-    px: 0,
-    py: 0,
-  });
+  const [view, setView] = useState(initialView);
+  const {zoom} = view;
+  const dragRef = useRef<{id:number; x:number; y:number}|null>(null);
 
   const railRef=useRef<HTMLElement>(null);
   const tacticsTitle=useRef<HTMLHeadingElement>(null);
@@ -74,8 +81,8 @@ export function AtlasView({
       const r=rail.getBoundingClientRect(),t=tab.getBoundingClientRect();
       if(t.left<r.left||t.right>r.right)rail.scrollLeft+=t.left-r.left-(r.width-t.width)/2;
     }
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    dragRef.current=null;
+    setView(initialView);
     setHoveredBossId(null);
     setHoveredGrace(null);
   }, [selectedRegionId, region?.id]);
@@ -296,38 +303,43 @@ export function AtlasView({
     const node=stageRef.current;
     if(!node)return;
     const wheel=(e:WheelEvent)=>{
-      if(document.activeElement!==node)return;
+      if(!e.deltaY)return;
       e.preventDefault();
-      setZoom(z=>Math.min(2.8,Math.max(.85,Number((z+(e.deltaY < 0 ? .16 : -.16)).toFixed(2)))));
+      const box=node.getBoundingClientRect();
+      const unit=e.deltaMode===WheelEvent.DOM_DELTA_LINE?16:e.deltaMode===WheelEvent.DOM_DELTA_PAGE?box.height:1;
+      const pixels=Math.max(-240,Math.min(240,e.deltaY*unit));
+      const x=e.clientX-box.left-box.width/2, y=e.clientY-box.top-box.height/2;
+      setView(current=>zoomAt(current,current.zoom*Math.exp(-pixels*.0018),x,y));
     };
     node.addEventListener('wheel',wheel,{passive:false});
     return ()=>node.removeEventListener('wheel',wheel);
   },[region?.id]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest('button')) return;
+    if (!e.isPrimary || e.button!==0 || (e.target as Element).closest('button')) return;
     e.currentTarget.focus({preventScroll:true});
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
+    dragRef.current = {id:e.pointerId,x:e.clientX,y:e.clientY};
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.active) return;
-    setPan({
-      x: dragRef.current.px + (e.clientX - dragRef.current.sx),
-      y: dragRef.current.py + (e.clientY - dragRef.current.sy),
-    });
+    const previous=dragRef.current;
+    if (!previous || previous.id!==e.pointerId) return;
+    const dx=e.clientX-previous.x, dy=e.clientY-previous.y;
+    dragRef.current={id:e.pointerId,x:e.clientX,y:e.clientY};
+    setView(current=>({...current,x:current.x+dx,y:current.y+dy}));
   };
 
-  const handlePointerUp = () => {
-    dragRef.current.active = false;
+  const handlePointerUp = (e:React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.id===e.pointerId) dragRef.current=null;
   };
+  const zoomBy=(step:number)=>setView(current=>zoomAt(current,current.zoom+step));
 
+  const cover=<ArchiveCover kind="atlas" title="交界地舆图" english="World atlas"
+    description="选择地区，在地图上查看首领、赐福与行进路线。" actions={saveControls}/>;
   if (!region) {
     return (
-      <section className="view-panel" style={{ display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
-        正在加载交界地舆图数据...
-      </section>
+      <section className="view-panel atlas-view">{cover}<p className="atlas-inner" role="status">正在加载交界地舆图数据…</p></section>
     );
   }
 
@@ -341,8 +353,8 @@ export function AtlasView({
 
   return (
     <section className="view-panel atlas-view">
+      {cover}
       <div className="atlas-inner">
-        <header className="atlas-title"><div><Compass size={28} aria-hidden="true"/><h1>交界地舆图</h1><i lang="en">World atlas</i></div><p>选择地区，在地图上查看首领、赐福与行进路线。</p></header>
         <aside ref={railRef} className="region-rail" aria-label="交界地十卷分区">
           {regions.map((r) => {
             const pct = r.bossTotal > 0 ? Math.round((r.bossDefeated / r.bossTotal) * 100) : 0;
@@ -405,12 +417,12 @@ export function AtlasView({
         <div
           ref={stageRef}
           className="map-stage"
-          tabIndex={0} role="group" aria-label={region.name+'地图，方向键平移，加减键缩放，Home 复位'}
+          tabIndex={0} role="group" aria-label={region.name+'地图，滚轮缩放，拖动或方向键平移，加减键缩放，Home 复位'}
           onKeyDown={e=>{
             if(e.target!==e.currentTarget)return;
-            if(e.key==='Home'){setZoom(1);setPan({x:0,y:0});}
-            else if(['+','=','-'].includes(e.key))setZoom(z=>Math.min(2.8,Math.max(.85,z+(e.key==='-'?-.25:.25))));
-            else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))setPan(p=>({x:p.x+(e.key==='ArrowLeft'?36:e.key==='ArrowRight'?-36:0),y:p.y+(e.key==='ArrowUp'?36:e.key==='ArrowDown'?-36:0)}));
+            if(e.key==='Home')setView(initialView);
+            else if(['+','=','-'].includes(e.key))zoomBy(e.key==='-'?-.25:.25);
+            else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))setView(p=>({...p,x:p.x+(e.key==='ArrowLeft'?36:e.key==='ArrowRight'?-36:0),y:p.y+(e.key==='ArrowUp'?36:e.key==='ArrowDown'?-36:0)}));
             else return;
             e.preventDefault();
           }}
@@ -424,7 +436,7 @@ export function AtlasView({
             style={{
               width: planeDims.width,
               height: planeDims.height,
-              transform: `translate(${pan.x}px, ${pan.y}px)`,
+              transform: `translate(${view.x}px, ${view.y}px)`,
             }}
           >
             <img
@@ -433,7 +445,7 @@ export function AtlasView({
               className="map-base-img"
               draggable={false}
             />
-            <AtlasTerrain region={region.id} plane={planeDims} stage={stageSize} pan={pan} density={density} onError={()=>setTileFailure(region.id)}/>
+            <AtlasTerrain region={region.id} plane={planeDims} stage={stageSize} pan={view} density={density} onError={()=>setTileFailure(region.id)}/>
             <div className="map-parchment-rim" />
             <canvas ref={fxCanvasRef} className="map-fx-canvas" />
 
@@ -529,7 +541,7 @@ export function AtlasView({
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => setZoom((z) => Math.min(2.8, Number((z + 0.25).toFixed(2))))}
+              onClick={() => zoomBy(.25)} disabled={zoom>=maxZoom}
               aria-label="放大"
             >
               <Plus size={15} />
@@ -537,7 +549,7 @@ export function AtlasView({
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))}
+              onClick={() => zoomBy(-.25)} disabled={zoom<=minZoom}
               aria-label="缩小"
             >
               <Minus size={15} />
@@ -545,10 +557,7 @@ export function AtlasView({
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => {
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
-              }}
+              onClick={() => setView(initialView)}
               aria-label="复位视角"
             >
               <Crosshair size={14} />
@@ -557,6 +566,7 @@ export function AtlasView({
         </div>
 
           <div className="map-legend">
+            <span className="atlas-wheel-hint">滚轮缩放 · 拖动平移</span>
             <span className="legend-item">
               <span className="legend-dot" style={{ color: 'var(--boss-main)' }} />
               主线 / 追忆

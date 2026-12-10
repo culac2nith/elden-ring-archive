@@ -136,7 +136,7 @@ def run(url,save,local,pictures):
 
         go('存档概览')
         if not local:p.locator('input[type=file]').set_input_files(str(save))
-        expect(p.locator('.record-heading h1')).to_have_text('Aster',timeout=35000)
+        expect(p.locator('.record-character-name')).to_have_text('Aster',timeout=35000)
         for tone in ('light','dark'):
             choose(tone)
             for background,attr in [('永恒星空','eternal'),('雪原云海','snowfield')]:
@@ -154,7 +154,7 @@ def run(url,save,local,pictures):
                 p.keyboard.press('Escape')
                 p.get_by_role('button',name='AI 顾问').click();expect(p.locator('.advisor-drawer')).to_have_css('background-color',SURFACES[tone]);p.keyboard.press('Escape')
         mode.select_option('system');p.emulate_media(color_scheme='light');verify('system','light')
-        p.emulate_media(color_scheme='dark');verify('system','dark');expect(p.locator('.record-heading h1')).to_have_text('Aster')
+        p.emulate_media(color_scheme='dark');verify('system','dark');expect(p.locator('.record-character-name')).to_have_text('Aster')
         assert not errors,errors[:4]
         ctx.close()
 

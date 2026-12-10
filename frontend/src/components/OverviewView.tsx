@@ -1,13 +1,14 @@
-import {useRef, type CSSProperties} from 'react';
-import {ArrowUpRight, Check, ChevronDown, ChevronRight, Compass, FileArchive, Flame, FolderCog, Pause, Play, RefreshCw, ShieldAlert, ShieldCheck, Swords, Trophy, Upload, UserRound} from 'lucide-react';
+import type {CSSProperties, ReactNode} from 'react';
+import {ArrowUpRight, Check, ChevronRight, Compass, FileArchive, Flame, FolderCog, Pause, Play, RefreshCw, ShieldAlert, ShieldCheck, Swords, Trophy} from 'lucide-react';
 import type {SaveAnalysisPayload} from '@shared/contract';
 import {journeyLabel} from '../../../shared/endings';
 import {hosted} from '../runtime';
 import {RecordNumber,useRecordNumbers} from './RecordNumber';
+import {ArchiveCover} from './ArchiveCover';
 
 interface OverviewViewProps {
   payload:SaveAnalysisPayload;loading:boolean;motion:boolean;onToggleMotion:()=>void;
-  onRefresh:()=>void;onSelectSlot:(slotIndex:number)=>void;onUploadFile:(file:File)=>void;onOpenSettings:()=>void;
+  onRefresh:()=>void;saveControls:ReactNode;onOpenSettings:()=>void;
   onNavigate:(view:'collection'|'achievements'|'atlas',filter?:'explored'|'missable')=>void;
 }
 function playtime(s:number){return Math.floor(s/3600)+' 小时 '+Math.floor(s%3600/60)+' 分钟';}
@@ -21,8 +22,8 @@ function RecordTrack({value,total,metric=false}:{value:number;total:number;metri
   </i>;
 }
 
-export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,onSelectSlot,onUploadFile,onOpenSettings,onNavigate}:OverviewViewProps){
-  const {source,slots,currentCharacter:c,metrics:m}=payload,input=useRef<HTMLInputElement>(null);
+export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,saveControls,onOpenSettings,onNavigate}:OverviewViewProps){
+  const {source,currentCharacter:c,metrics:m}=payload;
   const metrics=[
     {label:'本体成就',Icon:Trophy,have:m.achievementsUnlocked,total:m.achievementsTotal,note:c?'已探索地区尚缺 '+m.exploredMissedAchievements+' 项':'按条件查看传说收藏与结局',go:()=>onNavigate('achievements',c?'explored':undefined)},
     {label:'区域首领',Icon:Swords,have:m.bossesDefeated,total:m.bossesTotal,note:c?'查找尚未击败的首领':'查看首领位置、打法与掉落',go:()=>onNavigate('atlas')},
@@ -31,26 +32,21 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,on
   const identity=[payload.journal.profileKey,payload.selectedSlotIndex,c?.name,c?.ngPlus,...stats.map(([,k])=>c?.stats[k]),...metrics.map(v=>c?v.have:v.total)].join('|');
   const grid=useRecordNumbers(identity);
   return <section className="view-panel overview-view" aria-label="存档概览">
+    <ArchiveCover kind="overview" title="存档概览" english="Character record" actions={saveControls}
+      description={c?<span className="hero-meta-row">
+        <strong className="record-character-name" title={c.name}>{c.name}</strong><span>等级 <strong>{c.level}</strong></span>
+        <span>周目 <strong>{journeyLabel(c.ngPlus,true)}</strong></span><span>游玩 <strong>{playtime(c.playtimeSeconds)}</strong></span>
+      </span>:'读取一名褪色者的旅程，核对周目、角色能力与探索记录。'}/>
     <div className="overview-inner">
-      <header className="record-hero">
-        <div className="hero-profile">
-          <div className="record-heading"><h1>{c?c.name:'存档概览'}</h1><span lang="en">Character record</span></div>
-          {c?<div className="hero-meta-row"><span>等级 <strong>{c.level}</strong></span><span>周目 <strong>{journeyLabel(c.ngPlus,true)}</strong></span><span>游玩 <strong>{playtime(c.playtimeSeconds)}</strong></span></div>
-            :<p className="record-intro">读取一名褪色者的旅程，核对周目、角色能力与探索记录。</p>}
-          <div className="record-actions" aria-label="存档操作" role="group">
-            {slots.some(s=>s.active)&&<label className="record-slot"><UserRound aria-hidden="true" size={16}/><select aria-label="切换角色槽位" disabled={loading} value={payload.selectedSlotIndex} onChange={e=>onSelectSlot(Number(e.target.value))}>{slots.filter(s=>s.active).map(s=><option key={s.slotIndex} value={s.slotIndex}>槽位 {s.slotIndex+1}　{s.name}　{journeyLabel(s.ngPlus)}</option>)}</select><ChevronDown aria-hidden="true" size={14}/></label>}
-            <button type="button" className="record-import" disabled={loading} onClick={()=>input.current?.click()}><Upload aria-hidden="true" size={16}/>{loading?'读取中…':'导入 .co2 / .sl2'}</button>
-            <input aria-label="选择角色存档" hidden type="file" ref={input} accept=".co2,.sl2,.bak" onChange={e=>{const f=e.target.files?.[0];if(f)onUploadFile(f);e.currentTarget.value='';}}/>
-            {!hosted&&<><button type="button" disabled={loading} onClick={onRefresh}><RefreshCw aria-hidden="true" size={15}/>刷新本机存档</button><button type="button" disabled={loading} onClick={onOpenSettings}><FolderCog aria-hidden="true" size={15}/>路径配置</button></>}
-          </div>
-          <div className="record-last-line">
-            <div className="save-ledger"><span className="ledger-state"><ShieldCheck size={15} aria-hidden="true"/>{c?(source.sourceKind==='auto_local'?'本机只读同步':'手动导入存档'):'图鉴模式'}</span>
-              {c?<><span className="ledger-file">{source.fileName}</span>{source.isSeamlessCoop&&<small>无缝联机</small>}{source.modifiedAt&&<time dateTime={source.modifiedAt}>{timestamp(source.modifiedAt)}</time>}</>:<small>{hosted?'存档仅在当前浏览器内读取。':'导入文件后可以切换角色，原存档保持不变。'}</small>}
-            </div>
-            <button type="button" className="scene-motion-toggle" onClick={onToggleMotion} aria-label={motion?'暂停背景动效':'开启背景动效'} title={motion?'暂停背景动效':'开启背景动效'}>{motion?<Pause size={13}/>:<Play size={13}/>}<span>{motion?'暂停动效':'开启动效'}</span></button>
-          </div>
+      <div className="record-last-line">
+        <div className="save-ledger"><span className="ledger-state"><ShieldCheck size={15} aria-hidden="true"/>{c?(source.sourceKind==='auto_local'?'本机只读同步':'手动导入存档'):'图鉴模式'}</span>
+          {c&&<><span className="ledger-file">{source.fileName}</span>{source.isSeamlessCoop&&<small>无缝联机</small>}{source.modifiedAt&&<time dateTime={source.modifiedAt}>{timestamp(source.modifiedAt)}</time>}</>}
         </div>
-      </header>
+        <div className="record-actions" aria-label="存档操作" role="group">
+          {!hosted&&<><button type="button" disabled={loading} onClick={onRefresh}><RefreshCw aria-hidden="true" size={15}/>刷新本机存档</button><button type="button" disabled={loading} onClick={onOpenSettings}><FolderCog aria-hidden="true" size={15}/>路径配置</button></>}
+          <button type="button" className="scene-motion-toggle" onClick={onToggleMotion} aria-label={motion?'暂停背景动效':'开启背景动效'} title={motion?'暂停背景动效':'开启背景动效'}>{motion?<Pause size={14}/>:<Play size={14}/>}<span>{motion?'暂停动效':'开启动效'}</span></button>
+        </div>
+      </div>
       <div className={'overview-grid'+(c?'':' without-character')} key={identity} ref={grid}>
         <section className="record-section"><div className="section-title"><h2>{c?'角色能力':'角色档案'}</h2>{c&&<span>Lv. {c.level}</span>}</div>
           {c?<div className="character-page"><dl className="stats-strip">{stats.map(([label,k])=><div className="stat-cell" key={k}><dt>{label}</dt><dd><RecordNumber value={c.stats[k]}/></dd><RecordTrack value={c.stats[k]} total={99}/></div>)}</dl>

@@ -29,6 +29,18 @@ def checks(url,out=None,save=None):
             expect(scope.locator('img.leaflet-image-layer')).to_be_visible(timeout=25000)
             scope.locator('img.leaflet-image-layer').evaluate('(img)=>img.decode()')
             scope.locator('.leaflet-tile').evaluate_all('arr=>Promise.all(arr.map(i=>i.decode().catch(()=>{})))')
+        def wheel_without_focus(scope):
+            canvas=scope.locator('.jm-canvas')
+            canvas.scroll_into_view_if_needed()
+            assert canvas.evaluate('e=>!e.contains(document.activeElement)')
+            box=canvas.bounding_box()
+            backdrop=scope.locator('img.leaflet-image-layer')
+            width=backdrop.bounding_box()['width']
+            page.mouse.move(box['x']+box['width']*.63,box['y']+box['height']*.48)
+            page.mouse.wheel(0,-120)
+            page.wait_for_function('([image,start])=>image.getBoundingClientRect().width>start',
+                arg=[backdrop.element_handle(),width])
+            scope.get_by_role('button',name='地图复位').click()
         def picture(n,loc):
             if out:
                 out.mkdir(exist_ok=True,parents=True);page.mouse.move(0,0);loc.screenshot(path=str(out/(n+'.png')),animations='disabled')
@@ -38,6 +50,7 @@ def checks(url,out=None,save=None):
         button('显示地图').click()
         expect(global_map().locator('.jm-summary')).to_contain_text('/ 2280 项',timeout=25000)
         ready_image(global_map());expect(global_map().locator('.jm-cluster').first).to_be_visible()
+        wheel_without_focus(global_map())
         global_map().locator('.jm-cluster').first.click()
         expect(global_map().locator('.jm-picked')).to_be_visible()
         search('Moonveil')
@@ -51,6 +64,7 @@ def checks(url,out=None,save=None):
         expect(modal()).to_have_accessible_name('名刀月隐的地图')
         expect(modal().locator('.jm-summary')).to_contain_text('1 / 1')
         ready_image(modal())
+        wheel_without_focus(modal())
         marker=modal().get_by_role('button',name='名刀月隐 · 记录位置',exact=True)
         expect(marker).to_be_visible()
         marker.click();expect(modal().locator('.jm-picked')).to_contain_text('名刀月隐')

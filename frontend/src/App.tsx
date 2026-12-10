@@ -13,6 +13,7 @@ import { TopBar } from './components/TopBar';
 import { useColorMode } from './useColorMode';
 import { WorldScenery } from './components/WorldScenery';
 import { OverviewView } from './components/OverviewView';
+import { CoverSaveActions } from './components/ArchiveCover';
 import { JournalView } from './components/JournalView';
 import { AtlasView } from './components/AtlasView';
 import { AdvisorDrawer } from './components/AdvisorDrawer';
@@ -171,6 +172,7 @@ export function App() {
     return '';
   }, [payload, activeView, selectedRegionId, selectedBossId, focusedAchievementId]);
 
+  const saveControls=payload&&<CoverSaveActions payload={payload} loading={loading} onUpload={handleUploadFile} onSlot={handleSelectSlot}/>;
   return (
     <>
       <a className="skip-content" href="#archive-content">跳到主要内容</a>
@@ -218,8 +220,7 @@ export function App() {
                   force: true,
                 })
               }
-              onSelectSlot={handleSelectSlot}
-              onUploadFile={handleUploadFile}
+              saveControls={saveControls}
               onOpenSettings={() => setSettingsOpen(true)}
               onNavigate={(view, filter) => {
                 setAchInitialFilter(filter??'all');
@@ -229,8 +230,8 @@ export function App() {
             />
           ) : activeView === 'achievements' || activeView==='collection' ? (
             catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink}
-              initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} onUpload={handleUploadFile}
-              onSlot={handleSelectSlot} onCollection={()=>setActiveView('collection')} onMap={handleLocateOnMap}
+              initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} saveControls={saveControls}
+              onCollection={()=>setActiveView('collection')} onMap={handleLocateOnMap}
               onAsk={(prompt, achId) => {
                 setFocusedAchievementId(achId);
                 setPendingPrompt(prompt);
@@ -239,6 +240,7 @@ export function App() {
             /> : <div className="jr-blank">{catalogError?<><p>收集目录读取失败。{catalogError}</p><button className="ctrl-btn" onClick={loadCatalog}>重新读取目录</button></>:'正在读取离线收集目录…'}</div>
           ) : (
             <AtlasView
+              saveControls={saveControls}
               regions={payload.regions}
               selectedRegionId={selectedRegionId}
               selectedBossId={selectedBossId}

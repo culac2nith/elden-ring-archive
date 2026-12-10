@@ -1,6 +1,6 @@
 import { hosted } from '../runtime';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, ShieldCheck, Sprout, Trophy, Upload, UserRound, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, Sprout, Trophy, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
 import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, stateLabels, type Status } from '../journalModel';
@@ -18,7 +18,7 @@ type Focus={kind:'entry'|'quest'|'achievement'|'route';id:string;step?:string};
 type Filter='all'|'missing'|'done'|'unknown'|'explored'|'missable';
 interface Props {
   mode:'collection'|'achievements'; catalog:JournalCatalog; payload:SaveAnalysisPayload; edition:Edition;
-  changeEdition:(e:Edition)=>void; loading:boolean; onUpload:(file:File)=>void; onSlot:(n:number)=>void;
+  changeEdition:(e:Edition)=>void; loading:boolean; saveControls:ReactNode;
   onCollection:()=>void; onMap:(id:string,boss?:string|null)=>void; onAsk:(prompt:string,id:string)=>void;
   initial?:'all'|'explored'|'incomplete'|'missable';
   initialMaterials?:boolean;
@@ -40,13 +40,13 @@ function readMarks(key:string|null):Set<string>{
   try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string').map(canonicalMark):[]);}catch{return new Set();}
 }
 interface MaterialSelection { active:boolean; family:string; grade:string }
-function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUpload,onSlot,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen,selection,setSelection}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void;selection:MaterialSelection;setSelection:(v:MaterialSelection)=>void}){
+function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveControls,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen,selection,setSelection}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void;selection:MaterialSelection;setSelection:(v:MaterialSelection)=>void}){
   const achievements=mode==='achievements';
   const [kind,setKind]=useState(!achievements&&selection.active?'material':'all'),[reg,setReg]=useState('all'),[query,setQuery]=useState('');
   const [filter,setFilter]=useState<Filter>(initial==='incomplete'?'missing':initial??'all');
   const [page,setPage]=useState(0),[expanded,setExpanded]=useState<string|null>(null),[fullSet,setFullSet]=useState(false);
   const [focusMap,setFocusMap]=useState<Focus|null>(null);
-  const input=useRef<HTMLInputElement>(null),listTop=useRef<HTMLDivElement>(null);
+  const listTop=useRef<HTMLDivElement>(null);
   const searchRef=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     function shortcut(ev:KeyboardEvent){
@@ -236,10 +236,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
   }
   return <section className="view-panel jr-panel" aria-label={achievements?'全成就':'全收集'}>
     <ArchiveCover kind={achievements?'achievements':'collection'} title={achievements?'全成就':kind==='material'?'强化材料':'全收集'} english={achievements?'Achievements':kind==='material'?'Upgrade materials':'Collection catalogue'}
-      description={achievements?'逐项核对传说收藏、首领与结局，查看达成条件。':kind==='material'?'按等级查看强化用量、拾取路线与铃珠。':'按地区查找装备、人物支线与地牢。'} actions={<>
-      <div className="jr-save">{payload.slots.length>0&&<label><UserRound size={15}/><select aria-label="当前角色" value={payload.selectedSlotIndex} disabled={loading} onChange={e=>onSlot(Number(e.target.value))}>{payload.slots.map(c=><option value={c.slotIndex} key={c.slotIndex}>{c.name} · Lv.{c.level} · 槽位 {c.slotIndex+1} · {journeyLabel(c.ngPlus)}</option>)}</select></label>}
-      <button type="button" disabled={loading} onClick={()=>input.current?.click()}><Upload size={14}/>{loading?'读取中…':'导入存档'}</button><input aria-label="导入无缝联机或本体存档" hidden ref={input} type="file" accept=".co2,.sl2,.bak" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f);e.target.value='';}}/></div>
-      {!payload.currentCharacter&&<span className="cover-privacy"><ShieldCheck size={14}/>{hosted?'存档仅在浏览器内读取':'只读导入游戏存档'}</span>}</>}/>
+      description={achievements?'逐项核对传说收藏、首领与结局，查看达成条件。':kind==='material'?'按等级查看强化用量、拾取路线与铃珠。':'按地区查找装备、人物支线与地牢。'} actions={saveControls}/>
     <div className="jr-wrapper"><div className="jr-editionbar"><div className="jr-editions" role="group" aria-label="游戏内容">{(['base','dlc'] as const).map(x=><button key={x} type="button" aria-pressed={edition===x} onClick={()=>{if(edition!==x)changeEdition(x);}}>{x==='base'?<Sprout size={17}/>:<MoonStar size={16}/>}<span>{x==='base'?'游戏本体':'黄金树幽影 DLC'}</span></button>)}</div>
       {counts.total>0&&<div className="jr-meter"><span>{payload.currentCharacter?'角色进度':'图鉴收录'}</span><b>{payload.currentCharacter?counts.checked+' / ':''}{counts.total}</b>{payload.currentCharacter?<span className="jr-track"><i style={{width:(counts.checked/counts.total*100)+'%'}}/></span>:<span>项</span>}</div>}
     </div>

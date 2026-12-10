@@ -45,18 +45,16 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
   useEffect(()=>{
     if(!el.current)return;
     const m=L.map(el.current,{crs:L.CRS.Simple,attributionControl:false,zoomControl:false,minZoom:0,maxZoom:7,
-      zoomSnap:.25,zoomDelta:1,scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,
+      zoomSnap:.25,zoomDelta:1,scrollWheelZoom:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,
       maxBounds:bounds(shell).pad(.05),maxBoundsViscosity:.9}).setView([-128,128],1);
     m.createPane('journalBackdrop').style.zIndex='190';
     map.current=m;setInstance(m);
     const root=el.current;
     const focusWithoutScroll=()=>{if(!root.contains(document.activeElement))root.focus({preventScroll:true});};
-    const focusWheel=()=>m.scrollWheelZoom.enable();
-    const leave=(e:FocusEvent)=>{if(!root.contains(e.relatedTarget as Node|null))m.scrollWheelZoom.disable();};
-    root.addEventListener('mousedown',focusWithoutScroll,true);root.addEventListener('focusin',focusWheel);root.addEventListener('focusout',leave);
+    root.addEventListener('mousedown',focusWithoutScroll,true);
     const resize=new ResizeObserver(()=>m.invalidateSize({pan:false,debounceMoveend:true}));resize.observe(root);
     const changed=()=>setLevel(m.getZoom());m.on('zoomend',changed);
-    return ()=>{resize.disconnect();root.removeEventListener('mousedown',focusWithoutScroll,true);root.removeEventListener('focusin',focusWheel);root.removeEventListener('focusout',leave);m.off('zoomend',changed);m.remove();map.current=null;previousFit.current='';};
+    return ()=>{resize.disconnect();root.removeEventListener('mousedown',focusWithoutScroll,true);m.off('zoomend',changed);m.remove();map.current=null;previousFit.current='';};
   },[]);
   useEffect(()=>{
     if(!instance)return;
