@@ -188,7 +188,6 @@ export function analyzeSave(kb: KnowledgeBase, source: SaveSourceInfo, save?: Pa
       matches(definition, category, false) ||
       (rule?.type === 'max_upgrade' && selected?.hasMaxWeapon === true) ||
       ((rule?.type === 'event_flag_any' || rule?.type === 'event_flag') && rule.eventFlagIds.some(hasFlag)) ||
-      (id === 'roundtable_hold' && hasFlag(104)) ||
       (category === 'boss' && ((global !== undefined && hasFlag(global)) ||
         defeatedAchievements.has(id) || (!!primaryBossId && bosses.get(primaryBossId)?.defeated === true)));
     const isCollection = category.startsWith('legendary_');

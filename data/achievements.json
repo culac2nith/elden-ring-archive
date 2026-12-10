@@ -844,7 +844,7 @@
     "checkRule": {
       "type": "event_flag_any",
       "eventFlagIds": [
-        104,
+        105,
         71190
       ],
       "itemIds": []
@@ -857,7 +857,7 @@
         "regionName": "宁姆格福北",
         "bossId": null,
         "graceId": null,
-        "eventFlagId": 104,
+        "eventFlagId": 105,
         "itemIds": [],
         "missable": false,
         "missableWarning": null,

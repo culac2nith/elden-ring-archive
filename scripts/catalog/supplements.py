@@ -177,11 +177,29 @@ Enraged Divine Beast|roundtable|圆桌厅堂，以舞狮的追忆兑换
     q=items[id]={'id':id,'kind':'quest','part':part,'name':name,'enName':en,'locations':[],'steps':[]}
     if warn:q['warning']=warn
    else:
-    fields=(raw+'||||||').split('|');r,p,title,flags,ending,goods=fields[:6]
+    fields=raw.split('|')
+    assert 3<=len(fields)<=8,raw
+    r,p,title,flags,ending,goods,confirms,manual=(fields+['']*8)[:8]
     assert r in regions,r
     step={'id':q['id']+'-'+str(len(q['steps'])+1),'region':r,'place':p,'name':title}
-    if flags:step['flags']=list(map(int,flags.split(',')))
-    if goods:step['goods']=list(map(int,goods.split(',')))
+    if flags:
+     for alternative in flags.split(','):
+      if alternative.startswith('!'):
+       step.setdefault('unlessFlags',[]).append(int(alternative[1:]))
+       continue
+      if alternative.startswith('first:'):
+       step.setdefault('firstJourneyFlags',[]).append(int(alternative[6:]))
+       continue
+      numbers=list(map(int,alternative.split('&')))
+      if len(numbers)==1:step.setdefault('flags',[]).append(numbers[0])
+      else:step.setdefault('flagGroups',[]).append(numbers)
+    if goods.startswith('first-ash:'):step['firstJourneySpirit']=int(goods.removeprefix('first-ash:'))
+    elif goods:step['goods']=list(map(int,goods.split(',')))
+    if confirms:
+     earlier=[int(n) for n in confirms.split(',')]
+     assert all(1<=n<=len(q['steps']) for n in earlier),step['id']
+     step['confirms']=[q['steps'][n-1]['id'] for n in earlier]
+    if manual:step['manualNote']=manual
     if ending:
      step['terminal']=True
      if '·' in ending:step['branch']=ending.split('·')[1]

@@ -7,6 +7,8 @@
 | [Elden Ring Automatic Checklist](https://github.com/CyberGiant7/Elden-Ring-Automatic-Checklist/tree/be4060d21f4d88bb437bedf76c2a1b06a62590ac/assets/json) | 可获得的装备、魔法、骨灰、可调整的防具、制作笔记和铃珠。过滤未使用物品，重复出现的同一编号只收录一次。 |
 | [Elden Ring Compass 的游戏参数](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/data/src/generated) | 物品分类、失色武器强化材料、敌人掉落、419 个赐福及首领事件。 |
 | [Elden Ring Compass 的 NPC 事件资料](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/apps/web/src/lib/quests/lines) | 核对对话、领取奖励与分支事件的含义。支线采用本项目编写的中文阶段摘要。 |
+| [ESDLang 对话脚本（v0.5.1 附件）](https://github.com/thefifthmatt/ESDLang/releases/tag/v0.5.1)与[对话事件编号](https://soulsmods.github.io/elden-ring-eventparam/) | 核对见面、交付、回访和商店对话实际写入的标记，区分选项出现与玩家作出选择。 |
+| [大锅与圆桌事件](https://github.com/Grimrukh/soulstruct/blob/065ffea031ac1c124e258f0f264a2b91d035ba5a/src/soulstruct/eldenring/events/vanilla/common.evs.py)与[艾尼尔·伊利姆战斗脚本](https://github.com/Grimrukh/soulstruct/blob/065ffea031ac1c124e258f0f264a2b91d035ba5a/src/soulstruct/eldenring/events/vanilla/m20_01_00_00.evs.py) | 梅琳娜辨认圆桌到访（105 或赐福 71190）以及两种点火选择（111 / 1054539200 与 112 / 1054539201）。蕾妲决战采用胜利记录 7625、胜利后的 20019256 或蕾妲的遗物记录。 |
 | [SoulsRandomizers 的地点和拾取记录](https://github.com/thefifthmatt/SoulsRandomizers/tree/f59da2306fe78564e2a0dd479d781bd02b5efb80/diste/Base) | 从原版物品位置读取所属区域、附近赐福、战利品组合与一次性事件编号。程序不随机化游戏。 |
 | [Elden Ring Unpacked Msg](https://github.com/HigorFr/Elden-Ring-Unpacked-msg/tree/4c9b6171e1820af9d3a75a740fd8a9ebe1e806ff/Xml_msg) | 按游戏编号匹配简体中文名与英文名，只提取名称。 |
 | [Roundtable Hold 分类清单](https://github.com/RoundtableHold/roundtablehold.github.io/tree/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists) | 补核可刷取装备的地点与套装组成，并从获取说明中核对参考地标。 |

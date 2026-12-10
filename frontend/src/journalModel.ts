@@ -1,5 +1,5 @@
 import type { AchievementEntry, AchievementStepItem, SaveAnalysisPayload } from '@shared/contract';
-import type { EntryKind, JournalCatalog, JournalEntry, JournalLocation } from '@shared/journal';
+import type { EntryKind, Evidence, JournalCatalog, JournalEntry, JournalLocation } from '@shared/journal';
 import {endings,isEnding} from '../../shared/endings.ts';
 
 export const kindNames: Record<EntryKind,string> = {
@@ -10,8 +10,13 @@ export const achievementNames: Record<AchievementEntry['category'],string> = {
   legendary_weapons:'传说武器', legendary_ashes:'传说骨灰', legendary_spells:'传说魔法与祷告', legendary_talismans:'传说护符',
   boss:'首领', ending:'结局', progression:'流程与强化',
 };
-export type Status = 'held'|'flag'|'history'|'manual'|'open'|'unknown'|'static'|'complete';
-export const done = (s:Status) => ['held','flag','history','manual','complete'].includes(s);
+export type Status = Evidence|'history'|'manual'|'unknown'|'untracked'|'static'|'complete';
+export const stateLabels:Record<Status,string> = {
+  held:'已持有', flag:'存档已确认', inferred:'后续事件已证实', excluded:'本周目已走另一分支',
+  conflict:'分支记录冲突', untracked:'需手动核对', history:'其他存档已确认', manual:'已补记',
+  open:'未完成', unknown:'待确认', static:'未导入存档', complete:'已完成',
+};
+export const done = (s:Status) => ['held','flag','inferred','history','manual','complete'].includes(s);
 export const normalize = (s:string) => s.normalize('NFKC').toLowerCase().replace(/【/g,'[').replace(/】/g,']').replace(/[’‘']/g,'').replace(/[·・‐‑–—-]/g,'').replace(/\s+/g,'');
 export function searchText(text:string, query:string) {
   const hay=normalize(text);
@@ -27,12 +32,15 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
   const regionNames=new Map(catalog.regions.map(r=>[r.id,r.name+' '+r.enName]));
   const ng=payload.currentCharacter?.ngPlus??payload.currentCharacter?.journeySnapshot??'unverified';
   const confirmed=payload.journal?.states??{};
+  const manualSteps=new Set(catalog.entries.flatMap(e=>e.steps?.filter(s=>s.manualNote
+    && !((s.firstJourneyFlags?.length || s.firstJourneySpirit!==undefined) && ng===0)).map(s=>s.id)??[]));
   function state(id:string):Status {
     if(!payload.currentCharacter) return 'static';
     const auto=confirmed[id];
-    if(auto==='held'||auto==='flag')return auto;
+    if(auto==='held'||auto==='flag'||auto==='inferred'||auto==='excluded')return auto;
     if(marks.has(manualKey(id,ng)))return 'manual';
-    return auto==='open'?'open':'unknown';
+    if(auto==='open'||auto==='conflict')return auto;
+    return manualSteps.has(id)?'untracked':'unknown';
   }
   function entry(e:JournalEntry):Status {
     const own=state(e.id); if(done(own)||own==='static')return own;
@@ -41,7 +49,11 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
       const bosses=e.finalBosses?.length?e.finalBosses:e.bosses;
       if(bosses?.length){const s=bosses.map(state);return s.every(done)?'complete':s.includes('open')?'open':'unknown';}
     }
-    if(e.kind==='quest'&&e.steps?.some(s=>s.terminal&&done(state(s.id))))return 'complete';
+    if(e.kind==='quest'){
+      const ends=e.steps?.filter(s=>s.terminal)??[];
+      if(ends.some(s=>done(state(s.id))))return 'complete';
+      if(ends.some(s=>state(s.id)==='conflict'))return 'conflict';
+    }
     return own;
   }
   function stepId(a:AchievementEntry,s:AchievementStepItem){return s.collectionId??canonicalMark('as-'+a.id+'-'+s.id);}

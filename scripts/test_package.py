@@ -24,6 +24,9 @@ def check():
                     try:html=client.open(base,timeout=1).read().decode();break
                     except OSError:time.sleep(.12)
                 else:raise RuntimeError('The packaged site did not start')
+                probe=urllib.request.Request(base+'/api/health',method='HEAD')
+                with client.open(probe,timeout=4) as response:
+                    assert re.fullmatch('[0-9a-f]{64}',response.headers.get('X-Archive-Revision',''))
                 for url in re.findall(r'(?:src|href)="(/assets/[^"]+)"',html):
                     assert len(client.open(base+url,timeout=4).read())>100,url
                 for name in ('bg-snow-bridge.png','bg-eternal-city.jpg'):

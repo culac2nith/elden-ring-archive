@@ -26,6 +26,7 @@ import type { ParsedSave } from './saveParser.ts';
 
 export interface ServerOptions {
   root?: string;
+  launchRevision?: string;
   appData?: string;
   savePath?: string;
   configFile?: string;
@@ -374,6 +375,12 @@ export function createBackend(options: ServerOptions = {}) {
     const params = url.searchParams;
     if (pathname.startsWith('/api/') && request.method === 'OPTIONS') {
       response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
+      response.end();
+      return;
+    }
+    if (request.method === 'HEAD' && pathname === '/api/health') {
+      if (options.launchRevision) response.setHeader('X-Archive-Revision', options.launchRevision);
+      response.writeHead(200, { 'Cache-Control': 'no-store' });
       response.end();
       return;
     }

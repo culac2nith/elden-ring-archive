@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, ShieldCheck, Sprout, Trophy, Upload, UserRound, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
-import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, type Status } from '../journalModel';
+import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, stateLabels, type Status } from '../journalModel';
 import {journeyLabel} from '../../../shared/endings';
 import {entryTarget, questTarget, trophyTarget, materialRouteTarget, type MapTarget} from '../journalMapModel';
 import { editionEntry, entriesForEdition, materialOrder, materialGrade, materialSearch, materialAliases } from '../materialModel';
@@ -23,7 +23,6 @@ interface Props {
   initial?:'all'|'explored'|'incomplete'|'missable';
   initialMaterials?:boolean;
 }
-const stateLabels:Record<Status,string>={held:'已持有',flag:'存档已确认',history:'其他存档已确认',manual:'已补记',open:'未完成',unknown:'待确认',static:'未导入存档',complete:'已完成'};
 const orderedKinds=['quest','dungeon','material','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
 const PAGE=30;
 const collectionSections=[['探索',['quest','dungeon','boss','grace']],['物品',['material','tear','cookbook','key']],['装备与法术',['weapon','shield','armor','talisman','ash','spirit','sorcery','incantation']]] as const;
@@ -34,7 +33,7 @@ function EntryName({name,english,context}:{name:string;english:string;context:st
   </span>;
 }
 function Evidence({s,label}:{s:Status;label?:string}){
-  return <span className={'jr-state '+(done(s)?'yes':s)}>{done(s)?<Check size={13}/>:s==='unknown'?<CircleHelp size={13}/>:<i/>}{label??stateLabels[s]}</span>;
+  return <span className={'jr-state '+(done(s)?'yes':s)}>{done(s)?<Check size={13}/>:['unknown','untracked','conflict'].includes(s)?<CircleHelp size={13}/>:<i/>}{label??stateLabels[s]}</span>;
 }
 function readMarks(key:string|null):Set<string>{
   if(!key)return new Set();
@@ -85,9 +84,10 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
     setMarkState({profile:storage,values:next});
   }
   function controls(id:string,s:Status,others:string[]=[]){
-    return <span className="jr-check"><Evidence s={s}/>{storage&&(s==='unknown'||s==='open'||s==='manual')&&<button type="button" disabled={loading} onClick={()=>mark(id,others)}>{s==='manual'?'撤销补记':'手动确认'}</button>}</span>;
+    const editable=['unknown','open','untracked','conflict','manual'].includes(s);
+    return <span className="jr-check"><Evidence s={s}/>{storage&&editable&&<button type="button" disabled={loading} onClick={()=>mark(id,others)}>{s==='manual'?'撤销补记':'手动确认'}</button>}</span>;
   }
-  function accepts(s:Status){return filter==='done'?done(s):filter==='missing'?!done(s):filter==='unknown'?s==='unknown':true;}
+  function accepts(s:Status){return filter==='done'?done(s):filter==='missing'?!done(s):filter==='unknown'?['unknown','untracked','conflict'].includes(s):true;}
   const results=useMemo(()=>{
     if(achievements||!entries.length)return [];
     return entries.filter(e=>{
@@ -177,10 +177,11 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,onUploa
         record={st==='manual'&&model.state(e.id)!=='manual'?<Evidence s={st}/>:controls(e.id,st)}/>
       :e.kind==='quest'?<>
         {e.id==='q-ranni-the-witch'&&payload.currentCharacter&&<p className="jr-note">{payload.journal.ranniInOtherSave?'同一角色的其他存档已确认菈妮支线终点。下列步骤仍按这份存档逐项核对。':'下列步骤按这份存档逐项核对。为菈妮戴上戒指后，还需要在终战选择召唤她，才会达成「星星时代」。'}</p>}
+        {e.id==='q-melina'&&payload.journal?.erdtreeBurned&&terminals.every(t=>model.state(t.id)==='unknown')&&<p className="jr-note">存档已记录黄金树燃烧。点火者仍需核对。</p>}
         <p className="jr-detail-title">支线步骤{terminals.length>1?' · 完成任一结局即可':''}</p>
         <ol className="jr-steps">{e.steps?.map(t=><li key={t.id}>
-          <div><strong>{t.name}</strong><small>{names.get(t.region)}　{t.place}</small>{t.branch&&<em>{t.branch}</em>}{mapLink(t.name,{kind:'quest',id:e.id,step:t.id})}</div>
-          {t.terminal&&!done(model.state(t.id))&&terminals.some(v=>v.id!==t.id&&model.state(v.id)==='flag')?<span className="jr-state">本周目已走另一分支</span>:controls(t.id,model.state(t.id),t.terminal?terminals.filter(v=>v!==t).map(v=>v.id):[])}
+          <div><strong>{t.name}</strong><small>{names.get(t.region)}　{t.place}</small>{t.branch&&<em>{t.branch}</em>}{t.manualNote&&<small>{t.manualNote}</small>}{mapLink(t.name,{kind:'quest',id:e.id,step:t.id})}</div>
+          {controls(t.id,model.state(t.id),t.terminal?terminals.filter(v=>v!==t).map(v=>v.id):[])}
         </li>)}</ol>
       </>:e.kind==='dungeon'?<>
         {e.discovery&&<div className="jr-fact"><span>入口赐福</span>{controls(e.discovery,model.state(e.discovery))}</div>}
