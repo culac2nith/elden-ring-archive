@@ -76,7 +76,7 @@ def check_scenery(page, image):
     assert scene.evaluate("""img=>{
         const r=img.getBoundingClientRect();
         return img.naturalWidth>0 && img.alt==='' && getComputedStyle(img).objectFit==='cover'
-          && getComputedStyle(img.parentElement).position==='fixed'
+          && img.currentSrc.endsWith('.webp') && getComputedStyle(img.closest('.world-scenery')).position==='fixed'
           && Math.abs(r.x)<1 && Math.abs(r.y)<1 && Math.abs(r.width-innerWidth)<1 && Math.abs(r.height-innerHeight)<1;
     }"""),page.viewport_size
     expect(page.locator('.cover-plate, .brand-sigil, .record-stamp, .brand svg, .archive-cover img')).to_have_count(0)

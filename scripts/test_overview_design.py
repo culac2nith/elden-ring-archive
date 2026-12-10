@@ -161,9 +161,10 @@ def check(url,save,desktop,pictures):
                     colors.append(p.locator('.record-section').evaluate("e=>getComputedStyle(e).backgroundImage"))
                     expect(p.locator('.urgent-banner')).to_be_visible()
                     check_silver(p)
-                    check_landscape(p,theme=='雪原云海')
                     if theme=='雪原云海':check_type(p)
                     if desktop:screenshot(p,pictures,'概览-'+theme)
+                if w in (1440,390):
+                    check_landscape(p,theme=='雪原云海')
                 if desktop and w==390 and theme=='永恒星空':screenshot(p,pictures,'概览-手机')
             p.set_viewport_size({'width':1440,'height':900})
         assert colors[0]!=colors[1] and all('linear-gradient' in s for s in colors)

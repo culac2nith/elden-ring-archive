@@ -9,12 +9,12 @@ const front=resolve(root,'frontend'), out=resolve(root,'docs');
 const result=spawnSync(process.execPath,[resolve(front,'node_modules/vite/bin/vite.js'),'build','--mode','pages'],{cwd:front,stdio:'inherit'});
 if(result.status!==0)process.exit(result.status??1);
 const {journal,...atlas}=await loadKnowledgeBase(resolve(root,'data'));
-await Promise.all([mkdir(resolve(out,'data'),{recursive:true}),mkdir(resolve(out,'assets/backgrounds'),{recursive:true})]);
+await mkdir(resolve(out,'data'),{recursive:true});
 await Promise.all([
   cp(resolve(root,'assets/achievements'),resolve(out,'assets/achievements'),{recursive:true}),
   cp(resolve(root,'assets/maps'),resolve(out,'assets/maps'),{recursive:true}),
   cp(resolve(root,'assets/journal-map'),resolve(out,'assets/journal-map'),{recursive:true}),
-  ...['bg-eternal-city.jpg','bg-snow-bridge.png','bg-snow-bridge.jpg'].map(n=>cp(resolve(root,'assets/backgrounds',n),resolve(out,'assets/backgrounds',n))),
+  cp(resolve(root,'assets/backgrounds'),resolve(out,'assets/backgrounds'),{recursive:true}),
   writeFile(resolve(out,'data/collection.json'),JSON.stringify(journal)),
   writeFile(resolve(out,'data/atlas.json'),JSON.stringify(atlas)),
   writeFile(resolve(out,'.nojekyll'),''),

@@ -29,8 +29,11 @@ def check(archive_path=None):
                     assert re.fullmatch('[0-9a-f]{64}',response.headers.get('X-Archive-Revision',''))
                 for url in re.findall(r'(?:src|href)="(/assets/[^"]+)"',html):
                     assert len(client.open(base+url,timeout=4).read())>100,url
-                for name in ('bg-snow-bridge.png','bg-eternal-city.jpg'):
-                    assert client.open(base+'/assets/backgrounds/'+name,timeout=4).read()==(root/'assets/backgrounds'/name).read_bytes(),name
+                backgrounds=root/'assets/backgrounds'
+                assert len(list(backgrounds.glob('*.webp')))==16
+                for image in backgrounds.iterdir():
+                    with client.open(base+'/assets/backgrounds/'+image.name,timeout=6) as response:
+                        assert response.read()==image.read_bytes(),image.name
                 for style in ('normal','italic'):
                     asset,=(work/'frontend/dist/assets').glob('gelasio-latin-'+style+'-*.woff2')
                     assert client.open(base+'/assets/'+asset.name,timeout=4).read()==asset.read_bytes(),style

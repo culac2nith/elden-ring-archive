@@ -3,8 +3,15 @@ import type {ThemeAtmosphere} from '@shared/contract';
 import {siteAsset} from '../runtime';
 
 interface Props {theme:ThemeAtmosphere; overview:boolean; motion:boolean;}
+
+function imageCandidates(prefix:string, widths:number[]) {
+  return widths.map(width => `${prefix}-${width}.webp ${width}w`).join(', ');
+}
+
 export function WorldScenery({theme,overview,motion}:Props){
   const scene=useRef<HTMLDivElement>(null),landscape=useRef<HTMLImageElement>(null),canvas=useRef<HTMLCanvasElement>(null);
+  const eternal=theme==='eternal';
+  const photoBase=siteAsset('assets/backgrounds/'+(eternal?'bg-eternal-city':'bg-snow-bridge'));
   useEffect(()=>{
     const node=scene.current,photo=landscape.current,surface=canvas.current;
     if(!overview||!motion||!node||!photo||!surface)return;
@@ -84,13 +91,15 @@ export function WorldScenery({theme,overview,motion}:Props){
     };
   },[theme,overview,motion]);
   return <div className={'world-scenery'+(overview?' scenery-overview':'')} aria-hidden="true" ref={scene}>
-    <svg width="0" height="0" className="landscape-filter" aria-hidden="true" focusable="false">
-      <defs><filter id="landscape-detail" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feConvolveMatrix order="3" kernelMatrix="0 -.18 0  -.18 1.72 -.18  0 -.18 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
-      </filter></defs>
-    </svg>
-    <img ref={landscape} className="world-landscape" alt="" draggable={false} fetchPriority="high"
-      src={siteAsset(theme==='eternal'?'assets/backgrounds/bg-eternal-city.jpg':'assets/backgrounds/bg-snow-bridge.png')}/>
+    <picture className="scenery-picture">
+      <source type="image/webp" media="(max-aspect-ratio: 1/1)" sizes="100vh"
+        srcSet={imageCandidates(photoBase+'-square',[1280,2560,3840])}/>
+      {/* Cover scales a wide image by height below 16:9, including on high-density displays. */}
+      <source type="image/webp" sizes="(min-aspect-ratio: 16/9) 100vw, 177.8vh"
+        srcSet={imageCandidates(photoBase,[1920,2560,3840,5120,eternal?7680:7516])}/>
+      <img ref={landscape} className="world-landscape" alt="" draggable={false} fetchPriority="high"
+        src={photoBase+(eternal?'.jpg':'.png')}/>
+    </picture>
     {overview&&motion&&<canvas className="scene-particles" ref={canvas}/>}
   </div>;
 }

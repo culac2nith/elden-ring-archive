@@ -16,9 +16,9 @@
 .theme-btn{height:30px;}.theme-btn[aria-pressed=true]{background:var(--scene-control-hi);color:var(--scene-name);box-shadow:inset 0 0 0 1px var(--scene-detail);}.theme-btn:not([aria-pressed=true]):hover,.ai-trigger-btn:hover{background:var(--scene-hover);color:var(--scene-name);}
 .ai-trigger-btn{height:36px;padding:7px 8px;border:1px solid var(--scene-edge-hi);color:var(--foil);}.topbar :focus-visible,.archive-cover :focus-visible{outline-color:var(--scene-highlight);}
 .world-scenery{--scene-x:0px;--scene-y:0px;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#243041;}
-.landscape-filter{position:absolute;pointer-events:none;}
-.world-landscape{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 44%;user-select:none;filter:url("#landscape-detail") contrast(1.12);}
-[data-theme=eternal] .world-landscape{object-position:50% 42%;filter:url("#landscape-detail") contrast(1.04) brightness(1.055);}
+.scenery-picture{position:absolute;inset:0;display:block;}
+.world-landscape{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 44%;user-select:none;}
+[data-theme=eternal] .world-landscape{object-position:50% 42%;}
 .world-scenery::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(10 18 27 / .32),transparent 52%),linear-gradient(0deg,rgb(10 17 26 / .2),transparent 44%);}
 .app-shell::after{content:'';position:fixed;inset:0;z-index:21;pointer-events:none;background:url('../art/scene-grain.svg') repeat;opacity:.037;mix-blend-mode:soft-light;}
 .scenery-overview::after{z-index:1;background:radial-gradient(ellipse at 60% 40%,transparent 52%,rgb(3 8 14 / .36) 100%),linear-gradient(90deg,rgb(11 18 25 / .36),rgb(11 18 25 / .15) 30%,transparent 58%);}

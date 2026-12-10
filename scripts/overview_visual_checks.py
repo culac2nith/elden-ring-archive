@@ -36,30 +36,25 @@ def check_type(page):
 
 def check_landscape(page, snow):
     photo = page.locator('.world-landscape')
-    photo.evaluate('i=>i.decode()')
-    assert photo.evaluate('i=>[i.naturalWidth,i.naturalHeight]') == ([1879,1057] if snow else [1920,1080])
-    src = photo.get_attribute('src')
-    assert src.endswith('bg-snow-bridge.png' if snow else 'bg-eternal-city.jpg')
+    current = photo.evaluate('async i=>{await i.decode();return i.currentSrc}')
+    assert current.endswith('.webp') and ('bg-snow-bridge-' if snow else 'bg-eternal-city-') in current
+    assert photo.evaluate("i=>getComputedStyle(i).filter==='none'")
     assert page.locator('.cover-copy').evaluate("e=>getComputedStyle(e,'::before').backdropFilter==='none'")
-    # Measure edges of the bridge, foreground stonework and city, without the interface over them.
+    # Compare low-frequency color and framing to the source at the same cover crop.
     hide = page.add_style_tag(content='.app-shell>:not(.world-scenery){visibility:hidden!important}.app-shell::after,.world-scenery::after{display:none!important}')
     def shot():
-        return Image.open(BytesIO(page.screenshot(animations='disabled'))).convert('L')
-    def detail(im, box):
-        crop = im.crop(box)
-        w, h = crop.size
-        pairs = [(crop.crop((0,0,w-1,h)),crop.crop((1,0,w,h))), (crop.crop((0,0,w,h-1)),crop.crop((0,1,w,h)))]
-        return sum(ImageStat.Stat(ImageChops.difference(a,b)).mean[0] for a,b in pairs)
+        return Image.open(BytesIO(page.screenshot(animations='disabled'))).convert('RGB').resize((96,60),Image.Resampling.LANCZOS)
     try:
-        current = shot()
-        photo.evaluate("e=>e.style.filter='none'")
-        if snow:
-            photo.evaluate("async e=>{e.src=e.src.replace('.png','.jpg');await e.decode()}")
-        previous = shot()
-        boxes = [(750,240,1040,420),(270,620,630,825)] if snow else [(820,320,1110,510),(870,515,1200,745)]
-        ratios = [detail(current,b)/max(.001,detail(previous,b)) for b in boxes]
-        assert min(ratios) > 1.04, ratios
-        print('Landscape edge detail vs previous rendering', 'snow' if snow else 'stars', [round(r,2) for r in ratios], flush=True)
+        rendered = shot()
+        photo.evaluate("""async (img,filter)=>{
+            const ref=new Image();
+            ref.id='original-landscape-reference';ref.src=img.src;
+            ref.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:100';
+            ref.style.objectPosition=getComputedStyle(img).objectPosition;ref.style.filter=filter;
+            await ref.decode();document.body.append(ref);
+        }""",'contrast(1.12)' if snow else 'contrast(1.04) brightness(1.055)')
+        error = ImageStat.Stat(ImageChops.difference(rendered,shot())).mean
+        assert max(error)<4,(current,error)
     finally:
-        photo.evaluate("async(e,src)=>{e.style.removeProperty('filter');e.setAttribute('src',src);await e.decode()}",src)
+        page.evaluate("document.getElementById('original-landscape-reference')?.remove()")
         hide.evaluate('e=>e.remove()')
