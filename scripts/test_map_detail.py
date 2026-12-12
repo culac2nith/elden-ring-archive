@@ -68,6 +68,40 @@ def check_touch_tap_after_pan(page, stage, boss):
     page.locator('.tactic-back').tap()
 
 
+def check_buildings(page, stage, touch):
+    switch=page.get_by_role('button',name='建筑 18',exact=True)
+    expect(switch).to_have_attribute('aria-pressed','true')
+    markers=stage.locator('.marker-building')
+    church=stage.get_by_role('button',name='艾雷教堂 · 建筑',exact=True)
+    expect(church.locator('img')).to_have_attribute('src',re.compile('/buildings/church.png$'))
+    if touch:
+        church.tap()
+    else:
+        church.hover()
+    tip=stage.locator('.building-name')
+    expect(tip).to_have_text('艾雷教堂')
+    village=stage.get_by_role('button',name='水唤村 · 建筑',exact=True)
+    village.press('Enter')
+    expect(tip).to_have_text('水唤村')
+    village.press('Escape')
+    expect(tip).to_have_count(0)
+    other=stage.locator('.marker-boss,.marker-grace').count()
+    stage.get_by_role('button',name='放大',exact=True).click()
+    plane=stage.locator('.map-plane')
+    pan_from(page,stage,plane,'.marker-building')
+    before=plane.bounding_box()
+    switch.click()
+    expect(markers).to_have_count(0)
+    expect(switch).to_have_attribute('aria-pressed','false')
+    expect(stage.locator('.marker-boss,.marker-grace')).to_have_count(other)
+    assert plane.bounding_box()==before
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('.building-toggle')).to_have_attribute('aria-pressed','false')
+    expect(markers).to_have_count(0)
+    page.locator('.building-toggle').click()
+    expect(markers.first).to_be_visible()
+
+
 def make_sample(path):
     js = """import {writeFileSync} from 'node:fs';
 import {buildSyntheticSave} from './backend/tests/fixtures.ts';
@@ -81,6 +115,7 @@ def check(url, pictures=None):
     host=urlparse(url).netloc
     assert urlparse(url).hostname in ('localhost','127.0.0.1','culac2nith.github.io')
     regions=json.loads((ROOT/'data/regions.json').read_bytes())
+    buildings=json.loads((ROOT/'data/atlasBuildings.json').read_bytes())
     warm=next(g['name'] for g in json.loads((ROOT/'data/graces.json').read_bytes()) if g['eventFlagId']==76118)
     if pictures:pictures.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw,chromium(pw) as browser,tempfile.TemporaryDirectory() as td:
@@ -109,9 +144,21 @@ def check(url, pictures=None):
                 assert not stage.locator('.atlas-tile-error').count()
                 return int(tiles.get_attribute('data-native-level'))
             def show(n):rail.get_by_role('button',name=re.compile(n)).click()
+            show('宁姆格福北')
+            check_buildings(p,stage,dpr==2)
             if dpr==1:
                 for reg in regions:
                     show(reg['name']);tile_check(reg['id'])
+                    records=buildings[reg['id']]
+                    expect(p.locator('.building-toggle')).to_have_text('建筑 '+str(len(records)))
+                    icons=stage.locator('.marker-building img')
+                    expect(icons).to_have_count(len(records))
+                    assert icons.evaluate_all("""async imgs=>{
+                      await Promise.all(imgs.map(img=>img.decode()));
+                      return imgs.every(img=>!img.draggable && img.naturalWidth>=100 && img.naturalHeight>=100);
+                    }""")
+                    actual=icons.evaluate_all("imgs=>imgs.map(img=>img.src.split('/').pop())")
+                    assert actual==[item['icon']+'.png' for item in records]
             show('宁姆格福北');base=tile_check('limgrave_north')
             check_wheel(p,stage)
             check_images(stage)
@@ -181,7 +228,7 @@ def check(url, pictures=None):
                         select.select_option(next(v for v in values if v!=select.input_value()))
             assert not bad,bad[:4]
             ctx.close()
-    print('Passed: 10 calibrated maps, real grace sprites, zoom, native terrain at 1x/2x and two independent synthetic save slots.')
+    print('Passed: 10 calibrated maps, building toggle, artwork, names, marker drag, graces, zoom, 1x/2x terrain and two save slots.')
 
 
 if __name__=='__main__':

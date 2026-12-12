@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {analyzeSave,loadKnowledgeBase} from '../../backend/src/analyzer.ts';
 import {createJournalModel} from '../src/journalModel.ts';
 import {defaultLayer,entryTarget,layers,questTarget,regionBox,spatialResults,trophyTarget,type MapIndex} from '../src/journalMapModel.ts';
-import {atlasTiles,densityShift,nearbyGraces,regionFrame,tileFile} from '../src/mapTerrain.ts';
+import {atlasSheet,atlasTiles,densityShift,nearbyGraces,regionFrame,tileFile} from '../src/mapTerrain.ts';
 
 const root=join(import.meta.dirname,'../..'),dir=join(root,'assets/journal-map');
 const [kb,raw]=await Promise.all([loadKnowledgeBase(join(root,'data')),readFile(join(dir,'index.json'),'utf8')]);
@@ -79,6 +79,36 @@ test('all regional atlas graces use their recorded position and game flag, inclu
   const graces=atlas.regions.flatMap(r=>r.graces);
   assert.equal(graces.find(g=>g.enName==="Warmaster's Shack")?.eventFlagId,76118);
   assert.equal(graces.find(g=>g.enName==='Impassable Greatbridge')?.eventFlagId,76417);
+});
+
+test('building markers and existing routes share a frame, including towers beyond the old crop',async()=>{
+  const icons=new Set<string>(), ids=new Set<string>();
+  for (const region of atlas.regions) {
+    const sheet=atlasSheet(region.id);
+    assert.ok(sheet.frame && sheet.buildings.length,region.id);
+    const [l,t,r,b]=sheet.frame.box;
+    const [left,top,right,bottom]=regionFrame(region.id)!.box;
+    assert.ok(Math.abs(l+sheet.left*(r-l)-left)<.0001 && Math.abs(sheet.width*(r-l)-(right-left))<.0001);
+    assert.ok(Math.abs(t+sheet.top*(b-t)-top)<.0001 && Math.abs(sheet.height*(b-t)-(bottom-top))<.0001);
+    for (const point of sheet.buildings) {
+      assert.ok(!ids.has(point.id) && point.name && point.x>=0 && point.x<=100 && point.y>=0 && point.y<=100,point.id);
+      ids.add(point.id);
+      icons.add(point.icon+'.png');
+      const ref=db.points[point.id];
+      if (ref) {
+        assert.equal(ref[0],sheet.frame.layer);
+        assert.ok(Math.abs(l+(r-l)*point.x/100-ref[1])<.001 && Math.abs(t+(b-t)*point.y/100-ref[2])<.001,point.name);
+      }
+    }
+  }
+  assert.equal(ids.size,144);
+  assert.equal(icons.size,46);
+  assert.deepEqual(icons,new Set(await readdir(join(dir,'buildings'))));
+  for (const file of icons) {
+    const image=await readFile(join(dir,'buildings',file));
+    assert.equal(image.toString('ascii',1,4),'PNG',file);
+    assert.ok(image.readUInt32BE(16)>=100 && image.readUInt32BE(20)>=100 && image[25]===6,file);
+  }
 });
 
 test('native terrain follows screen density, zoom and viewport; overlapping graces separate when zoomed',()=>{

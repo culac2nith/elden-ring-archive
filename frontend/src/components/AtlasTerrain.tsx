@@ -1,12 +1,12 @@
 import {useMemo} from 'react';
-import {atlasTiles,regionFrame,tileFile} from '../mapTerrain';
+import {atlasTiles,tileFile,type Frame} from '../mapTerrain';
 import {siteAsset} from '../runtime';
 
 interface Props{
+  frame:Frame|undefined;
   region:string;plane:{width:number;height:number};stage:{w:number;h:number};pan:{x:number;y:number};density:number;onError:()=>void;
 }
-export function AtlasTerrain({region,plane,stage,pan,density,onError}:Props){
-  const frame=regionFrame(region);
+export function AtlasTerrain({region,frame,plane,stage,pan,density,onError}:Props){
   const plan=useMemo(()=>frame?atlasTiles(frame,plane,{width:stage.w,height:stage.h},pan,density):null,[frame,plane,stage,pan,density]);
   if(!frame||!plan)return null;
   return <div className="atlas-native-tiles" aria-hidden="true" data-region={region} data-native-level={plan.level}>

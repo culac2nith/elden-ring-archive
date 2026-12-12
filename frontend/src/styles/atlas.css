@@ -11,3 +11,13 @@
 .route-pill-hud button{flex:none;border:0;border-left:1px solid var(--map-edge);padding:2px 0 2px 8px;background:none;color:var(--scene-highlight);font-size:.78rem;font-weight:650;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;}
 .atlas-wheel-hint{font-size:.76rem;}
 @media(hover:none){.atlas-wheel-hint{display:none;}}
+
+.atlas-map-sheet {container-type:inline-size;}
+@container (max-width:440px) {
+  .atlas-map-head {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 4px;}
+  .atlas-map-head h2 {grid-row:1;grid-column:1/-1;padding-right:102px;}
+  .map-floating-controls {display:contents;}
+  .map-toggle-btn {justify-content:center;padding-inline:2px;white-space:nowrap;}
+  .map-floating-controls .capsule-sep {display:none;}
+  .map-floating-controls .hide-switch {grid-row:1;grid-column:2/-1;justify-self:end;}
+}

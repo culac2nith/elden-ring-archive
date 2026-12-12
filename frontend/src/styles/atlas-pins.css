@@ -11,6 +11,7 @@
 }
 
 .map-base-img {
+  position: absolute;
   display: block;
   width: 100%;
   height: 100%;
@@ -44,6 +45,69 @@
   z-index: 8;
   pointer-events: none;
 }
+
+.map-original-markers {position:absolute;inset:0;}
+.compact-pins .marker-grace,.compact-pins .marker-grace img,
+.compact-pins .marker-boss {width:19px;height:19px;}
+.compact-pins .marker-boss.tier-main {width:21px;height:21px;}
+.building-toggle img {object-fit:contain;}
+.building-toggle:not(.active) img {filter:grayscale(1);opacity:.65;}
+.marker-building {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  pointer-events:auto;
+  border:0;
+  padding:0;
+  background:transparent;
+}
+.marker-building img {
+  position:relative;
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:contain;
+  pointer-events:none;
+  filter:drop-shadow(0 0 1px #fff4d3) drop-shadow(0 1px 2px #110e09cf);
+}
+.marker-building i {
+  position:absolute;
+  left:50%;
+  top:50%;
+  height:1px;
+  background:#fff2c4;
+  box-shadow:0 0 2px #171207;
+  transform-origin:0 50%;
+  pointer-events:none;
+}
+.marker-building i::after {
+  content:'';
+  position:absolute;
+  right:-2px;
+  top:-2px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:#fff2c4;
+  box-shadow:0 0 0 1px #443a29;
+}
+.marker-building:focus-visible {outline-color:#fff;z-index:23;}
+.marker-building:focus-visible img {transform:scale(1.24);}
+@media (hover:hover) {
+  .marker-building:hover {z-index:23;}
+  .marker-building:hover img {transform:scale(1.24);}
+}
+.map-markers-layer .building-name {
+  bottom:auto;
+  max-width:180px;
+  width:max-content;
+  white-space:normal;
+  transform:translate(-50%,-100%);
+  font:700 .9rem/1.45 var(--font-name);
+  text-align:center;
+  border-color:var(--map-edge);
+  background:var(--map-glass);
+}
+.map-markers-layer .building-name.below {transform:translateX(-50%);}
 
 /* Refined Boss Medallion Markers */
 .marker-boss {

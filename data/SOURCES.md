@@ -33,3 +33,5 @@
 
 高清底图保留上游原生第 4 至 6 级图像。最高一级每层为 16,384 × 16,384 像素。十张旧分区图与世界图层的对应范围记录在 `shared/atlasFrames.json`。需要重新校准时可用 OpenCV、NumPy 与 Pillow 运行 `python scripts/catalog/register_atlas.py`，再用 `python scripts/catalog/align_graces.py` 将舆图赐福对齐到清单的游戏事件与地图坐标。王城和灰城的同名赐福按游戏阶段分别核对，普通物品的参考赐福不提供该物品的拾取证明。
 
+`atlasBuildings.json` 按舆图分区整理了 144 处建筑。编号以 A 开头的点来自地表，B 来自地下。坐标沿用清单地图的世界坐标，取自 [er-guide 的 Locations 记录](https://github.com/aether-auto/er-guide/tree/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/scripts/cache/map)。中文名按游戏 PlaceName 表核对，同名地下遗迹附方位。病村、白金村、壶村等分别使用各自的[游戏地标图标](https://eldenring.wiki.gg/wiki/Map/Icons#Landmarks)。
+

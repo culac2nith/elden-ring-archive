@@ -4,7 +4,8 @@ import { ArrowLeft, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-reac
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 import {AtlasTerrain} from './AtlasTerrain';
-import {nearbyGraces} from '../mapTerrain';
+import {BuildingPins,buildingIcon} from './BuildingPins';
+import {atlasSheet,nearbyGraces} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
 
@@ -21,6 +22,7 @@ interface AtlasViewProps {
 }
 
 const initialView = {zoom:1, x:0, y:0};
+const buildingsKey = 'elden_archive_atlas_buildings';
 const minZoom = .85, maxZoom = 2.8;
 function zoomAt(view:typeof initialView, requested:number, x=0, y=0) {
   const zoom = Math.max(minZoom,Math.min(maxZoom,requested));
@@ -43,6 +45,13 @@ export function AtlasView({
 }: AtlasViewProps) {
   const [showBosses, setShowBosses] = useState(true);
   const [showGraces, setShowGraces] = useState(true);
+  const [showBuildings,setShowBuildings]=useState(()=>{
+    try {return localStorage.getItem(buildingsKey)!=='off';} catch {return true;}
+  });
+  function toggleBuildings() {
+    setShowBuildings(!showBuildings);
+    try {localStorage.setItem(buildingsKey,showBuildings?'off':'on');} catch {/* In-memory selection. */}
+  }
   const [hideDefeated, setHideDefeated] = useState(false);
   const [hoveredBossId, setHoveredBossId] = useState<string | null>(null);
   const [hoveredGrace, setHoveredGrace] = useState<GracePoint | null>(null);
@@ -100,12 +109,14 @@ export function AtlasView({
     return () => ro.disconnect();
   }, [region?.id]);
 
-  const planeDims = useMemo(() => {
+  const sheet=useMemo(()=>atlasSheet(region?.id??''),[region?.id]);
+  const sheetDims = useMemo(() => {
     const mapW = region?.mapWidth || 760;
     const mapH = region?.mapHeight || 421;
-    const ratio = mapW / mapH;
+    const ratio = (mapW/sheet.width) / (mapH/sheet.height);
     const maxW = Math.max(100, stageSize.w - 28);
-    const maxH = Math.max(100, stageSize.h - 50);
+    // Keep the lower edge of the tall Liurnia sheet clear of the zoom controls.
+    const maxH = Math.max(100, stageSize.h - (stageSize.w<520 && ratio<1 ? 96 : 50));
     let w = maxW;
     let h = w / ratio;
     if (h > maxH) {
@@ -113,7 +124,11 @@ export function AtlasView({
       w = h * ratio;
     }
     return { width: Math.round(w*zoom), height: Math.round(h*zoom) };
-  }, [region, stageSize, zoom]);
+  }, [region, sheet, stageSize, zoom]);
+  const planeDims=useMemo(()=>({
+    width:sheetDims.width*sheet.width, height:sheetDims.height*sheet.height
+  }),[sheet,sheetDims]);
+  const compactPins=showBuildings && stageSize.w<520 && zoom<1.5;
 
   const graceGroups=useMemo(()=>nearbyGraces(region?.graces??[],planeDims),[region,planeDims]);
   const graceState=(g:GracePoint)=>playerLevel===null?'赐福':!graceFlagsReadable?'点亮状态未知':g.unlocked?'已点亮':'未点亮';
@@ -157,6 +172,22 @@ export function AtlasView({
     }
     return offsets;
   }, [visibleBosses, planeDims]);
+
+  const occupied=useMemo(()=>{
+    const pins:{x:number;y:number}[]=[];
+    const add=(point:{x:number;y:number},dx=0,dy=0)=>pins.push({
+      x:sheet.left*sheetDims.width+point.x*planeDims.width/100+dx,
+      y:sheet.top*sheetDims.height+point.y*planeDims.height/100+dy,
+    });
+    if (showGraces) for (const group of graceGroups) {
+      add(group.find(g=>g.id===selectedBoss?.activeRoute?.originGraceId)??group[0]);
+    }
+    if (showBosses) for (const boss of visibleBosses) {
+      const offset=bossPinOffsets.get(boss.id);
+      add(boss,offset?.dx,offset?.dy);
+    }
+    return pins;
+  },[sheet,sheetDims,planeDims,showGraces,graceGroups,selectedBoss,showBosses,visibleBosses,bossPinOffsets]);
 
   // Real-time Guidance of Grace curved particle trail + Boss pulse on map FX canvas
   useEffect(() => {
@@ -361,7 +392,7 @@ export function AtlasView({
   const zoomBy=(step:number)=>setView(current=>zoomAt(current,current.zoom+step));
 
   const cover=<ArchiveCover kind="atlas" title="交界地舆图" english="World atlas"
-    description="选择地区，在地图上查看首领、赐福与行进路线。" actions={saveControls}/>;
+    description="选择地区，查看建筑、首领、赐福与行进路线。" actions={saveControls}/>;
   if (!region) {
     return (
       <section className="view-panel atlas-view">{cover}<p className="atlas-inner" role="status">正在加载交界地舆图数据…</p></section>
@@ -425,6 +456,15 @@ export function AtlasView({
               <span>赐福点 {region.graceTotal}</span>
             </button>
 
+            <button
+              type="button"
+              className={`map-toggle-btn building-toggle${showBuildings ? ' active' : ''}`}
+              aria-pressed={showBuildings} onClick={toggleBuildings}
+            >
+              <img src={buildingIcon('village')} alt="" width={23} height={16} draggable={false}/>
+              <span>建筑 {sheet.buildings.length}</span>
+            </button>
+
             <span className="capsule-sep" />
 
             <button
@@ -467,8 +507,8 @@ export function AtlasView({
           <div
             className="map-plane" data-zoom={zoom}
             style={{
-              width: planeDims.width,
-              height: planeDims.height,
+              width: sheetDims.width,
+              height: sheetDims.height,
               transform: `translate(${view.x}px, ${view.y}px)`,
             }}
           >
@@ -476,13 +516,17 @@ export function AtlasView({
               src={siteAsset(region.mapImageUrl)}
               alt={region.name}
               className="map-base-img"
+              style={sheet.inset}
               draggable={false}
             />
-            <AtlasTerrain region={region.id} plane={planeDims} stage={stageSize} pan={view} density={density} onError={()=>setTileFailure(region.id)}/>
+            <AtlasTerrain region={region.id} frame={sheet.frame} plane={sheetDims} stage={stageSize} pan={view} density={density} onError={()=>setTileFailure(region.id)}/>
             <div className="map-parchment-rim" />
-            <canvas ref={fxCanvasRef} className="map-fx-canvas" />
+            <canvas ref={fxCanvasRef} className="map-fx-canvas" style={sheet.inset} />
 
-            <div className="map-markers-layer">
+            <div className={'map-markers-layer'+(compactPins?' compact-pins':'')}>
+              {showBuildings && <BuildingPins key={region.id} buildings={sheet.buildings} occupied={occupied}
+                compact={compactPins} plane={sheetDims} stage={stageSize} pan={view}/>}
+              <div className="map-original-markers" style={sheet.inset}>
               {showGraces &&
                 graceGroups.map((group) => {
                   const grace=group.find(g=>g.id===selectedBoss?.activeRoute?.originGraceId)??group[0];
@@ -555,6 +599,7 @@ export function AtlasView({
                     </button>
                   );
                 })}
+              </div>
             </div>
           </div>
 
