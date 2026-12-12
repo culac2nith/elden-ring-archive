@@ -29,5 +29,8 @@ export default defineConfig(({mode})=>({
   build: {
     outDir: mode==='pages'?'../docs':'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {manualChunks(id) {if (id.endsWith('/data/wikiLinks.json')) return 'wiki-index';}},
+    },
   },
 }));

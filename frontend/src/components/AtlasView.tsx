@@ -8,6 +8,7 @@ import {BuildingPins,buildingIcon} from './BuildingPins';
 import {atlasSheet,nearbyGraces} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
+import {WikiLink} from './WikiLink';
 
 interface AtlasViewProps {
   saveControls: ReactNode;
@@ -681,8 +682,8 @@ export function AtlasView({
 
               <div className="roster-list">
                 {visibleBosses.map((boss) => (
+                  <div key={boss.id} className="roster-entry">
                   <button
-                    key={boss.id}
                     type="button"
                     className={`roster-row${boss.defeated ? ' defeated' : ''}${hoveredBossId === boss.id ? ' hovered' : ''}`}
                     onMouseEnter={() => setHoveredBossId(boss.id)}
@@ -702,6 +703,8 @@ export function AtlasView({
                       <span className="roster-pill night">夜间</span>
                     ) : null}
                   </button>
+                  <WikiLink subject={boss} variant="roster"/>
+                  </div>
                 ))}
               </div>
             </>
@@ -723,6 +726,7 @@ export function AtlasView({
                 </div>
                 <h2 ref={tacticsTitle} tabIndex={-1} className="tactic-title">{selectedBoss.name}</h2>
                 <div className="tactic-meta" lang="en">{selectedBoss.enName}</div>
+                <WikiLink subject={selectedBoss}/>
               </div>
 
               <div className="tactic-block">

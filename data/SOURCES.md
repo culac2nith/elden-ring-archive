@@ -1,5 +1,15 @@
 # 收集目录的数据来源
 
+## 中文 Wiki 索引
+
+`wikiLinks.json` 按收集条目、成就和舆图首领的固定编号关联资料。中文页面标题来自[艾尔登法环 BWIKI](https://wiki.biligame.com/eldenring/首页)的页面目录、[游戏文本](https://wiki.biligame.com/eldenring/文本一览)、[任务线](https://wiki.biligame.com/eldenring/任务线目录)和[敌人数据](https://wiki.biligame.com/eldenring/小怪一览)。部分敌人对应的页面名使用怪物编号。收集物保留等级与变体，角色、同名首领、骨灰和赐福按不同的编号选择页面。
+
+缺少合适中文页面时，站内词条使用本项目的地点、攻略、奖励和成就条件。原文链接对应 [Eldenpedia](https://eldenring.wiki.gg/) 的主题条目、[成就](https://eldenring.wiki.gg/wiki/Achievements_and_Trophies)或[赐福图集](https://eldenring.wiki.gg/wiki/Sites_of_Grace)。同名赐福按地区及王城阶段区分。实景图按需从图集加载并链接到各自的文件说明页，游戏画面版权归 FromSoftware 和 Bandai Namco 所有。部分首领、地牢另附 [Elden Ring Helper 简体中文图鉴](https://eldenring-helper.woofy.blog/zh-CN/)。相关词条用于查阅，不能证明角色已获得物品或完成事件。
+
+新增或更换条目时，核对实际页面标题，并运行 `node --test frontend/tests/wiki.test.ts` 检查索引覆盖和条目对应关系。
+
+## 游戏资料
+
 `collection.json` 随程序离线提供。游戏内的名称、编号、事件标记与坐标属于对应的游戏资料。目录只使用检索和进度判断需要的事实字段，没有收录完整的游戏文本或转载攻略段落。
 
 | 来源 | 本项目的用途 |

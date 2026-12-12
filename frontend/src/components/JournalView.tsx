@@ -11,6 +11,7 @@ import { MaterialFilters, MaterialDetails } from './MaterialDetails';
 import { ArchiveCover } from './ArchiveCover';
 import { AchievementSource, type SourceActions } from './AchievementSource';
 import { CatalogGlyph } from './CatalogGlyph';
+import { WikiLink } from './WikiLink';
 import '../styles/journal.css';
 const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
 const MapDialog=lazy(()=>import('./JournalMap').then(m=>({default:m.MapDialog})));
@@ -164,6 +165,18 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
   function mapLink(label:string,focus:Focus,quick=false){
     return <button type="button" className={quick?'jr-quick-map':'jr-link jr-open-map'} aria-label={'显示「'+label+'」的地图'} title={'显示「'+label+'」的地图'} onClick={()=>setFocusMap(focus)}><MapPin size={quick?16:13} aria-hidden="true"/><span>{quick?'地图':'显示地图'}</span></button>;
   }
+  const wikiContext={byId:model.byId,names,regions:payload.regions};
+  function rowActions(subject:JournalEntry|AchievementEntry){
+    const focus:Focus={kind:'category' in subject?'achievement':'entry',id:subject.id};
+    return <div className="jr-row-actions">
+      <WikiLink subject={subject} variant="quick" context={wikiContext} onMap={()=>setFocusMap(focus)}/>
+      {mapLink(subject.name,focus,true)}
+    </div>;
+  }
+  function itemWiki(id:string){
+    const item=model.byId.get(id);
+    return item&&<WikiLink subject={item} context={wikiContext} onMap={()=>setFocusMap({kind:'entry',id})}/>;
+  }
   function turn(n:number){setPage(n);setExpanded(null);listTop.current?.scrollIntoView({block:'start'});}
   const options=achievements?Object.entries(achievementNames):orderedKinds.map(k=>[k,kindNames[k]]);
   const sectionNames=new Map(options.map(([id,n])=>[id,n]));
@@ -174,7 +187,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
     return <div className="jr-details">
       {e.warning&&<p className="jr-warning">{e.warning}</p>}
       {e.material?<MaterialDetails key={e.id} entry={e} region={reg} names={names} character={!!payload.currentCharacter} partial={payload.journal?.materialRouteCounts} stock={payload.journal?.materialStock?(payload.journal.materialStock[e.id]??{bag:0,chest:0}):undefined}
-        bell={model.byId.get(e.material.bellId??'')} bellMap={()=>mapLink(model.byId.get(e.material!.bellId!)!.name,{kind:'entry',id:e.material!.bellId!})}
+        bell={model.byId.get(e.material.bellId??'')} bellMap={()=>{const id=e.material!.bellId!;return <>{mapLink(model.byId.get(id)!.name,{kind:'entry',id})}{itemWiki(id)}</>;}}
         routeMap={r=>mapLink(r.place,{kind:'route',id:e.id,step:r.id})} routeDone={r=>done(model.state(r.id))}
         routeControl={r=>{const s=model.state(r.id),n=payload.journal?.materialRouteCounts?.[r.id];return s==='static'?null:<span className="jr-check"><Evidence s={s} label={n&&s!=='manual'?('存档已取 '+n+' / '+r.quantity):undefined}/>{storage&&s!=='flag'&&<button type="button" disabled={loading} onClick={()=>mark(r.id)}>{s==='manual'?'撤销地点补记':'标记此处已取齐'}</button>}</span>;}}
         record={st==='manual'&&model.state(e.id)!=='manual'?<Evidence s={st}/>:controls(e.id,st)}/>
@@ -187,11 +200,11 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
           {controls(t.id,model.state(t.id),t.terminal?terminals.filter(v=>v!==t).map(v=>v.id):[])}
         </li>)}</ol>
       </>:e.kind==='dungeon'?<>
-        {e.discovery&&<div className="jr-fact"><span>入口赐福</span>{controls(e.discovery,model.state(e.discovery))}</div>}
-        {(e.bosses??[]).length>0?<><p className="jr-detail-title">地牢首领</p>{e.bosses!.map(id=><div className="jr-fact" key={id}><span><strong className="jr-fact-name">{model.byId.get(id)?.name}</strong>{e.finalBosses?.includes(id)&&<small className="jr-fact-note">通关目标</small>}</span>{controls(id,model.state(id))}</div>)}</>:
+        {e.discovery&&<div className="jr-fact"><span>入口赐福　{itemWiki(e.discovery)}</span>{controls(e.discovery,model.state(e.discovery))}</div>}
+        {(e.bosses??[]).length>0?<><p className="jr-detail-title">地牢首领</p>{e.bosses!.map(id=><div className="jr-fact" key={id}><span><strong className="jr-fact-name">{model.byId.get(id)?.name}</strong>{e.finalBosses?.includes(id)&&<small className="jr-fact-note">通关目标</small>}　{itemWiki(id)}</span>{controls(id,model.state(id))}</div>)}</>:
         <div className="jr-fact"><span>{e.subtype==='锻造遗迹'?'调查最深处的祭坛':'探索终点'}</span>{controls(e.id,st)}</div>}
         <p className="jr-detail-title">地牢奖励 <span>{(e.rewards??[]).filter(id=>done(model.state(id))).length} / {(e.rewards??[]).length}</span></p>
-        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small lang="en">{item.enName}</small>{mapLink(item.name,{kind:'entry',id})}</div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
+        {e.rewards?.length?<ul className="jr-steps">{e.rewards.map(id=>{const item=model.byId.get(id);return item?<li key={id}><div><strong>{item.name}</strong><small lang="en">{item.enName}</small>{mapLink(item.name,{kind:'entry',id})}{itemWiki(id)}</div>{controls(id,model.state(id))}</li>:null;})}</ul>:<p className="jr-note">此处没有单列的约定范围内奖励。</p>}
       </>:<>
         <p className="jr-detail-title">{e.kind==='grace'?'赐福所在地点':e.kind==='boss'?'首领所在地点':'获取地点'}</p>
         <ul className="jr-places">{e.locations.map((l,i)=><li key={i}><MapPin size={14}/><strong>{l.place||names.get(l.region)}</strong>{l.place&&l.place!==names.get(l.region)&&<span>{names.get(l.region)}</span>}{l.method&&<small>{l.method}</small>}</li>)}</ul>
@@ -208,7 +221,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
         <EntryName name={e.name} english={e.enName} context={[e.subtype??kindNames[e.kind],names.get(local?.region)].filter(Boolean).join('　')}/>
         <span className="jr-side-status">{st==='static'?<small>{e.steps?.length?e.steps.length+' 个步骤':e.kind==='dungeon'?r.length+' 项奖励':e.material?e.material.routes.length+' 条路线':new Set(e.locations.map(l=>l.region+'|'+l.place)).size+' 处地点'}</small>:e.kind==='dungeon'?<><Evidence s={st} label={done(st)?'已通关':st==='open'?'未通关':stateLabels[st]}/><small>奖励 {r.filter(id=>done(model.state(id))).length} / {r.length}</small></>:<Evidence s={st}/>}</span>
         <ChevronDown size={16} className="jr-caret"/>
-      </button>{mapLink(e.name,{kind:'entry',id:e.id},true)}</div>{isOpen&&details(e)}
+      </button>{rowActions(e)}</div>{isOpen&&details(e)}
     </article>;
   }
   function renderTrophy({a,s,matched}:typeof trophyRows[number]){
@@ -223,7 +236,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
           alt="" width={64} height={64} loading="lazy" decoding="async"/>
         <EntryName name={a.name} english={a.enName} context={achievementNames[a.category]}/>
         <span className="jr-side-status">{s==='static'?<small>{a.category.startsWith('legendary_')?'全套 '+a.allSteps.length+' 件':a.allSteps.length?a.allSteps.length+' 项条件':'成就条件'}</small>:<><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>{steam?'角色 ':'全套 '}{a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</>}</span><ChevronDown size={16} className="jr-caret"/>
-      </button>{mapLink(a.name,{kind:'achievement',id:a.id},true)}</div>
+      </button>{rowActions(a)}</div>
       {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}</span>)}</div>}
       {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>
         {s==='steam'&&<p className="jr-note jr-steam-proof">Steam 账号已解锁{unlockTime?' · '+new Date(unlockTime*1000).toLocaleString('zh-CN',{hour12:false}):''}。{!a.unlocked&&'当前角色的存档还不能确认全部条件。'}</p>}
@@ -232,7 +245,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
         {a.missableWarning&&!done(s)&&<p className="jr-warning">{a.missableWarning}</p>}
         {localList&&matched.length<a.allSteps.length&&<button className="jr-link" type="button" onClick={()=>setFullSet(!fullSet)}>{fullSet?'仅看当前匹配':'查看完整清单（'+a.allSteps.length+'）'}</button>}
         <ol className="jr-steps">{showSteps.map(t=>{const linked=t.collectionId?model.byId.get(t.collectionId):null;return <li key={t.id}><div><strong>{t.name}</strong><small>{[...new Set(model.locations(a,t).map(l=>names.get(l.region)??l.place))].join(' / ')}</small>{linked&&<small lang="en">{linked.enName}</small>}<p>{t.route}</p>
-          {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
+          {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{linked&&itemWiki(linked.id)}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
           {controls(model.stepId(a,t),model.step(a,t))}
         </li>;})}</ol>
         {(!steam&&!a.category.startsWith('legendary_')&&a.category!=='boss'&&a.id!=='elden_ring')&&<div className="jr-fact"><span>整项成就</span>{controls('a-'+a.id,s)}</div>}
