@@ -25,6 +25,8 @@ export interface ParsedCharacter {
 }
 
 export interface ParsedSave {
+  /** Only used to match the local Steam stats file. Never included in the API response. */
+  steamAccount?: number;
   characters: ParsedCharacter[];
   confidence: 'verified' | 'partial';
   notes: string[];
@@ -221,6 +223,7 @@ function recoverPlayer(data: Buffer, name: string) {
 export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
   const entries = binder(file);
   const profile = payload(entries[10], profileSize, 10, hashes);
+  const account = profile.readBigUInt64LE(4);
   const marker = profile.subarray(0x1954, 0x195e);
   const hints = Array.from(marker, (active, i) => {
     const offset = 0x195e + i * 0x24c;
@@ -272,7 +275,6 @@ export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
       highestWeaponLevel = Math.max(highestWeaponLevel, level);
       if (level === 25 || (level === 10 && somberWeaponIds.has(base))) hasMaxWeapon = true;
     }
-    const account = profile.readBigUInt64LE(4);
     const header = new TextEncoder().encode('er-journal-v1' + index + player.name + (account ? account.toString() : ''));
     const key = hashes.sha256(header, account ? undefined : data).subarray(0,16);
     characters.push({
@@ -288,7 +290,9 @@ export function decodeSave(file: Buffer, hashes: SaveHashes): ParsedSave {
     });
   }
   if (!knownProfile && characters.length === 0) invalid('无法识别角色槽位概要。');
-  return { characters, confidence: notes.length ? 'partial' : 'verified',
+  const accountId = account - 76561197960265728n;
+  return { characters, steamAccount: accountId>0n && accountId<=0xffffffffn ? Number(accountId) : undefined,
+    confidence: notes.length ? 'partial' : 'verified',
     notes: notes.length ? notes : ['已只读校验 BND4 容器与角色槽位。'] };
 }
 

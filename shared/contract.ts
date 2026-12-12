@@ -206,7 +206,14 @@ export interface OverviewMetrics {
   totalRegionCount: number;
 }
 
+export interface SteamProgress {
+  modifiedAt: string;
+  /** Account-wide unlocks keyed by catalogue ID. Unix seconds, or 0 if the time is unknown. */
+  unlocked: Record<string, number>;
+}
+
 export interface SaveAnalysisPayload {
+  steam?: SteamProgress;
   journal: JournalProgress;
   source: SaveSourceInfo;
   slots: CharacterSlotSummary[];

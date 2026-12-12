@@ -1,5 +1,5 @@
 """Exercise journey, quest and ending UI with the browser offline during save imports."""
-import argparse, contextlib, os, re, subprocess, tempfile
+import argparse, contextlib, os, re, struct, subprocess, tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 from test_pages import local_site, ROOT
@@ -14,6 +14,35 @@ writeFileSync(join(process.argv[1],'old.co2.bak'),buildSyntheticSave([slot(0,0,[
     subprocess.run(['node','--input-type=module','-e',generate,str(folder)],cwd=ROOT,check=True)
     return folder/'current.co2',folder/'old.co2.bak'
 
+def check_steam(page):
+    # The synthetic account owns one ending and a legendary set, across slots.
+    account=76561198000001000-76561197960265728
+    stats=(b'\0cache\0\2crc\0'+struct.pack('<I',1)+b'\x001\0\2data\0'
+           +struct.pack('<I',(1<<2)|(1<<15))+b'\x08\x08\x08')
+    def load(n):
+        page.get_by_role('button',name='导入 Steam 成就').click()
+        page.get_by_label('选择 Steam 成就记录').set_input_files({
+            'name':f'UserGameStats_{n}_1245620.bin','mimeType':'application/octet-stream','buffer':stats})
+    load(account+1)
+    expect(page.locator('.save-notice')).to_contain_text('账号与这份存档不匹配')
+    load(account)
+    expect(page.locator('.jr-meter')).to_contain_text('2 / 42')
+    expect(page.locator('.save-notice')).to_have_count(0)
+    page.locator('.jr-search input').fill('')
+    page.get_by_label('筛选进度').select_option('done')
+    expect(page.locator('.jr-row')).to_have_count(2)
+    expect(page.locator('#jr-row-legendary_ashen_remains .jr-side-status')).to_contain_text('角色 0 / 6')
+    page.get_by_label('筛选进度').select_option('missing')
+    expect(page.locator('.jr-result-title')).to_contain_text('40 项')
+    expect(page.locator('#jr-row-legendary_ashen_remains')).to_have_count(0)
+    page.get_by_label('筛选进度').select_option('all')
+    page.get_by_label('当前角色').select_option('2')
+    expect(page.get_by_label('当前角色')).to_be_enabled()
+    expect(page.locator('#jr-row-age_of_the_stars .jr-state')).to_have_text('Steam 已解锁')
+    page.get_by_role('button',name='当前角色',exact=True).click()
+    expect(page.locator('#jr-row-age_of_the_stars .jr-state')).to_have_text('待确认')
+    page.get_by_role('button',name='Steam 账号',exact=True).click()
+
 def check(url,src,expected,older=None):
     host=urlparse(url).hostname
     assert host in ('127.0.0.1','localhost','culac2nith.github.io')
@@ -26,6 +55,12 @@ def check(url,src,expected,older=None):
         page=ctx.new_page();blocked=[];errors=[];offline=False
         def guard(route):
             r=route.request;u=urlparse(r.url)
+            # Filters and slot changes reveal new lazy-loaded thumbnails. Supply them
+            # from the local build while the browser has no network connection.
+            if offline and u.netloc==urlparse(url).netloc and r.method=='GET' and not u.query and re.fullmatch(
+                    r'/elden-ring-archive/assets/achievements/[a-z_]+\.webp',u.path):
+                route.fulfill(path=ROOT/'assets'/'achievements'/Path(u.path).name)
+                return
             if offline or u.hostname!=host or r.method!='GET' or '/api/' in u.path:
                 blocked.append((r.method,u.path));route.abort()
             else:route.continue_()
@@ -33,7 +68,7 @@ def check(url,src,expected,older=None):
         page.goto(url,wait_until='networkidle')
         nav=page.get_by_role('navigation',name='主导航')
         def go(name):nav.get_by_role('button',name=re.compile(name)).click()
-        def upload(path):page.locator('input[type=file]').set_input_files(str(path))
+        def upload(path):page.get_by_label('导入无缝联机或本体存档').set_input_files(str(path))
         def search(query):page.locator('.jr-search input').fill(query)
         def row(title):return page.locator('.jr-row').filter(has=page.locator('.jr-item-text strong',has_text=re.compile('^'+title+'$')))
         def expand(r):
@@ -53,10 +88,13 @@ def check(url,src,expected,older=None):
             expect(q.locator('.jr-side-status')).to_contain_text('存档已确认')
             upload(src);expect(q.locator('.jr-side-status')).to_contain_text('其他存档已确认')
             expand(q);expect(q.locator('.jr-ending-proof')).to_contain_text('在一周目存档中读取')
+            check_steam(page)
+            upload(older)
+            expect(page.locator('.jr-source-switch')).to_have_count(0)
         assert not blocked,blocked
         assert not errors,errors
         browser.close()
-        print('Passed: overview journeys, ending evidence and current quests across slots. All imports ran offline.')
+        print('Passed: journeys, endings, current quests and offline imports across slots.')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--live');p.add_argument('--save',type=Path)

@@ -10,13 +10,14 @@ export const achievementNames: Record<AchievementEntry['category'],string> = {
   legendary_weapons:'传说武器', legendary_ashes:'传说骨灰', legendary_spells:'传说魔法与祷告', legendary_talismans:'传说护符',
   boss:'首领', ending:'结局', progression:'流程与强化',
 };
-export type Status = Evidence|'history'|'manual'|'unknown'|'untracked'|'static'|'complete';
+export type Status = Evidence|'history'|'manual'|'unknown'|'untracked'|'static'|'complete'|'steam'|'locked';
 export const stateLabels:Record<Status,string> = {
   held:'已持有', flag:'存档已确认', inferred:'后续事件已证实', excluded:'本周目已走另一分支',
   conflict:'分支记录冲突', untracked:'需手动核对', history:'其他存档已确认', manual:'已补记',
   open:'未完成', unknown:'待确认', static:'未导入存档', complete:'已完成',
+  steam:'Steam 已解锁', locked:'未解锁',
 };
-export const done = (s:Status) => ['held','flag','inferred','history','manual','complete'].includes(s);
+export const done = (s:Status) => ['held','flag','inferred','history','manual','complete','steam'].includes(s);
 export const normalize = (s:string) => s.normalize('NFKC').toLowerCase().replace(/【/g,'[').replace(/】/g,']').replace(/[’‘']/g,'').replace(/[·・‐‑–—-]/g,'').replace(/\s+/g,'');
 export function searchText(text:string, query:string) {
   const hay=normalize(text);
@@ -65,6 +66,10 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
   }
   const achStates=new Map<string,Status>();
   for(const a of payload.achievements){
+    if(payload.steam){
+      achStates.set(a.id,Object.hasOwn(payload.steam.unlocked,a.id)?'steam':'locked');
+      continue;
+    }
     let s=state('a-'+a.id);
     if(s!=='static'&&a.endingEvidence)s=a.endingEvidence==='otherSave'?'history':'flag';
     if(s!=='static'&&!done(s)){
@@ -74,7 +79,7 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
     }
     achStates.set(a.id,s);
   }
-  if(payload.currentCharacter&&payload.achievements.length===42&&[...achStates].every(([id,s])=>id==='elden_ring'||done(s)))achStates.set('elden_ring','complete');
+  if(!payload.steam&&payload.currentCharacter&&payload.achievements.length===42&&[...achStates].every(([id,s])=>id==='elden_ring'||done(s)))achStates.set('elden_ring','complete');
   function locations(a:AchievementEntry,s:AchievementStepItem):JournalLocation[]{
     const item=s.collectionId&&byId.get(s.collectionId);
     if(item&&item.locations.length)return item.locations;

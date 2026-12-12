@@ -25,7 +25,7 @@ function RecordTrack({value,total,metric=false}:{value:number;total:number;metri
 export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,saveControls,onOpenSettings,onNavigate}:OverviewViewProps){
   const {source,currentCharacter:c,metrics:m}=payload;
   const metrics=[
-    {label:'本体成就',Icon:Trophy,have:m.achievementsUnlocked,total:m.achievementsTotal,note:c?'已探索地区尚缺 '+m.exploredMissedAchievements+' 项':'按条件查看传说收藏与结局',go:()=>onNavigate('achievements',c?'explored':undefined)},
+    {label:'本体成就',Icon:Trophy,have:m.achievementsUnlocked,total:m.achievementsTotal,note:payload.steam?'Steam 账号 · 已探索地区尚缺 '+m.exploredMissedAchievements+' 项':c?'已探索地区尚缺 '+m.exploredMissedAchievements+' 项':'按条件查看传说收藏与结局',go:()=>onNavigate('achievements',c?'explored':undefined)},
     {label:'区域首领',Icon:Swords,have:m.bossesDefeated,total:m.bossesTotal,note:c?'查找尚未击败的首领':'查看首领位置、打法与掉落',go:()=>onNavigate('atlas')},
     {label:'赐福点亮',Icon:Flame,have:m.gracesUnlocked,total:m.gracesTotal,note:c?'核对赐福与出发路线':'在本体舆图中查找赐福',go:()=>onNavigate('atlas')},
   ];

@@ -23,11 +23,13 @@ import type { CodexOptions } from './codexBridge.ts';
 import { ApiProblem } from './errors.ts';
 import { maxSaveBytes, parseSave } from './saveParser.ts';
 import type { ParsedSave } from './saveParser.ts';
+import { localSteamReader } from './steam.ts';
 
 export interface ServerOptions {
   root?: string;
   launchRevision?: string;
   appData?: string;
+  steamPath?: string;
   savePath?: string;
   configFile?: string;
   knowledgeBase?: KnowledgeBase;
@@ -304,6 +306,7 @@ function repositoryRoot() {
 export function createBackend(options: ServerOptions = {}) {
   const root = options.root ?? repositoryRoot();
   const appData = options.appData ?? process.env.APPDATA;
+  const readSteam = localSteamReader(appData, options.steamPath);
   const envSavePath = options.savePath ?? process.env.ELDEN_RING_SAVE_PATH;
   const configFilePath = options.configFile ?? join(root, 'local-config.json');
   let storedConfigPromise: Promise<StoredLocalConfig> | undefined;
@@ -453,7 +456,10 @@ export function createBackend(options: ServerOptions = {}) {
       const id = params.get('sessionId');
       const [base, snapshot] = await Promise.all([knowledgeBase(),
         id !== null ? uploadSnapshot(id) : localSnapshot(params.get('force') === 'true', params.get('savePath'))]);
-      return send(response, 200, { ok: true, data: analyzeSave(base, snapshot.source, snapshot.parsed, slot) });
+      const data = analyzeSave(base, snapshot.source, snapshot.parsed, slot);
+      // Steam may update independently, even when the save snapshot is cached.
+      if (data.currentCharacter) data.steam = await readSteam(snapshot.parsed.steamAccount, snapshot.source.filePath);
+      return send(response, 200, { ok: true, data });
     }
     if (request.method === 'POST' && pathname === '/api/save/upload') {
       const { fileName, type, bytes, selected } = await receiveUpload(request);
@@ -464,6 +470,7 @@ export function createBackend(options: ServerOptions = {}) {
         sessionId, parserConfidence: parsed.confidence, parserNotes: parsed.notes,
       };
       const result = analyzeSave(await knowledgeBase(), source, parsed, slotNumber(params.get('slotIndex')) ?? selected);
+      if (result.currentCharacter) result.steam = await readSteam(parsed.steamAccount, null);
       for (const [id, entry] of uploads) if (Date.now() >= entry.expires) uploads.delete(id);
       if (uploads.size >= 4) uploads.delete(uploads.keys().next().value!);
       uploads.set(sessionId, { snapshot: { source, parsed }, expires: Date.now() + uploadLifetime });

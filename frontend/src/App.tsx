@@ -1,5 +1,6 @@
 import { hosted } from './runtime';
 import { withJourneyHistory } from './journeyHistory';
+import { achievementView } from './achievementProgress';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   AdvisorFocusContext,
@@ -43,7 +44,9 @@ export function App() {
   const requestId=useRef(0);
   const loadCatalog=useCallback(async()=>{setCatalogError('');const res=await fetchJournal();if(res.ok)setCatalog(res.data);else setCatalogError(res.error.message);},[]);
 
-  const [payload, setPayload] = useState<SaveAnalysisPayload | null>(null);
+  const [record, setPayload] = useState<SaveAnalysisPayload | null>(null);
+  const [useSteam,setUseSteam] = useState(true);
+  const payload=useMemo(()=>record && achievementView(record,useSteam),[record,useSteam]);
   const [health, setHealth] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -117,6 +120,40 @@ export function App() {
     loadAutoSave({ force: false });
   }, [loadAutoSave,loadCatalog]);
 
+  // Recheck the local files after returning from the game. A slot change or
+  // a new import always wins over an outstanding background request.
+  const previousView=useRef(activeView);
+  useEffect(()=>{
+    const viewChanged=previousView.current!==activeView;
+    previousView.current=activeView;
+    if(hosted || loading || !record?.currentCharacter ||
+       (activeView!=='overview' && activeView!=='achievements'))return;
+    const request=requestId.current;
+    let disposed=false, busy=false;
+    async function refresh(current:SaveAnalysisPayload) {
+      if(document.hidden || busy || request!==requestId.current)return;
+      busy=true;
+      const result=await fetchAutoSave({slotIndex:current.selectedSlotIndex,sessionId:current.source.sessionId});
+      busy=false;
+      if(disposed || request!==requestId.current || !result.ok)return;
+      const next=result.data;
+      if(next.journal.profileKey!==current.journal.profileKey || next.source.fileType!==current.source.fileType)return;
+      if(next.source.modifiedAt!==current.source.modifiedAt || next.steam?.modifiedAt!==current.steam?.modifiedAt)
+        setPayload(withJourneyHistory(next));
+    }
+    const onReturn=()=>void refresh(record);
+    if(viewChanged)onReturn();
+    window.addEventListener('focus',onReturn);
+    document.addEventListener('visibilitychange',onReturn);
+    const timer=window.setInterval(onReturn,30000);
+    return ()=>{
+      disposed=true;
+      window.removeEventListener('focus',onReturn);
+      document.removeEventListener('visibilitychange',onReturn);
+      window.clearInterval(timer);
+    };
+  },[record,activeView,loading]);
+
   const handleThemeChange = (next: ThemeAtmosphere) => {
     setTheme(next);
   };
@@ -135,10 +172,26 @@ export function App() {
     const res = await uploadSaveFile(file);
     if(request!==requestId.current)return;
     if (res.ok) {
+      setUseSteam(true);
       setPayload(withJourneyHistory(res.data));
     } else {
       setErrorBanner(`导入失败（${res.error.code}）：${res.error.message}`);
     }
+    setLoading(false);
+  };
+
+  const handleSteamFile = async(file:File) => {
+    if(!hosted || !record?.source.sessionId)return;
+    const request=++requestId.current;
+    setLoading(true);
+    setErrorBanner(null);
+    const api=await import('./hostedApi');
+    const res=await api.openSteamStats(file,record.source.sessionId,record.selectedSlotIndex);
+    if(request!==requestId.current)return;
+    if(res.ok){
+      setPayload(withJourneyHistory(res.data));
+      setUseSteam(true);
+    }else setErrorBanner(res.error.message);
     setLoading(false);
   };
 
@@ -231,6 +284,8 @@ export function App() {
           ) : activeView === 'achievements' || activeView==='collection' ? (
             catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink}
               initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} saveControls={saveControls}
+              steamAvailable={!!record?.steam} onSteamMode={setUseSteam} onSteamFile={handleSteamFile}
+              onRefresh={()=>loadAutoSave({force:true,slotIndex:payload.selectedSlotIndex,sessionId:payload.source.sessionId})}
               onCollection={()=>setActiveView('collection')} onMap={handleLocateOnMap}
               onAsk={(prompt, achId) => {
                 setFocusedAchievementId(achId);

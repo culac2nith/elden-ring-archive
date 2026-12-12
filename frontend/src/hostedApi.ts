@@ -3,6 +3,7 @@ import type { JournalCatalog } from '@shared/journal';
 import type { WorkerOp, SaveReply, SaveMessage } from './hostedTypes';
 import { siteAsset } from './runtime';
 import { importSaveType } from '../../shared/saveFile';
+import { maxStatsBytes } from '../../shared/steamStats';
 
 let worker: Worker | undefined, seq=0;
 const pending=new Map<number,(result:ApiResponse<SaveAnalysisPayload>)=>void>();
@@ -25,7 +26,7 @@ function run(op:WorkerOp):Promise<ApiResponse<SaveAnalysisPayload>> {
       }
       pending.set(id,resolve);
       const msg:SaveMessage={id,site:new URL(siteAsset(''),document.baseURI).href,op};
-      worker.postMessage(msg,op.type==='import'?[op.bytes]:[]);
+      worker.postMessage(msg,'bytes' in op?[op.bytes]:[]);
     } catch { pending.delete(id); resolve(failure('无法启动浏览器存档解析程序。')); }
   });
 }
@@ -38,6 +39,12 @@ export async function journal():Promise<ApiResponse<JournalCatalog>> {
 }
 export function select(opts?:{slotIndex?:number;sessionId?:string|null}){
   return run(opts?.sessionId?{type:'select',sessionId:opts.sessionId,slotIndex:opts.slotIndex}:{type:'static'});
+}
+export async function openSteamStats(file:File,sessionId:string,slotIndex:number):Promise<ApiResponse<SaveAnalysisPayload>>{
+  if(!/^UserGameStats_\d+_1245620\.bin$/i.test(file.name)||file.size>maxStatsBytes)
+    return failure('请选择艾尔登法环的 UserGameStats_数字_1245620.bin 文件。');
+  try{return await run({type:'steam',sessionId,slotIndex,fileName:file.name,modifiedAt:file.lastModified,bytes:await file.arrayBuffer()});}
+  catch{return failure('无法读取 Steam 成就文件。');}
 }
 export async function openFile(file:File):Promise<ApiResponse<SaveAnalysisPayload>>{
   const ext=importSaveType(file.name);
