@@ -1,10 +1,12 @@
 import { hosted, siteAsset } from '../runtime';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Crosshair, Minus, Plus, Swords, Sparkles } from 'lucide-react';
+import { ArrowLeft, Crosshair, Minus, Plus, Swords, Sparkles, UserRound } from 'lucide-react';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 import {AtlasTerrain} from './AtlasTerrain';
 import {BuildingPins,buildingIcon} from './BuildingPins';
+import {NpcPins} from './NpcPins';
+import {placeBuildings} from '../mapPinLayout';
 import {atlasSheet,nearbyGraces} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
@@ -23,7 +25,18 @@ interface AtlasViewProps {
 }
 
 const initialView = {zoom:1, x:0, y:0};
-const buildingsKey = 'elden_archive_atlas_buildings';
+function useMapLayer(key:string,initial:boolean) {
+  const [enabled,setEnabled]=useState(()=>{
+    try {
+      const value=localStorage.getItem(key);
+      return value===null?initial:value==='on';
+    } catch {return initial;}
+  });
+  return [enabled,()=>{
+    setEnabled(!enabled);
+    try {localStorage.setItem(key,enabled?'off':'on');} catch {/* In-memory selection. */}
+  }] as const;
+}
 const minZoom = .85, maxZoom = 2.8;
 function zoomAt(view:typeof initialView, requested:number, x=0, y=0) {
   const zoom = Math.max(minZoom,Math.min(maxZoom,requested));
@@ -46,13 +59,9 @@ export function AtlasView({
 }: AtlasViewProps) {
   const [showBosses, setShowBosses] = useState(true);
   const [showGraces, setShowGraces] = useState(true);
-  const [showBuildings,setShowBuildings]=useState(()=>{
-    try {return localStorage.getItem(buildingsKey)!=='off';} catch {return true;}
-  });
-  function toggleBuildings() {
-    setShowBuildings(!showBuildings);
-    try {localStorage.setItem(buildingsKey,showBuildings?'off':'on');} catch {/* In-memory selection. */}
-  }
+  const [showBuildings,toggleBuildings]=useMapLayer('elden_archive_atlas_buildings',true);
+  const [showNpcs,toggleNpcs]=useMapLayer('elden_archive_atlas_npcs',false);
+  const [npcId,setNpcId]=useState('');
   const [hideDefeated, setHideDefeated] = useState(false);
   const [hoveredBossId, setHoveredBossId] = useState<string | null>(null);
   const [hoveredGrace, setHoveredGrace] = useState<GracePoint | null>(null);
@@ -94,6 +103,7 @@ export function AtlasView({
     }
     dragRef.current=null;
     setView(initialView);
+    setNpcId('');
     setHoveredBossId(null);
     setHoveredGrace(null);
   }, [selectedRegionId, region?.id]);
@@ -129,7 +139,17 @@ export function AtlasView({
   const planeDims=useMemo(()=>({
     width:sheetDims.width*sheet.width, height:sheetDims.height*sheet.height
   }),[sheet,sheetDims]);
-  const compactPins=showBuildings && stageSize.w<520 && zoom<1.5;
+  const compactPins=(showBuildings||showNpcs) && stageSize.w<520 && zoom<1.5;
+  const npcOptions=useMemo(()=>[...sheet.npcs].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),[sheet]);
+  const visibleNpcs=useMemo(()=>npcId?sheet.npcs.filter(n=>n.id===npcId):sheet.npcs,[npcId,sheet]);
+  function locateNpc(id:string) {
+    setNpcId(id);
+    const npc=sheet.npcs.find(n=>n.id===id);
+    if(!npc){setView(initialView);return;}
+    const targetZoom=Math.max(1.75,zoom);
+    setView({zoom:targetZoom,x:(.5-npc.x/100)*sheetDims.width*targetZoom/zoom,
+      y:(.5-npc.y/100)*sheetDims.height*targetZoom/zoom});
+  }
 
   const graceGroups=useMemo(()=>nearbyGraces(region?.graces??[],planeDims),[region,planeDims]);
   const graceState=(g:GracePoint)=>playerLevel===null?'赐福':!graceFlagsReadable?'点亮状态未知':g.unlocked?'已点亮':'未点亮';
@@ -189,6 +209,9 @@ export function AtlasView({
     }
     return pins;
   },[sheet,sheetDims,planeDims,showGraces,graceGroups,selectedBoss,showBosses,visibleBosses,bossPinOffsets]);
+
+  const buildingPins=useMemo(()=>showBuildings?placeBuildings(sheet.buildings,occupied,sheetDims,compactPins):[],
+    [showBuildings,sheet,occupied,sheetDims,compactPins]);
 
   // Real-time Guidance of Grace curved particle trail + Boss pulse on map FX canvas
   useEffect(() => {
@@ -393,7 +416,7 @@ export function AtlasView({
   const zoomBy=(step:number)=>setView(current=>zoomAt(current,current.zoom+step));
 
   const cover=<ArchiveCover kind="atlas" title="交界地舆图" english="World atlas"
-    description="选择地区，查看建筑、首领、赐福与行进路线。" actions={saveControls}/>;
+    description="选择地区，查看 NPC、建筑、首领、赐福与路线。" actions={saveControls}/>;
   if (!region) {
     return (
       <section className="view-panel atlas-view">{cover}<p className="atlas-inner" role="status">正在加载交界地舆图数据…</p></section>
@@ -466,6 +489,13 @@ export function AtlasView({
               <span>建筑 {sheet.buildings.length}</span>
             </button>
 
+            <button type="button" className={'map-toggle-btn npc-toggle'+(showNpcs?' active':'')}
+              aria-pressed={showNpcs} title="按剧情阶段显示 NPC、商人和入侵地点"
+              onClick={()=>{toggleNpcs();setNpcId('');}}>
+              <UserRound size={15} aria-hidden="true"/>
+              <span>NPC {sheet.npcs.length}</span>
+            </button>
+
             <span className="capsule-sep" />
 
             <button
@@ -525,8 +555,11 @@ export function AtlasView({
             <canvas ref={fxCanvasRef} className="map-fx-canvas" style={sheet.inset} />
 
             <div className={'map-markers-layer'+(compactPins?' compact-pins':'')}>
-              {showBuildings && <BuildingPins key={region.id} buildings={sheet.buildings} occupied={occupied}
-                compact={compactPins} plane={sheetDims} stage={stageSize} pan={view}/>}
+              {showBuildings && <BuildingPins key={region.id} pins={buildingPins}
+                plane={sheetDims} stage={stageSize} pan={view}/>}
+              {showNpcs && <NpcPins key={region.id+':'+npcId} locations={visibleNpcs}
+                buildings={buildingPins} occupied={occupied} compact={compactPins}
+                plane={sheetDims} stage={stageSize} pan={view}/>}
               <div className="map-original-markers" style={sheet.inset}>
               {showGraces &&
                 graceGroups.map((group) => {
@@ -644,6 +677,16 @@ export function AtlasView({
           </div>
         </div>
 
+          {showNpcs&&<div className="npc-guide">
+            <label><UserRound size={16} aria-hidden="true"/>定位 NPC
+              <select aria-label="定位本区 NPC" value={npcId} onChange={e=>locateNpc(e.target.value)}>
+                <option value="">本区全部位置（{sheet.npcs.length}）</option>
+                {npcOptions.map(n=><option value={n.id} key={n.id}>{n.name} · {n.place}</option>)}
+              </select>
+            </label>
+            <span aria-live="polite">{npcId&&visibleNpcs[0]?visibleNpcs[0].place:
+              '包含不同剧情阶段的地点，点按标记查看详情。'}</span>
+          </div>}
           <div className="map-legend">
             <span className="atlas-wheel-hint">滚轮缩放 · 拖动平移</span>
             <span className="legend-item">

@@ -1,5 +1,6 @@
 import registered from '../../shared/atlasFrames.json' with {type:'json'};
 import sites from '../../data/atlasBuildings.json' with {type:'json'};
+import encounters from '../../data/atlasNpcs.json' with {type:'json'};
 import type {Box, Layer} from './journalMapModel.ts';
 
 export type TileLevel=4|5|6;
@@ -9,16 +10,22 @@ export function regionFrame(id:string):Frame|undefined{
 }
 
 export type Building={id:string;name:string;icon:string;x:number;y:number};
+export type NpcLocation={
+  id:string; name:string; place:string; x:number; y:number;
+  kind:'npc'|'merchant'|'hostile'|'invasion'|'sign'|'reference';
+};
 export function atlasSheet(id:string) {
   const source=regionFrame(id);
   const locations:Building[]=(sites as Record<string,Building[]>)[id] ?? [];
-  if (!source) return {frame:undefined, buildings:[], width:1, height:1, left:0, top:0, inset:undefined};
+  const characters=(encounters as Record<string,NpcLocation[]>)[id] ?? [];
+  if (!source) return {frame:undefined, buildings:[], npcs:[], width:1, height:1, left:0, top:0, inset:undefined};
 
   // The original Limgrave and Liurnia sheets stop just short of several landmarks.
   // Extend the terrain there, keeping the old image, routes and pins in their calibrated frame.
   const [left,top,right,bottom]=source.box;
   const box:Box=[...source.box];
-  for (const {x,y} of locations) {
+  // Fit both layers even when disabled so toggling never moves the terrain.
+  for (const {x,y} of [...locations,...characters]) {
     if (x<left) box[0]=Math.min(box[0],x-2);
     if (y<top) box[1]=Math.min(box[1],y-2);
     if (x>right) box[2]=Math.max(box[2],x+2);
@@ -28,10 +35,11 @@ export function atlasSheet(id:string) {
   const width=(right-left)/w, height=(bottom-top)/h;
   const x0=(left-box[0])/w, y0=(top-box[1])/h;
   const inset={left:100*x0+'%',top:100*y0+'%',width:100*width+'%',height:100*height+'%'};
-  const buildings=locations.map(site=>({...site,
+  const project=<T extends {x:number;y:number}>(site:T)=>({...site,
     x:100*(site.x-box[0])/w, y:100*(site.y-box[1])/h
-  }));
-  return {frame:{layer:source.layer,box},buildings,width,height,left:x0,top:y0,inset};
+  });
+  return {frame:{layer:source.layer,box},buildings:locations.map(project),npcs:characters.map(project),
+    width,height,left:x0,top:y0,inset};
 }
 export function tileFile(layer:Layer,z:TileLevel,x:number,y:number){
   return 'assets/journal-map/'+layer+'/'+(z===5?'':'z'+z+'/')+x+'-'+y+'.webp';

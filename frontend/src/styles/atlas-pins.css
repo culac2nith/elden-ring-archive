@@ -52,7 +52,7 @@
 .compact-pins .marker-boss.tier-main {width:21px;height:21px;}
 .building-toggle img {object-fit:contain;}
 .building-toggle:not(.active) img {filter:grayscale(1);opacity:.65;}
-.marker-building {
+.marker-building, .marker-npc {
   position:absolute;
   transform:translate(-50%,-50%);
   pointer-events:auto;
@@ -69,7 +69,7 @@
   pointer-events:none;
   filter:drop-shadow(0 0 1px #fff4d3) drop-shadow(0 1px 2px #110e09cf);
 }
-.marker-building i {
+.marker-building i, .marker-npc i {
   position:absolute;
   left:50%;
   top:50%;
@@ -79,7 +79,7 @@
   transform-origin:0 50%;
   pointer-events:none;
 }
-.marker-building i::after {
+.marker-building i::after, .marker-npc i::after {
   content:'';
   position:absolute;
   right:-2px;
@@ -108,6 +108,53 @@
   background:var(--map-glass);
 }
 .map-markers-layer .building-name.below {transform:translateX(-50%);}
+
+.marker-npc {
+  z-index: 6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.marker-npc > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #e0f4f8;
+  border-radius: 50%;
+  color: #e5f6ff;
+  background: radial-gradient(circle at 50% 20%,#446882,#122c3c 85%);
+  box-shadow: 0 0 0 1px #132535da,0 2px 4px #080e17aa;
+  pointer-events: none;
+}
+.marker-npc svg {fill:currentColor;stroke-linecap:round;}
+.marker-npc i, .marker-npc i::after {background:#d6f1ff;}
+.marker-npc small {
+  position:absolute;top:-5px;right:-6px;
+  min-width:14px;padding:0 3px;pointer-events:none;
+  color:#102231;background:#e4f3fd;border:1px solid #163545;
+  border-radius:10px;font:700 11px/14px var(--font-sans);
+}
+.marker-npc:is(:hover,:focus-visible) {z-index:22;}
+.marker-npc:is(:hover,:focus-visible) > span {
+  color:#142e41;
+  background:#e1f3ff;
+  box-shadow:0 0 0 1px #132535,0 0 10px #c9eeff;
+}
+.map-markers-layer .npc-tip {
+  width:max-content;
+  bottom:auto;
+  transform:none;
+  padding:8px 12px;
+  white-space:normal;
+  background:var(--map-glass);
+  border:1px solid var(--map-edge);
+  text-align:left;
+}
+.npc-tip > div + div {margin-top:6px;padding-top:6px;border-top:1px solid var(--map-edge);}
+.npc-tip strong {font:700 .96rem/1.4 var(--font-name);}
+.npc-tip span {margin-left:9px;font-size:.74rem;color:var(--scene-highlight);}
+.npc-tip small {display:block;font-size:.8rem;line-height:1.5;margin-top:2px;}
 
 /* Refined Boss Medallion Markers */
 .marker-boss {

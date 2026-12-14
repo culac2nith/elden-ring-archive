@@ -45,3 +45,5 @@
 
 `atlasBuildings.json` 按舆图分区整理了 144 处建筑。编号以 A 开头的点来自地表，B 来自地下。坐标沿用清单地图的世界坐标，取自 [er-guide 的 Locations 记录](https://github.com/aether-auto/er-guide/tree/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/scripts/cache/map)。中文名按游戏 PlaceName 表核对，同名地下遗迹附方位。病村、白金村、壶村等分别使用各自的[游戏地标图标](https://eldenring.wiki.gg/wiki/Map/Icons#Landmarks)。
 
+`atlasNpcs.json` 按本体十个分区整理 170 处人物与事件位置。世界坐标来自同一份 [er-guide 地图数据](https://github.com/aether-auto/er-guide/tree/7f24d64d3631ef4d549f56b42d4c3e3817a269fa/scripts/cache/map)的地表 A、地下 B 和灰城 C 图层，其中 162 处来自 NPC 和 NPC Invader 类别，另收录蒙流洞窟的帕奇及 7 处支线参考地标。中文名与地点说明按游戏 NpcName 表和本项目的支线步骤核对。每处相遇单独保留编号与条件，`reference` 仅用于标明相关赐福或地标。舆图按缩放级别合并相邻标记，单独定位时使用各自的坐标。图层与存档判定相互独立。
+
