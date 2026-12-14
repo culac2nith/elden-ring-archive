@@ -2,19 +2,13 @@ import {useEffect, useRef, useState, type ReactNode} from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {Crosshair, Minus, Plus} from 'lucide-react';
-import {layers, type Layer, type MapIndex, type Box} from '../journalMapModel';
+import {layers, type Layer, type Box} from '../journalMapModel';
 import { siteAsset } from '../runtime';
 import {densityShift,tileFile,type TileLevel} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import '../styles/journalMap.css';
 
-let cache:Promise<MapIndex>|undefined;
-export function loadMap(){
-  return cache??=fetch(siteAsset('assets/journal-map/index.json')).then(async r=>{
-    if(!r.ok)throw new Error();const db:MapIndex=await r.json();
-    if(db.version!==1||!db.points||!db.regions)throw new Error();return db;
-  }).catch(e=>{cache=undefined;throw e;});
-}
+export {loadMap} from '../mapIndexSource';
 export function bounds(box:Box):L.LatLngBounds {return L.latLngBounds([-box[3],box[0]],[-box[1],box[2]]);}
 const shell:Box=[0,0,256,256];
 

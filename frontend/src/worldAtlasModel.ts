@@ -5,13 +5,15 @@ import {regionFrame, type NpcLocation} from './mapTerrain.ts';
 import buildings from '../../data/atlasBuildings.json' with {type:'json'};
 import characters from '../../data/atlasNpcs.json' with {type:'json'};
 import extra from '../../data/worldAtlas.json' with {type:'json'};
+import {bossCategory,buildingCategory,npcCategory} from './atlasCategories.ts';
 
 export const kinds={boss:'首领',grace:'赐福',building:'建筑',npc:'NPC'};
 export type Kind=keyof typeof kinds;
 export type LayerCounts=Record<Kind,number>;
 export type Visibility=Record<Kind,boolean>;
 export type WorldPin={
-  key:string; kind:Kind; name:string; area:string; place:string;
+  key:string; kind:Kind|'guide'; category:string; name:string; area:string; place:string;
+  regionId?:string; marker?:string; note?:string; status?:string;
   layer:Layer; x:number; y:number; icon?:string; english?:string;
   reference?:string; confirmed?:boolean; boss?:BossEntry; entry?:JournalEntry;
 };
@@ -68,7 +70,7 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
       const pos=bossPosition(db,boss);
       if(!pos)continue;
       const area=names.get(region.id)??names.get(nearestArea(db,pos.layer,pos))??region.name;
-      pins.push({key:boss.id,kind:'boss',name:boss.name,english:boss.enName,area,
+      pins.push({key:boss.id,kind:'boss',category:bossCategory(boss),regionId:region.id,name:boss.name,english:boss.enName,area,
         layer:pos.layer,x:pos.x,y:pos.y,place:boss.subRegion,boss,confirmed:hasSave?boss.defeated:undefined});
     }
   }
@@ -82,7 +84,8 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
     const loc=entry.locations[0];
     for(const p of positions(db,entry.id)){
       const area=names.get(loc.region)??'';
-      pins.push({key:entry.id+'/'+p.id,kind,name:entry.name,english:entry.enName,area,
+      pins.push({key:entry.id+'/'+p.id,kind,category:kind==='grace'?'赐福':'幽影之地首领',
+        regionId:loc.region,name:entry.name,english:entry.enName,area,
         layer:p.layer,x:p.x,y:p.y,place:loc.place,reference:p.reference,entry,confirmed});
     }
   }
@@ -92,7 +95,8 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
     const kind=site.icon?'building':'npc';
     const prefix=site.kind?npcLabels[site.kind as NpcLocation['kind']]:'';
     const place=[prefix,site.place].filter(Boolean).join(' · ');
-    pins.push({key:kind+'/'+site.id,kind,name:site.name,area,place,layer,x:site.x,y:site.y,icon:site.icon});
+    const category=site.icon?buildingCategory({name:site.name,icon:site.icon}):npcCategory(site.kind as NpcLocation['kind']);
+    pins.push({key:kind+'/'+site.id,kind,category,marker:site.id,regionId:region,name:site.name,area,place,layer,x:site.x,y:site.y,icon:site.icon});
   }
   for(const groups of [buildings,characters]){
     for(const [region,sites] of Object.entries(groups))for(const site of sites)addSite(site,region);
@@ -105,11 +109,11 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
 }
 
 export function searchWorld(pins:WorldPin[],text:string){
-  const normalize=(s:string)=>s.toLowerCase().replace(/[\s“”·「」]/g,'');
+  const normalize=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s“”·「」【】\[\]]/g,'');
   const q=normalize(text);
   if(!q)return [];
   const score=(p:WorldPin)=>normalize(p.name)===q?0:normalize(p.name).includes(q)?1:2;
-  return pins.filter(p=>normalize([p.name,p.english,p.area,p.place,kinds[p.kind]].join(' ')).includes(q))
+  return pins.filter(p=>normalize([p.name,p.english,p.area,p.place,p.category,p.kind==='guide'?'':kinds[p.kind]].join(' ')).includes(q))
     .sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name,'zh-CN'));
 }
 

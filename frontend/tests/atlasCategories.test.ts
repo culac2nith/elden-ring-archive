@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {analyzeSave,loadKnowledgeBase} from '../../backend/src/analyzer.ts';
+import {layers,type MapIndex} from '../src/journalMapModel.ts';
+import {worldPins,searchWorld} from '../src/worldAtlasModel.ts';
+
+import {guidePins,regionalGuides} from '../src/atlasGuide.ts';
+import {categoryGroups,categoryNames,entryCategory} from '../src/atlasCategories.ts';
+import {atlasSheet} from '../src/mapTerrain.ts';
+
+const root=join(import.meta.dirname,'../..');
+const [kb,raw]=await Promise.all([loadKnowledgeBase(join(root,'data')),readFile(join(root,'assets/journal-map/index.json'),'utf8')]);
+const db=JSON.parse(raw) as MapIndex;
+const atlas=analyzeSave(kb,{sourceKind:'static_fallback',fileName:'',filePath:null,fileType:'none',isSeamlessCoop:false,modifiedAt:null,sessionId:null,parserConfidence:'none',parserNotes:[]});
+const catalog=kb.journal!;
+const pins=worldPins(db,atlas.regions,catalog,atlas.journal,false);
+
+const guides=guidePins(db,catalog,atlas.journal,false);
+const all=[...pins,...guides];
+const standard=all.filter(p=>p.kind!=='guide'||!p.reference);
+
+test('the atlas has one filter per category and one key per marker record',()=>{
+  assert.equal(Object.keys(categoryGroups).length,11);
+  assert.equal(categoryNames.length,132);
+  assert.equal(categoryNames.length,new Set(categoryNames).size);
+  assert.deepEqual(new Set(standard.map(p=>p.category)),new Set(categoryNames));
+  assert.equal(standard.length,3531);
+  assert.equal(all.length,4513);
+  assert.equal(new Set(all.map(p=>p.key)).size,all.length);
+  for(const p of all){
+    assert.ok(p.name&&p.area&&p.layer in layers&&categoryNames.includes(p.category),p.key);
+    assert.ok(p.x>0&&p.x<256&&p.y>0&&p.y<256,p.key);
+    if(p.reference)assert.ok(p.reference.trim());
+  }
+  for(const e of catalog.entries){
+    if(!['grace','quest','boss'].includes(e.kind))assert.ok(categoryNames.includes(entryCategory(e)),e.id);
+  }
+  const structures=new Set(pins.filter(p=>p.kind==='building').map(p=>p.marker));
+  assert.ok(!guides.some(p=>p.entry?.kind==='dungeon'&&structures.has(p.marker)));
+});
+
+test('categories respect equipment types, namesakes, levels and map layers',()=>{
+  const count=(name:string)=>standard.filter(p=>p.category===name).length;
+  assert.equal(categoryGroups.武器.length,38);
+  assert.equal(count('传说护符'),8);
+  assert.equal(count('传说骨灰'),6);
+  assert.equal(count('地图碎片'),24);
+  assert.equal(count('封印监牢'),10);
+  assert.equal(count('监牢'),3);
+  assert.equal(count('漫步灵庙'),7);
+  assert.deepEqual(guides.filter(p=>p.marker==='D248603').map(p=>p.category),['祷告']);
+  assert.equal(guides.find(p=>p.marker==='C7301')?.name,'红琥珀链坠＋２');
+  assert.equal(guides.find(p=>p.marker==='D659386')?.regionId,'enirilim');
+  assert.equal(guides.find(p=>p.marker==='D655592')?.category,'盾牌');
+  assert.equal(searchWorld(all,'Moonveil')[0].name,'名刀月隐');
+  assert.equal(searchWorld(all,'锻造石[1]')[0].name,'锻造石【１】');
+  assert.equal(searchWorld(all,'名刀月隐')[0].place,'盖尔坑道');
+  assert.ok(searchWorld(all,'格挡匕首')[0].reference);
+  assert.ok(guides.find(p=>p.marker==='A3888')?.reference);
+});
+
+test('regional sheets only project in-range pins and never show DLC positions',()=>{
+  for(const region of atlas.regions){
+    const points=regionalGuides(guides,region.id,atlasSheet(region.id).frame);
+    assert.ok(points.length>0,region.id);
+    for(const p of points){
+      assert.notEqual(p.layer,'dlc');
+      assert.ok(p.x>=0&&p.x<=100&&p.y>=0&&p.y<=100,p.key);
+    }
+  }
+  assert.deepEqual(regionalGuides(guides,'missing'),[]);
+});
+
+test('holding a material is not proof of picking up every source',()=>{
+  assert.ok(guides.every(p=>!p.status));
+  const sword=searchWorld(all,'名刀月隐')[0];
+  const stone=guides.find(p=>p.marker==='D655190')!;
+  const journal={...atlas.journal,states:{[sword.entry!.id]:'held',[stone.entry!.id]:'held','mr-D655190':'flag'} as const};
+  const tracked=guidePins(db,catalog,journal,true);
+  assert.equal(tracked.find(p=>p.key===sword.key)?.status,'已持有');
+  assert.equal(tracked.find(p=>p.key===stone.key)?.status,'此处已获取');
+  assert.ok(tracked.some(p=>p.entry===stone.entry&&!p.status));
+  assert.ok(guidePins(db,catalog,journal,false).every(p=>!p.status));
+});

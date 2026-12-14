@@ -5,24 +5,30 @@ import type L from 'leaflet';
 import type {BossEntry,RegionProgress} from '@shared/contract';
 import type {JournalCatalog,JournalProgress} from '@shared/journal';
 import {layers,type Layer,type MapIndex,type Box} from '../journalMapModel';
-import {areaClusters,clusters,fullBounds,kinds,searchWorld,worldPins,type LayerCounts,type Visibility,type WorldPin} from '../worldAtlasModel';
-import {bounds,loadMap,TerrainFrame,useTerrainMap} from './TerrainFrame';
+import {areaClusters,clusters,fullBounds,kinds,searchWorld,worldPins,type LayerCounts,type WorldPin} from '../worldAtlasModel';
+import {bounds,TerrainFrame,useTerrainMap} from './TerrainFrame';
 import {buildingIcon} from './BuildingPins';
 import {GraceIcon} from './GraceIcon';
 import {WikiLink} from './WikiLink';
+import {LayerIcon,LayerPanel,LayerSwitch} from './AtlasLayers';
+import {quickGroups} from '../atlasCategories';
+import type {AtlasLayers} from '../useAtlasLayers';
 import '../styles/worldAtlas.css';
 
 type Props={
   regions:RegionProgress[];catalog:JournalCatalog;journal:JournalProgress;hasSave:boolean;
-  visible:Visibility;hideDefeated:boolean;controls:(counts:LayerCounts)=>ReactNode;
-  onRoute:(boss:BossEntry)=>void;onReveal:(pin:WorldPin)=>void;
+  settings:AtlasLayers;guides:WorldPin[];db:MapIndex;controls:(counts:LayerCounts)=>ReactNode;
+  onRoute:(boss:BossEntry)=>void;
 };
 type Target={layer:Layer;box?:Box;point?:{x:number;y:number;zoom:number}};
 const planes=Object.keys(layers) as Layer[];
 const concise:Record<Layer,string>={overworld:'地表',underground:'地下',ashen:'灰城',dlc:'幽影之地'};
 const pinInfo=(pin:WorldPin)=>[pin.area,pin.place!==pin.area?pin.place:'',pin.boss?.isNightOnly?'仅夜间':''].filter(Boolean).join(' · ');
 
+const kindLabel=(p:WorldPin)=>p.kind==='guide'?p.category:
+  p.kind==='building'||p.kind==='npc'&&p.category!=='NPC'?kinds[p.kind]+' · '+p.category:kinds[p.kind];
 function WorldIcon({pin}:{pin:WorldPin}){
+  if(pin.kind==='guide')return <LayerIcon name={pin.category} size={16}/>;
   if(pin.kind==='grace')return <GraceIcon unlocked={pin.confirmed!==false} size={26}/>;
   if(pin.icon)return <img src={buildingIcon(pin.icon)} alt="" draggable={false}/>;
   if(pin.kind==='npc')return <UserRound size={17}/>;
@@ -37,7 +43,7 @@ function regionLabels(map:L.Map,pins:WorldPin[],box:Box){
   if(!layer||layer==='ashen'||size.y<430||!map.getBounds().contains(bounds(box)))return;
   const left=map.latLngToContainerPoint([-box[1],box[0]]).x;
   const right=map.latLngToContainerPoint([-box[3],box[2]]).x;
-  if(left<218||size.x-right<244||size.x<965)return;
+  if(left<163||size.x-right<170||size.x<865||pins.length<45)return;
   const split=layer==='overworld'?112:layer==='dlc'?120:125;
   const groups=areaClusters(pins);
   return [true,false].flatMap(west=>{
@@ -46,7 +52,7 @@ function regionLabels(map:L.Map,pins:WorldPin[],box:Box){
       const {x,y}=map.latLngToLayerPoint([-g.y,g.x]);
       // Keep the capital's leader north of the offshore Farum Azula anchor.
       const row=!west&&layer==='overworld'&&side.length===5?[.115,.25,.385,.59,.81][i]:(i+1)/(side.length+1);
-      const inset=west?Math.min(left-15,size.x*.215):Math.min(size.x-right-15,size.x*.215);
+      const inset=Math.min((west?left:size.x-right)-15,size.x*.19);
       const edge=map.containerPointToLayerPoint([west?inset:size.x-inset,size.y*row]);
       const line={width:Math.hypot(edge.x-x,edge.y-y),transform:'rotate('+Math.atan2(edge.y-y,edge.x-x)+'rad)'};
       return {g,x,y,line,edge,west};
@@ -70,7 +76,7 @@ function Markers({map,pins,box,focus,onPick}:{map:L.Map;pins:WorldPin[];box:Box;
     const zoom=map.getZoom(),view=map.getBounds().pad(.12);
     const labels=!focus&&regionLabels(map,pins,box);
     if(labels)return {labels};
-    const markers=clusters(pins,zoom,zoom<2.5,focus).filter(g=>view.contains([-g.y,g.x])).map(g=>{
+    const markers=clusters(pins.filter(p=>view.contains([-p.y,p.x])),zoom,zoom<2.5,focus).filter(g=>view.contains([-g.y,g.x])).map(g=>{
       const {x,y}=map.latLngToLayerPoint([-g.y,g.x]);
       return {...g,transform:'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'};
     });
@@ -92,7 +98,7 @@ function Markers({map,pins,box,focus,onPick}:{map:L.Map;pins:WorldPin[];box:Box;
   return createPortal(groups.markers.map(g=>{
     const first=g.pins[0],n=g.pins.length,cluster=n>1;
     const label=cluster?n+' 处标记 · '+g.pins.slice(0,3).map(p=>p.name).join('、')+(n>3?'…':''):
-      [first.name,kinds[first.kind],pinInfo(first),first.reference?'参考位置':''].filter(Boolean).join(' · ');
+      [first.name,kindLabel(first),pinInfo(first),first.reference?'参考位置':''].filter(Boolean).join(' · ');
     const active=!cluster&&first.key===focus;
     return <button type="button" key={first.key} aria-label={label} title={label}
       className={'leaflet-interactive world-pin world-'+(cluster?'cluster':first.kind)+(active?' selected':'')}
@@ -115,37 +121,29 @@ function Markers({map,pins,box,focus,onPick}:{map:L.Map;pins:WorldPin[];box:Box;
 function Finder({pins,onChoose}:{pins:WorldPin[];onChoose:(p:WorldPin)=>void}){
   const [query,setQuery]=useState('');
   const [open,setOpen]=useState(false);
+  const [limit,setLimit]=useState(40);
   const matches=useMemo(()=>searchWorld(pins,query),[pins,query]);
   const field=useRef<HTMLInputElement>(null);
   function choose(p:WorldPin){setQuery('');setOpen(false);field.current?.blur();onChoose(p);}
   return <div className="world-finder" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}
     onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);e.stopPropagation();}}}>
     <Search size={16}/>
-    <input type="search" aria-label="搜索全部地图" placeholder="搜索首领、赐福、建筑或 NPC" ref={field}
-      value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}}
+    <input type="search" aria-label="搜索全部地图" placeholder="搜物品、地点或 NPC" ref={field}
+      value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);setLimit(40);}}
       onKeyDown={e=>{if(e.key==='Enter'&&matches.length){e.preventDefault();choose(matches[0]);}}}/>
     {open&&query.trim()&&<div className="world-results">
       <p role="status">{matches.length?'找到 '+matches.length+' 处位置':'未找到位置，请换个关键词'}</p>
-      {matches.map(p=><button key={p.key} type="button" onClick={()=>choose(p)}>
-        <span><strong>{p.name}</strong> · {kinds[p.kind]}</span>
+      {matches.slice(0,limit).map(p=><button key={p.key} type="button" onClick={()=>choose(p)}>
+        <span><strong>{p.name}</strong> · {kindLabel(p)}{p.reference?' · 参考位置':''}</span>
         <small>{[concise[p.layer],pinInfo(p)].filter(Boolean).join(' · ')}</small>
       </button>)}
+      {matches.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+40)}>查看更多结果</button>}
     </div>}
   </div>;
 }
 
-export default function WorldAtlas(props:Props){
-  const [db,setDb]=useState<MapIndex|null>(null),[failed,setFailed]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    if(!failed)loadMap().then(result=>{if(active)setDb(result);},()=>{if(active)setFailed(true);});
-    return ()=>{active=false;};
-  },[failed]);
-  if(!db)return <div className="jr-blank" role="status">{failed?<>地图目录读取失败。<button type="button" className="ctrl-btn" onClick={()=>setFailed(false)}>重试</button></>:'正在展开大地图…'}</div>;
-  return <WorldMap {...props} db={db}/>;
-}
-
-function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls,onReveal,onRoute,db}:Props&{db:MapIndex}){
+export default function WorldAtlas({regions,catalog,journal,hasSave,settings,guides,controls,onRoute,db}:Props){
+  const {enabled,worldOpen,setWorldOpen,hideDefeated,references,hideKnown}=settings;
   const [target,move]=useState<Target>({layer:'overworld'});
   const {layer}=target;
   const terrain=useTerrainMap(layer,true),map=terrain.instance;
@@ -153,13 +151,12 @@ function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls
   const [selected,select]=useState<string[]>([]);
   const context=useMemo(()=>({regions,names:new Map(catalog.regions.map(r=>[r.id,r.name])),
     byId:new Map(catalog.entries.map(e=>[e.id,e]))}),[regions,catalog]);
-  const all=useMemo(()=>worldPins(db,regions,catalog,journal,hasSave),[db,regions,catalog,journal,hasSave]);
+  const all=useMemo(()=>[...worldPins(db,regions,catalog,journal,hasSave),...guides],[db,regions,catalog,journal,hasSave,guides]);
   const plane=useMemo(()=>all.filter(p=>p.layer===layer),[all,layer]);
   const counts:LayerCounts={boss:0,grace:0,npc:0,building:0};
-  for(const p of plane)counts[p.kind]++;
-  const {boss,grace,npc,building}=visible;
-  const pins=useMemo(()=>plane.filter(p=>({boss,grace,npc,building})[p.kind]&&!(hideDefeated&&p.kind==='boss'&&p.confirmed)),
-    [plane,boss,grace,npc,building,hideDefeated]);
+  for(const p of plane)if(p.kind!=='guide'&&quickGroups[p.kind].includes(p.category))counts[p.kind]++;
+  const available=useMemo(()=>plane.filter(settings.available),[plane,hideDefeated,references,hideKnown]);
+  const pins=useMemo(()=>available.filter(p=>enabled.has(p.category)),[available,enabled]);
   const picked=pins.filter(p=>selected.includes(p.key));
   const pin=picked.length===1?picked[0]:undefined;
   useEffect(()=>{
@@ -174,7 +171,7 @@ function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls
   },[terrain.el]);
   function navigate(t:Target){select([]);move(t);}
   function reveal(p:WorldPin){
-    onReveal(p);select([p.key]);
+    settings.reveal(p);select([p.key]);
     move({layer:p.layer,point:{x:p.x,y:p.y,zoom:5.5}});
   }
   useEffect(()=>{
@@ -214,6 +211,7 @@ function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls
     <nav className="world-nav" aria-label="切换世界地图">
       <div className="world-layers">{planes.map(l=><button type="button" key={l} title={layers[l]}
         aria-pressed={l===layer} onClick={()=>navigate({layer:l})}>{concise[l]}</button>)}</div>
+      <LayerSwitch open={worldOpen} onClick={()=>setWorldOpen(!worldOpen)}/>
       <label className="world-jump"><MapPinned size={16}/>
         <select value="" aria-label="快速前往地区" onChange={e=>{
           const [l,id]=e.target.value.split('/') as [Layer,string];
@@ -232,19 +230,25 @@ function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls
       <h2>{layers[layer]} <small aria-live="polite">{pins.length} 处</small></h2>
       {controls(counts)}
     </header>
+    <div className="world-body">
+    {worldOpen&&<LayerPanel settings={settings} categories={available.map(p=>p.category)}
+      world hasSave={hasSave} close={()=>setWorldOpen(false)}/>}
     <TerrainFrame terrain={terrain} reset={()=>navigate({layer})} tools={
       <button type="button" title={expandLabel} aria-label={expandLabel} ref={fullButton} onClick={()=>setExpanded(v=>!v)}>
         {expanded?<Minimize size={17}/>:<Maximize size={17}/>}
       </button>
     }>
+      {!pins.length&&<p className="map-no-pins">当前没有可见标记，可在「分类图层」中选择。</p>}
       {map&&<Markers map={map} pins={pins} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
       {!!picked.length&&<aside className="world-info" aria-label="位置详情">
         <button type="button" aria-label="关闭位置详情" className="world-close" onClick={()=>select([])}><X size={17}/></button>
-        {pin?<><small>{kinds[pin.kind]}{pin.reference?' · 参考位置':''}
+        {pin?<><small>{kindLabel(pin)}{pin.reference?' · 参考位置':''}
           {pin.confirmed!==undefined&&(pin.kind==='grace'?(pin.confirmed?' · 已点亮':' · 未点亮'):(pin.confirmed?' · 已击杀':' · 未击杀'))}</small>
           <h3>{pin.name}</h3>
           <p>{pinInfo(pin)}</p>
-          {pin.reference&&<p>参照{pin.reference}定位。</p>}
+          {pin.status&&<p className="guide-status">{pin.status}</p>}
+          {pin.note&&<p>{pin.note}</p>}
+          {pin.reference&&<p>参照{pin.reference}定位。{pin.kind==='guide'?'此处为附近地标。':''}</p>}
           {pin.kind==='npc'&&<p>实际出现与否取决于当前剧情。</p>}
           <div className="world-actions">
             {pin.boss&&<button type="button" onClick={()=>onRoute(pin.boss!)}>查看分区路线<ArrowUpRight size={15}/></button>}
@@ -252,12 +256,13 @@ function WorldMap({regions,catalog,journal,hasSave,visible,hideDefeated,controls
           </div>
         </>:<><h3>附近 {picked.length} 处标记</h3>
           {picked.map(p=><button type="button" className="world-near" key={p.key} onClick={()=>select([p.key])}>
-            {p.name} · {kinds[p.kind]}<ChevronRight size={15}/></button>)}</>}
+            {p.name} · {kindLabel(p)}<ChevronRight size={15}/></button>)}</>}
       </aside>}
     </TerrainFrame>
+    </div>
     <footer className="map-legend">
       <span>点击地区名或数字放大</span><span>滚轮或双指缩放，拖动平移</span>
-      {npc&&<span>NPC 按剧情阶段标注</span>}
+      {settings.active('npc')&&<span>NPC 按剧情阶段标注</span>}
       {pins.some(p=>p.reference)&&<span>◇ 参考位置</span>}
     </footer>
   </section>;
