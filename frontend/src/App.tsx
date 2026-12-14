@@ -51,6 +51,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const [world,setWorld]=useState(()=>requestedView==='atlas'&&new URLSearchParams(window.location.search).get('mode')==='world');
   const [selectedRegionId, setSelectedRegionId] = useState('caelid');
   const [selectedBossId, setSelectedBossId] = useState<string | null>(null);
 
@@ -196,6 +197,7 @@ export function App() {
   };
 
   const handleLocateOnMap = (regionId: string, bossId?: string | null) => {
+    setWorld(false);
     setSelectedRegionId(regionId);
     setSelectedBossId(bossId ?? null);
     setActiveView('atlas');
@@ -295,12 +297,13 @@ export function App() {
             /> : <div className="jr-blank">{catalogError?<><p>收集目录读取失败。{catalogError}</p><button className="ctrl-btn" onClick={loadCatalog}>重新读取目录</button></>:'正在读取离线收集目录…'}</div>
           ) : (
             <AtlasView
+              world={world} onMode={setWorld} catalog={catalog} journal={payload.journal}
+              catalogError={catalogError} reloadCatalog={loadCatalog}
               saveControls={saveControls}
               regions={payload.regions}
               selectedRegionId={selectedRegionId}
               selectedBossId={selectedBossId}
               playerLevel={payload.currentCharacter?.level ?? null}
-              graceFlagsReadable={payload.journal.readable}
               onSelectRegion={(id) => {
                 setSelectedRegionId(id);
                 setSelectedBossId(null);

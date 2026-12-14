@@ -1,6 +1,8 @@
 import { hosted, siteAsset } from '../runtime';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Crosshair, Minus, Plus, Swords, Sparkles, UserRound } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Crosshair, Globe2, Map as MapIcon, Minus, Plus, Swords, Sparkles, UserRound } from 'lucide-react';
+import type {JournalCatalog,JournalProgress} from '@shared/journal';
+import type {LayerCounts} from '../worldAtlasModel';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 import {AtlasTerrain} from './AtlasTerrain';
@@ -12,13 +14,20 @@ import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
 import {WikiLink} from './WikiLink';
 
+const WorldAtlas=lazy(()=>import('./WorldAtlas'));
+
 interface AtlasViewProps {
+  world:boolean;
+  onMode:(world:boolean)=>void;
+  catalog:JournalCatalog|null;
+  catalogError:string;
+  reloadCatalog:()=>void;
+  journal:JournalProgress;
   saveControls: ReactNode;
   regions: RegionProgress[];
   selectedRegionId: string;
   selectedBossId: string | null;
   playerLevel: number | null;
-  graceFlagsReadable: boolean;
   onSelectRegion: (regionId: string) => void;
   onSelectBoss: (bossId: string | null) => void;
   onAskAdvisor: (prompt: string, regionId: string, bossId: string) => void;
@@ -52,11 +61,12 @@ export function AtlasView({
   selectedRegionId,
   selectedBossId,
   playerLevel,
-  graceFlagsReadable,
+  world, onMode, catalog, catalogError, reloadCatalog, journal,
   onSelectRegion,
   onSelectBoss,
   onAskAdvisor,
 }: AtlasViewProps) {
+  const graceFlagsReadable=journal.readable;
   const [showBosses, setShowBosses] = useState(true);
   const [showGraces, setShowGraces] = useState(true);
   const [showBuildings,toggleBuildings]=useMapLayer('elden_archive_atlas_buildings',true);
@@ -106,7 +116,7 @@ export function AtlasView({
     setNpcId('');
     setHoveredBossId(null);
     setHoveredGrace(null);
-  }, [selectedRegionId, region?.id]);
+  }, [selectedRegionId, region?.id, world]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -118,7 +128,7 @@ export function AtlasView({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [region?.id]);
+  }, [region?.id, world]);
 
   const sheet=useMemo(()=>atlasSheet(region?.id??''),[region?.id]);
   const sheetDims = useMemo(() => {
@@ -353,7 +363,7 @@ export function AtlasView({
     motion.addEventListener('change',redraw);
     document.addEventListener('visibilitychange',redraw);
     return ()=>{cancelAnimationFrame(rafId);motion.removeEventListener('change',redraw);document.removeEventListener('visibilitychange',redraw);};
-  }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims, density]);
+  }, [region, selectedBoss, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims, density, world]);
 
   useEffect(()=>{
     const node=stageRef.current;
@@ -377,7 +387,7 @@ export function AtlasView({
       node.removeEventListener('wheel',wheel);
       node.removeEventListener('touchmove',touchMove);
     };
-  },[region?.id]);
+  },[region?.id,world]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!e.isPrimary || e.button!==0) return;
@@ -416,12 +426,63 @@ export function AtlasView({
   const zoomBy=(step:number)=>setView(current=>zoomAt(current,current.zoom+step));
 
   const cover=<ArchiveCover kind="atlas" title="交界地舆图" english="World atlas"
-    description="选择地区，查看 NPC、建筑、首领、赐福与路线。" actions={saveControls}/>;
+    description="分区查看路线，或在大地图中探索首领、赐福、建筑与 NPC。" actions={saveControls}/>;
   if (!region) {
     return (
       <section className="view-panel atlas-view">{cover}<p className="atlas-inner" role="status">正在加载交界地舆图数据…</p></section>
     );
   }
+
+  const controls=(counts:LayerCounts)=>(
+    <div className="map-floating-controls">
+      <button
+        type="button"
+        className={`map-toggle-btn${showBosses ? ' active' : ''}`}
+        aria-pressed={showBosses} onClick={() => setShowBosses((v) => !v)}
+      >
+        <Swords size={14}/>
+        <span>首领 {counts.boss}</span>
+      </button>
+
+      <button
+        type="button"
+        className={`map-toggle-btn${showGraces ? ' active' : ''}`}
+        aria-pressed={showGraces} onClick={() => setShowGraces((v) => !v)}
+      >
+        <GraceIcon unlocked={showGraces} size={14} />
+        <span>赐福点 {counts.grace}</span>
+      </button>
+
+      <button
+        type="button"
+        className={`map-toggle-btn building-toggle${showBuildings ? ' active' : ''}`}
+        aria-pressed={showBuildings} onClick={toggleBuildings}
+      >
+        <img src={buildingIcon('village')} alt="" width={23} height={16} draggable={false}/>
+        <span>建筑 {counts.building}</span>
+      </button>
+
+      <button type="button" className={'map-toggle-btn npc-toggle'+(showNpcs?' active':'')}
+        aria-pressed={showNpcs} title="按剧情阶段显示 NPC、商人和入侵地点"
+        onClick={()=>{toggleNpcs();setNpcId('');}}>
+        <UserRound size={15} aria-hidden="true"/>
+        <span>NPC {counts.npc}</span>
+      </button>
+
+      <span className="capsule-sep" />
+
+      <button
+        type="button"
+        className={`hide-switch${hideDefeated ? ' on' : ''}`}
+        aria-pressed={hideDefeated} onClick={() => setHideDefeated((v) => !v)}
+      >
+        <span className="switch-track">
+          <span className="switch-thumb" />
+        </span>
+        <span>隐藏已击杀</span>
+      </button>
+    </div>
+  );
 
   const levelStatus = (() => {
     if (!selectedBoss || playerLevel === null) return null;
@@ -435,6 +496,23 @@ export function AtlasView({
     <section className="view-panel atlas-view">
       {cover}
       <div className="atlas-inner">
+        <div className="atlas-mode" role="group" aria-label="舆图模式">
+          <button type="button" aria-pressed={!world} onClick={()=>onMode(false)}><MapIcon size={17}/>分区地图</button>
+          <button type="button" aria-pressed={world} onClick={()=>onMode(true)}><Globe2 size={17}/>大地图</button>
+        </div>
+        {world?<Suspense fallback={<div className="jr-blank" role="status">正在展开大地图…</div>}>
+          {catalog?<WorldAtlas regions={regions} catalog={catalog} journal={journal} hasSave={playerLevel!==null}
+            controls={controls} visible={{boss:showBosses,grace:showGraces,building:showBuildings,npc:showNpcs}}
+            hideDefeated={hideDefeated}
+            onReveal={pin=>{
+              if(pin.kind==='boss'){setShowBosses(true);if(pin.confirmed)setHideDefeated(false);}
+              if(pin.kind==='grace')setShowGraces(true);
+              if(pin.kind==='building'&&!showBuildings)toggleBuildings();
+              if(pin.kind==='npc'&&!showNpcs)toggleNpcs();
+            }}
+            onRoute={boss=>{onSelectRegion(boss.regionId);onSelectBoss(boss.id);onMode(false);}}/>
+          :<div className="jr-blank" role="status">{catalogError?<>地图目录读取失败。<button className="ctrl-btn" onClick={reloadCatalog}>重新读取</button></>:'正在读取地图目录…'}</div>}
+        </Suspense>:<>
         <aside ref={railRef} className="region-rail" aria-label="交界地十卷分区">
           {regions.map((r) => {
             const pct = r.bossTotal > 0 ? Math.round((r.bossDefeated / r.bossTotal) * 100) : 0;
@@ -443,7 +521,13 @@ export function AtlasView({
                 key={r.id}
                 type="button"
                 className={`region-btn${r.id === region.id ? ' active' : ''}`}
-                aria-pressed={r.id === region.id} onClick={() => onSelectRegion(r.id)}
+                aria-pressed={r.id === region.id} onClick={() => {
+                  onSelectRegion(r.id);
+                  // Keep the zoom controls in reach on narrow screens after choosing a region.
+                  if(window.matchMedia('(max-width:780px)').matches){
+                    stageRef.current?.scrollIntoView({block:'nearest'});
+                  }
+                }}
               >
                 <div className="region-btn-row">
                   <span title={r.name}>{r.name}</span>
@@ -461,54 +545,7 @@ export function AtlasView({
 
         <div className="atlas-layout"><section className="atlas-map-sheet" aria-label="地区地图">
           <header className="atlas-map-head"><h2>{region.name}</h2>
-            <div className="map-floating-controls">
-            <button
-              type="button"
-              className={`map-toggle-btn${showBosses ? ' active' : ''}`}
-              aria-pressed={showBosses} onClick={() => setShowBosses((v) => !v)}
-            >
-              <Swords size={14}/>
-              <span>首领 {region.bossTotal}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`map-toggle-btn${showGraces ? ' active' : ''}`}
-              aria-pressed={showGraces} onClick={() => setShowGraces((v) => !v)}
-            >
-              <GraceIcon unlocked={showGraces} size={14} />
-              <span>赐福点 {region.graceTotal}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`map-toggle-btn building-toggle${showBuildings ? ' active' : ''}`}
-              aria-pressed={showBuildings} onClick={toggleBuildings}
-            >
-              <img src={buildingIcon('village')} alt="" width={23} height={16} draggable={false}/>
-              <span>建筑 {sheet.buildings.length}</span>
-            </button>
-
-            <button type="button" className={'map-toggle-btn npc-toggle'+(showNpcs?' active':'')}
-              aria-pressed={showNpcs} title="按剧情阶段显示 NPC、商人和入侵地点"
-              onClick={()=>{toggleNpcs();setNpcId('');}}>
-              <UserRound size={15} aria-hidden="true"/>
-              <span>NPC {sheet.npcs.length}</span>
-            </button>
-
-            <span className="capsule-sep" />
-
-            <button
-              type="button"
-              className={`hide-switch${hideDefeated ? ' on' : ''}`}
-              aria-pressed={hideDefeated} onClick={() => setHideDefeated((v) => !v)}
-            >
-              <span className="switch-track">
-                <span className="switch-thumb" />
-              </span>
-              <span>隐藏已击杀</span>
-            </button>
-            </div>
+            {controls({boss:region.bossTotal,grace:region.graceTotal,building:sheet.buildings.length,npc:sheet.npcs.length})}
           </header>
         <div
           ref={stageRef}
@@ -913,6 +950,7 @@ export function AtlasView({
           )}
         </aside>
         </div>
+        </>}
       </div>
     </section>
   );
