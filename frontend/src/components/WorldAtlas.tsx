@@ -3,9 +3,11 @@ import {createPortal} from 'react-dom';
 import {ArrowUpRight, Check, ChevronRight, MapPinned, Maximize, Minimize, Search, Swords, UserRound, X} from 'lucide-react';
 import type L from 'leaflet';
 import type {BossEntry,RegionProgress} from '@shared/contract';
-import type {JournalCatalog,JournalProgress} from '@shared/journal';
+import type {JournalCatalog} from '@shared/journal';
+import type {AtlasJump,buildStars} from '../starModel';
+import {MarkHint,MapStarTools,PinStar,useStars} from './Stars';
 import {layers,type Layer,type MapIndex,type Box} from '../journalMapModel';
-import {areaClusters,clusters,fullBounds,kinds,searchWorld,worldPins,type LayerCounts,type WorldPin} from '../worldAtlasModel';
+import {areaClusters,clusters,fullBounds,kinds,searchWorld,type LayerCounts,type WorldPin} from '../worldAtlasModel';
 import {bounds,TerrainFrame,useTerrainMap} from './TerrainFrame';
 import {buildingIcon} from './BuildingPins';
 import {GraceIcon} from './GraceIcon';
@@ -16,8 +18,9 @@ import type {AtlasLayers} from '../useAtlasLayers';
 import '../styles/worldAtlas.css';
 
 type Props={
-  regions:RegionProgress[];catalog:JournalCatalog;journal:JournalProgress;hasSave:boolean;
-  settings:AtlasLayers;guides:WorldPin[];db:MapIndex;controls:(counts:LayerCounts)=>ReactNode;
+  regions:RegionProgress[];catalog:JournalCatalog;hasSave:boolean;
+  stars:ReturnType<typeof buildStars>;jump:AtlasJump|null;onJumped:()=>void;
+  settings:AtlasLayers;all:WorldPin[];db:MapIndex;controls:(counts:LayerCounts)=>ReactNode;
   onRoute:(boss:BossEntry)=>void;
 };
 type Target={layer:Layer;box?:Box;point?:{x:number;y:number;zoom:number}};
@@ -43,7 +46,7 @@ function regionLabels(map:L.Map,pins:WorldPin[],box:Box){
   if(!layer||layer==='ashen'||size.y<430||!map.getBounds().contains(bounds(box)))return;
   const left=map.latLngToContainerPoint([-box[1],box[0]]).x;
   const right=map.latLngToContainerPoint([-box[3],box[2]]).x;
-  if(left<163||size.x-right<170||size.x<865||pins.length<45)return;
+  if(left<163||size.x-right<170||size.x<865||pins.length<45||pins.every(p=>p.starred))return;
   const split=layer==='overworld'?112:layer==='dlc'?120:125;
   const groups=areaClusters(pins);
   return [true,false].flatMap(west=>{
@@ -85,7 +88,7 @@ function Markers({map,pins,box,focus,onPick}:{map:L.Map;pins:WorldPin[];box:Box;
   const pane=map.getPane('markerPane');
   if(!pane)return null;
   if(groups.labels)return createPortal(groups.labels.map(({g,x,y,edge,line,west})=>
-    <button type="button" key={g.name} className={'world-pin world-region leaflet-interactive'+(west?' west':'')}
+    <button type="button" key={g.name} className={'world-pin world-region leaflet-interactive'+(west?' west':'')+(g.pins.some(p=>p.starred)?' has-star':'')}
       style={{left:x,top:y}} onPointerDown={()=>{dragged.current=false;}}
       onClick={e=>{
         if(dragged.current&&e.detail)return;
@@ -101,7 +104,7 @@ function Markers({map,pins,box,focus,onPick}:{map:L.Map;pins:WorldPin[];box:Box;
       [first.name,kindLabel(first),pinInfo(first),first.reference?'参考位置':''].filter(Boolean).join(' · ');
     const active=!cluster&&first.key===focus;
     return <button type="button" key={first.key} aria-label={label} title={label}
-      className={'leaflet-interactive world-pin world-'+(cluster?'cluster':first.kind)+(active?' selected':'')}
+      className={'leaflet-interactive world-pin world-'+(cluster?'cluster':first.kind)+(active?' selected':'')+(g.pins.some(p=>p.starred)?' has-star':'')}
       style={{transform:g.transform}} onPointerDown={()=>{dragged.current=false;}}
       onDoubleClick={e=>e.stopPropagation()}
       onClick={e=>{
@@ -142,36 +145,51 @@ function Finder({pins,onChoose}:{pins:WorldPin[];onChoose:(p:WorldPin)=>void}){
   </div>;
 }
 
-export default function WorldAtlas({regions,catalog,journal,hasSave,settings,guides,controls,onRoute,db}:Props){
+export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,jump,onJumped,controls,onRoute,db}:Props){
+  const {edit}=useStars();
+  const {placing,setPlacing,onlyStars,setOnlyStars}=settings;
   const {enabled,worldOpen,setWorldOpen,hideDefeated,references,hideKnown}=settings;
-  const [target,move]=useState<Target>({layer:'overworld'});
+  const [target,move]=useState<Target>(()=>{
+    const p=jump?.pin;
+    return p?{layer:p.layer,point:{x:p.x,y:p.y,zoom:5.5}}:{layer:jump&&stars.points.length?stars.points[0].layer:'overworld'};
+  });
+  useEffect(()=>{if(jump)onJumped();},[jump]);
   const {layer}=target;
   const terrain=useTerrainMap(layer,true),map=terrain.instance;
   const [expanded,setExpanded]=useState(false);
-  const [selected,select]=useState<string[]>([]);
+  const [selected,select]=useState<string[]>(()=>jump?.pin?[jump.pin.key]:[]);
   const context=useMemo(()=>({regions,names:new Map(catalog.regions.map(r=>[r.id,r.name])),
     byId:new Map(catalog.entries.map(e=>[e.id,e]))}),[regions,catalog]);
-  const all=useMemo(()=>[...worldPins(db,regions,catalog,journal,hasSave),...guides],[db,regions,catalog,journal,hasSave,guides]);
+  const personal=useMemo(()=>stars.points.filter(p=>p.key.startsWith('custom:')),[stars]);
+  const starred=useMemo(()=>stars.points.filter(p=>p.layer===layer),[stars,layer]);
   const plane=useMemo(()=>all.filter(p=>p.layer===layer),[all,layer]);
   const counts:LayerCounts={boss:0,grace:0,npc:0,building:0};
   for(const p of plane)if(p.kind!=='guide'&&quickGroups[p.kind].includes(p.category))counts[p.kind]++;
   const available=useMemo(()=>plane.filter(settings.available),[plane,hideDefeated,references,hideKnown]);
-  const pins=useMemo(()=>available.filter(p=>enabled.has(p.category)),[available,enabled]);
+  const pins=useMemo(()=>{
+    const visible=onlyStars?starred:[...available.filter(p=>enabled.has(p.category)),...personal.filter(p=>p.layer===layer)];
+    return visible.map(p=>stars.marked.has(p.key)?{...p,starred:true}:p);
+  },[available,enabled,stars,starred,onlyStars,personal,layer]);
   const picked=pins.filter(p=>selected.includes(p.key));
   const pin=picked.length===1?picked[0]:undefined;
   useEffect(()=>{
     if(selected.length&&!picked.length)select([]);
   },[selected.length,picked.length]);
-  const extents=useMemo(()=>fullBounds(db.bounds[layer],plane),[db,plane,layer]);
+  const extents=useMemo(()=>fullBounds(db.bounds[layer],[...plane,...starred]),[db,plane,starred,layer]);
   const fit=useRef(extents);fit.current=extents;
   const fullButton=useRef<HTMLButtonElement>(null);
   useLayoutEffect(()=>{
     const root=terrain.el.current?.closest('.atlas-inner');
     if(root&&root.getBoundingClientRect().bottom>window.innerHeight)root.scrollIntoView({block:'start'});
   },[terrain.el]);
-  function navigate(t:Target){select([]);move(t);}
+  function navigate(t:Target){setPlacing(false);select([]);move(t);}
   function reveal(p:WorldPin){
-    settings.reveal(p);select([p.key]);
+    setPlacing(false);
+    if(!onlyStars||!stars.marked.has(p.key)){
+      if(p.key.startsWith('custom:'))setOnlyStars(false);
+      else settings.reveal(p);
+    }
+    select([p.key]);
     move({layer:p.layer,point:{x:p.x,y:p.y,zoom:5.5}});
   }
   useEffect(()=>{
@@ -192,11 +210,21 @@ export default function WorldAtlas({regions,catalog,journal,hasSave,settings,gui
   useEffect(()=>{
     if(!map)return;
     const clear=(event:L.LeafletMouseEvent)=>{
-      if(!(event.originalEvent.target as Element).closest('.world-pin'))select([]);
+      if((event.originalEvent.target as Element).closest('.world-pin'))return;
+      select([]);
+      if(placing){
+        const {lat,lng:x}=event.latlng,y=-lat;
+        if(x<0||x>256||y<0||y>256)return;
+        setPlacing(false);
+        edit({layer,x,y,onCreate:id=>{
+          select([id]);
+          move({layer,point:{x,y,zoom:map.getZoom()}});
+        }});
+      }
     };
     map.on('click',clear);
     return ()=>{map.off('click',clear);};
-  },[map]);
+  },[map,placing,layer,edit,setPlacing]);
   useEffect(()=>{
     if(!expanded)return;
     const exit=(e:KeyboardEvent)=>{
@@ -207,11 +235,11 @@ export default function WorldAtlas({regions,catalog,journal,hasSave,settings,gui
     return ()=>document.removeEventListener('keydown',exit);
   },[expanded]);
   const expandLabel=expanded?'退出全屏':'全屏查看';
-  return <section className={'atlas-map-sheet world-atlas'+(expanded?' is-expanded':'')} aria-label="大地图">
+  return <section className={'atlas-map-sheet world-atlas'+(expanded?' is-expanded':'')+(placing?' placing-pin':'')} aria-label="大地图">
     <nav className="world-nav" aria-label="切换世界地图">
       <div className="world-layers">{planes.map(l=><button type="button" key={l} title={layers[l]}
         aria-pressed={l===layer} onClick={()=>navigate({layer:l})}>{concise[l]}</button>)}</div>
-      <LayerSwitch open={worldOpen} onClick={()=>setWorldOpen(!worldOpen)}/>
+      <LayerSwitch open={worldOpen} onClick={()=>{setOnlyStars(false);setPlacing(false);setWorldOpen(!worldOpen);}}/>
       <label className="world-jump"><MapPinned size={16}/>
         <select value="" aria-label="快速前往地区" onChange={e=>{
           const [l,id]=e.target.value.split('/') as [Layer,string];
@@ -224,11 +252,14 @@ export default function WorldAtlas({regions,catalog,journal,hasSave,settings,gui
           </optgroup>)}
         </select>
       </label>
-      <Finder pins={all} onChoose={reveal}/>
+      <Finder pins={personal.length?[...all,...personal]:all} onChoose={reveal}/>
     </nav>
     <header className="atlas-map-head">
       <h2>{layers[layer]} <small aria-live="polite">{pins.length} 处</small></h2>
-      {controls(counts)}
+      <MapStarTools settings={settings} count={starred.length} activate={()=>{
+        navigate({layer:starred.length?layer:stars.points[0]?.layer??layer});
+      }}/>
+      {!onlyStars&&controls(counts)}
     </header>
     <div className="world-body">
     {worldOpen&&<LayerPanel settings={settings} categories={available.map(p=>p.category)}
@@ -238,7 +269,8 @@ export default function WorldAtlas({regions,catalog,journal,hasSave,settings,gui
         {expanded?<Minimize size={17}/>:<Maximize size={17}/>}
       </button>
     }>
-      {!pins.length&&<p className="map-no-pins">当前没有可见标记，可在「分类图层」中选择。</p>}
+      <MarkHint placing={placing} empty={onlyStars&&!pins.length}/>
+      {!placing&&!onlyStars&&!pins.length&&<p className="map-no-pins">当前没有可见标记，可在「分类图层」中选择。</p>}
       {map&&<Markers map={map} pins={pins} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
       {!!picked.length&&<aside className="world-info" aria-label="位置详情">
         <button type="button" aria-label="关闭位置详情" className="world-close" onClick={()=>select([])}><X size={17}/></button>
@@ -251,7 +283,8 @@ export default function WorldAtlas({regions,catalog,journal,hasSave,settings,gui
           {pin.reference&&<p>参照{pin.reference}定位。{pin.kind==='guide'?'此处为附近地标。':''}</p>}
           {pin.kind==='npc'&&<p>实际出现与否取决于当前剧情。</p>}
           <div className="world-actions">
-            {pin.boss&&<button type="button" onClick={()=>onRoute(pin.boss!)}>查看分区路线<ArrowUpRight size={15}/></button>}
+            <PinStar pin={pin}/>
+            {pin.boss&&<button type="button" onClick={()=>{settings.reveal(pin);onRoute(pin.boss!);}}>查看分区路线<ArrowUpRight size={15}/></button>}
             {(pin.boss||pin.entry)&&<WikiLink subject={(pin.boss??pin.entry)!} context={context}/>}
           </div>
         </>:<><h3>附近 {picked.length} 处标记</h3>

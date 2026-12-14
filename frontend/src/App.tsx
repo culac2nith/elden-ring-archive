@@ -11,6 +11,9 @@ import type {
 import { fetchAutoSave, fetchHealth, fetchStaticAtlas, uploadSaveFile, fetchJournal } from './api';
 import type { Edition, JournalCatalog } from '@shared/journal';
 import { TopBar } from './components/TopBar';
+import {StarProvider} from './components/Stars';
+import {StarsView} from './components/StarsView';
+import type {JournalJump,AtlasJump} from './starModel';
 import { useColorMode } from './useColorMode';
 import { WorldScenery } from './components/WorldScenery';
 import { OverviewView } from './components/OverviewView';
@@ -31,7 +34,9 @@ export function App() {
 
   const requestedView=new URLSearchParams(window.location.search).get('view');
   const materialsLink=requestedView==='materials';
-  const [activeView, setActiveView] = useState<'overview' | 'achievements' | 'atlas' | 'collection'>(requestedView==='atlas'||requestedView==='overview'||requestedView==='achievements'||requestedView==='collection'?requestedView:hosted||materialsLink?'collection':'overview');
+  const [activeView, setActiveView] = useState<AdvisorFocusContext['activeView']>(requestedView==='stars'||requestedView==='atlas'||requestedView==='overview'||requestedView==='achievements'||requestedView==='collection'?requestedView:hosted||materialsLink?'collection':'overview');
+  const [journalJump,setJournalJump]=useState<JournalJump|null>(null);
+  const [atlasJump,setAtlasJump]=useState<AtlasJump|null>(null);
   const [sceneMotion,setSceneMotion]=useState(()=>{try{return localStorage.getItem(MOTION_KEY)!=='off';}catch{return true;}});
   function toggleSceneMotion(){
     const next=!sceneMotion;setSceneMotion(next);
@@ -66,7 +71,7 @@ export function App() {
   }, [theme]);
 
   useLayoutEffect(() => {
-    document.body.classList.remove('view-overview', 'view-achievements', 'view-atlas','view-collection');
+    document.body.classList.remove('view-overview', 'view-achievements', 'view-atlas','view-collection','view-stars');
     document.body.classList.add(`view-${activeView}`);
   }, [activeView]);
 
@@ -229,13 +234,13 @@ export function App() {
 
   const saveControls=payload&&<CoverSaveActions payload={payload} loading={loading} onUpload={handleUploadFile} onSlot={handleSelectSlot}/>;
   return (
-    <>
+    <StarProvider>
       <a className="skip-content" href="#archive-content">跳到主要内容</a>
       <div className="app-shell">
         <WorldScenery theme={theme} overview={activeView==='overview'} motion={sceneMotion}/>
         <TopBar
           activeView={activeView}
-          onViewChange={v=>{setAchInitialFilter('all');setActiveView(v);}}
+          onViewChange={v=>{setJournalJump(null);setAtlasJump(null);setAchInitialFilter('all');setActiveView(v);}}
           theme={theme}
           colorMode={colors.mode}
           appearance={colors.appearance}
@@ -283,8 +288,15 @@ export function App() {
                 setActiveView(view);
               }}
             />
+          ) : activeView==='stars' ? (
+            <StarsView payload={payload} catalog={catalog} saveControls={saveControls}
+              catalogError={catalogError} reloadCatalog={loadCatalog}
+              onJournal={(jump,part)=>{
+                setJournalJump(jump);setEdition(part);setAchInitialFilter('all');setActiveView(jump.mode);
+              }}
+              onMap={jump=>{setAtlasJump(jump);setWorld(true);setActiveView('atlas');}}/>
           ) : activeView === 'achievements' || activeView==='collection' ? (
-            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink}
+            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink&&!journalJump} jump={journalJump} onJumped={()=>setJournalJump(null)}
               initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} saveControls={saveControls}
               steamAvailable={!!record?.steam} onSteamMode={setUseSteam} onSteamFile={handleSteamFile}
               onRefresh={()=>loadAutoSave({force:true,slotIndex:payload.selectedSlotIndex,sessionId:payload.source.sessionId})}
@@ -297,7 +309,7 @@ export function App() {
             /> : <div className="jr-blank">{catalogError?<><p>收集目录读取失败。{catalogError}</p><button className="ctrl-btn" onClick={loadCatalog}>重新读取目录</button></>:'正在读取离线收集目录…'}</div>
           ) : (
             <AtlasView
-              world={world} onMode={setWorld} catalog={catalog} journal={payload.journal}
+              world={world} onMode={setWorld} catalog={catalog} payload={payload} jump={atlasJump} onJumped={()=>setAtlasJump(null)}
               catalogError={catalogError} reloadCatalog={loadCatalog}
               saveControls={saveControls}
               regions={payload.regions}
@@ -352,6 +364,6 @@ export function App() {
           loadAutoSave({ force: true });
         }}
       />
-    </>
+    </StarProvider>
   );
 }

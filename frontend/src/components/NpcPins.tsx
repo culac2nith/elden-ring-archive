@@ -5,7 +5,7 @@ import type {NpcLocation} from '../mapTerrain';
 
 type Point={x:number;y:number};
 interface Props {
-  locations:NpcLocation[];
+  locations:NpcLocation[];marked:ReadonlyMap<string,unknown>;choose:(ids:string[])=>void;
   buildings:BuildingLayout;
   occupied:Point[];
   compact:boolean;
@@ -17,7 +17,7 @@ const labels:Record<NpcLocation['kind'],string>={
   npc:'人物',merchant:'商人',invasion:'入侵',hostile:'敌对',sign:'召唤记号',reference:'支线参考',
 };
 
-export function NpcPins({locations,buildings,occupied,compact,plane,stage,pan}:Props) {
+export function NpcPins({locations,buildings,occupied,compact,plane,stage,pan,marked,choose}:Props) {
   const [active,setActive]=useState<string|null>(null);
   const tip=useRef<HTMLDivElement>(null);
   const pins=useMemo(()=>{
@@ -50,7 +50,8 @@ export function NpcPins({locations,buildings,occupied,compact,plane,stage,pan}:P
         style={{left:x,top:y,width:size,height:size}}
         onPointerEnter={e=>{if(e.pointerType==='mouse')show();}}
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}
-        onFocus={show} onBlur={hide} onClick={show}
+        data-starred={members.some(m=>marked.has('npc/'+m.id))||undefined}
+        onFocus={show} onBlur={hide} onClick={()=>{show();choose(members.map(m=>'npc/'+m.id));}}
         onKeyDown={e=>{if(e.key==='Escape')hide();}}>
         {(dx!==0||dy!==0)&&<i aria-hidden="true" style={{width:Math.hypot(dx,dy),
           transform:'rotate('+Math.atan2(dy,dx)+'rad)'}}/>}

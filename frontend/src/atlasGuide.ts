@@ -79,7 +79,7 @@ const regionAliases:Record<string,string>={snowfield:'mountaintops',haligtree:'m
 export function regionalGuides(pins:WorldPin[],id:string,frame?:{box:Box;layer:Layer}){
   if(!frame)return [];
   const [l,t,r,b]=frame.box;
-  return pins.filter(p=>p.regionId&&(regionAliases[p.regionId]??p.regionId)===id&&
+  return pins.filter(p=>(p.key.startsWith('custom:')||p.regionId&&(regionAliases[p.regionId]??p.regionId)===id)&&
     (p.layer===frame.layer||(p.layer==='ashen'&&id==='leyndell'))&&p.x>=l&&p.x<=r&&p.y>=t&&p.y<=b)
     .map(p=>({...p,x:100*(p.x-l)/(r-l),y:100*(p.y-t)/(b-t)}));
 }

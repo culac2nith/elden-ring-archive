@@ -6,6 +6,7 @@ import {placeMapPins} from '../mapPinLayout';
 import type {WorldPin} from '../worldAtlasModel';
 import {WikiLink} from './WikiLink';
 import {LayerIcon} from './AtlasLayers';
+import {PinStar} from './Stars';
 
 type Point={x:number;y:number};
 type Bundle=Point&{pins:WorldPin[]};
@@ -25,7 +26,7 @@ export function GuidePins({pins,occupied,plane,choose}:{
   return <>{bundles.map(({site,x,y,dx,dy})=>{
     const first=site.pins[0],n=site.pins.length;
     const label=(n>1?n+' 处 · ':'')+site.pins.slice(0,3).map(p=>p.name).join('、')+' · '+first.category;
-    return <button type="button" key={first.key} className="marker-guide" style={{left:x,top:y}}
+    return <button type="button" key={first.key} className="marker-guide" data-starred={site.pins.some(p=>p.starred)||undefined} style={{left:x,top:y}}
       title={label} aria-label={label} onClick={()=>choose(site.pins.map(p=>p.key))}>
       {Math.hypot(dx,dy)>12&&<i style={{width:Math.hypot(dx,dy),transform:'rotate('+Math.atan2(dy,dx)+'rad)'}}/>}
       {n>1?n:<LayerIcon name={first.category} size={15}/>}
@@ -49,7 +50,7 @@ export function GuideCard({pins,choose,catalog,regions}:{
       {pin.reference&&<p>◇ 参考位置 · {pin.reference}</p>}
       <p>{pin.place}</p>
       {pin.note&&<p>{pin.note}</p>}
-      {pin.entry&&<WikiLink subject={pin.entry} context={context}/>}
+      <div className="tactic-links"><PinStar pin={pin}/>{pin.entry&&<WikiLink subject={pin.entry} context={context}/>}</div>
     </>:<><h3>附近 {pins.length} 处标记</h3>
       {pins.map(p=><button key={p.key} type="button" className="guide-near" onClick={()=>choose([p.key])}>
         {p.name} · {p.category}{p.reference?' ◇':''}

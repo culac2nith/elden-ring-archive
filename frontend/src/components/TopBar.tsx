@@ -1,9 +1,9 @@
 import { hosted } from '../runtime';
-import { UserRound, ChevronDown, Compass, ListChecks, Monitor, Moon, MoonStar, MountainSnow, Sparkles, Sun, Trophy } from 'lucide-react';
+import { UserRound, ChevronDown, Compass, ListChecks, Monitor, Moon, MoonStar, MountainSnow, Sparkles, Star, Sun, Trophy } from 'lucide-react';
 import type { ThemeAtmosphere } from '@shared/contract';
 import type {ColorMode} from '../useColorMode';
 
-type View='overview'|'achievements'|'atlas'|'collection';
+type View='stars'|'overview'|'achievements'|'atlas'|'collection';
 interface TopBarProps {
   activeView:View; onViewChange:(view:View)=>void; theme:ThemeAtmosphere;
   colorMode:ColorMode; appearance:'dark'|'light'; onColorModeChange:(m:ColorMode)=>void;
@@ -11,7 +11,7 @@ interface TopBarProps {
 }
 const navigation=[
   {id:'collection',name:'全收集',Icon:ListChecks},{id:'achievements',name:'全成就',Icon:Trophy},
-  {id:'atlas',name:'交界地舆图',Icon:Compass},{id:'overview',name:'存档概览',Icon:UserRound},
+  {id:'atlas',name:'交界地舆图',Icon:Compass},{id:'stars',name:'我的星标',Icon:Star},{id:'overview',name:'存档概览',Icon:UserRound},
 ] as const;
 const colorLabels={system:'跟随系统',dark:'月白冷银',light:'冷白浅底'} as const;
 export function TopBar({activeView,onViewChange,theme,onThemeChange,colorMode,appearance,onColorModeChange,missedAchievementsCount,onOpenAdvisor}:TopBarProps) {

@@ -12,7 +12,7 @@ export interface MapIndex {
   points:Record<string,[Layer,number,number,'grace'?]>;entries:Record<string,Reference[]>;places:Record<string,Reference[]>;
 }
 export interface MapTarget {
-  id:string; owner:string; name:string; group:string; status:Status; kind?:JournalEntry['kind'];
+  id:string; owner:string; starId?:string; name:string; group:string; status:Status; kind?:JournalEntry['kind'];
   keys:{id:string;asRef?:boolean;status?:Status}[]; locations:JournalLocation[];
 }
 export interface Pin { key:string;layer:Layer;x:number;y:number;grace:boolean;ref:boolean;label:string;region:string;target:MapTarget }

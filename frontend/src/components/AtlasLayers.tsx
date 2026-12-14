@@ -15,7 +15,7 @@ const artwork:Record<string,string>={
   '村落':'village','神授塔':'divine-tower','城堡':'stormveil','升降机':'grand-lift','其他建筑':'royal-capital',
 };
 const glyphs:Record<string,LucideIcon>={
-  '洞窟':Mountain,'地牢':Castle,'墓地':Landmark,'坑道':Pickaxe,'封印监牢':Box,'监牢':Box,'商人':Store,
+  '我的标记':Star,'收集地点':Compass,'成就条件':Star,'洞窟':Mountain,'地牢':Castle,'墓地':Landmark,'坑道':Pickaxe,'封印监牢':Box,'监牢':Box,'商人':Store,
   'NPC':UserRound,'NPC 入侵':Skull,'敌对人物':Skull,'召唤记号':Feather,'支线参考':Compass,
   '地图碎片':MapIcon,'漫步灵庙':Landmark,'传送门':ArrowLeftRight,'小黄金树':TreePine,'灵魂气流':Wind,
   '封印石堆':Mountain,'召唤阵':Hourglass,'米凯拉的十字记号':Star,'追忆复制石棺':Box,'无名灵庙':Church,'锻造遗迹':Anvil,

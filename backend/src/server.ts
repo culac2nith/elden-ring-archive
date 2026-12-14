@@ -265,7 +265,7 @@ async function receiveChat(request: IncomingMessage): Promise<AdvisorChatRequest
       value.history.some(entry => !entry || (entry.role !== 'user' && entry.role !== 'assistant') ||
         typeof entry.content !== 'string' || entry.content.length > 4000) ||
       (value.sessionId != null && (typeof value.sessionId !== 'string' || value.sessionId.length > 80)) ||
-      (value.focus != null && (!['overview', 'atlas', 'achievements', 'collection'].includes(value.focus.activeView) ||
+      (value.focus != null && (!['overview', 'atlas', 'achievements', 'collection', 'stars'].includes(value.focus.activeView) ||
         [value.focus.regionId, value.focus.bossId, value.focus.achievementId].some(id =>
           id != null && (typeof id !== 'string' || id.length > 120))))) throw invalidChat();
   slotNumber(value.slotIndex);

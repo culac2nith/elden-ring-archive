@@ -1,5 +1,9 @@
 import {useEffect,useMemo,useState} from 'react';
-import type {JournalCatalog,JournalProgress} from '@shared/journal';
+import type {JournalCatalog} from '@shared/journal';
+import type {SaveAnalysisPayload} from '@shared/contract';
+import {buildStars,linkAtlas} from './starModel';
+import {useStars} from './components/Stars';
+import {worldPins} from './worldAtlasModel';
 import {categoryNames,quickGroups} from './atlasCategories';
 import {loadMap} from './mapIndexSource';
 import type {MapIndex} from './journalMapModel';
@@ -18,13 +22,21 @@ const initial=()=>{
   return selected;
 };
 
-export function useAtlasLayers(){
+export function useAtlasLayers(startMarked=false){
+  const [onlyStars,setOnlyStars]=useState(startMarked);
+  const [placing,setPlacing]=useState(false);
+  useEffect(()=>{
+    if(!placing)return;
+    const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.stopPropagation();setPlacing(false);}};
+    document.addEventListener('keydown',cancel,true);
+    return ()=>document.removeEventListener('keydown',cancel,true);
+  },[placing]);
   const [enabled,setEnabled]=useState(initial);
   const [references,setReferences]=useState(false);
   const [hideKnown,setHideKnown]=useState(false);
   const [hideDefeated,setHideDefeated]=useState(false);
   const [regionalOpen,setRegionalOpen]=useState(false);
-  const [worldOpen,setWorldOpen]=useState(()=>window.innerWidth>=1390);
+  const [worldOpen,setWorldOpen]=useState(()=>!startMarked&&window.innerWidth>=1390);
   const [groups,setGroups]=useState(['基础']);
   const active=(kind:Kind)=>quickGroups[kind].some(t=>enabled.has(t));
   useEffect(()=>{
@@ -36,6 +48,7 @@ export function useAtlasLayers(){
     }catch{/* Continue with the in-memory selection. */}
   },[enabled]);
   function change(keys:string[],value:boolean){
+    setOnlyStars(false);
     setEnabled(old=>{
       const next=new Set(old);
       for(const k of keys)if(value)next.add(k);else next.delete(k);
@@ -43,6 +56,7 @@ export function useAtlasLayers(){
     });
   }
   function reset(){
+    setOnlyStars(false);
     setEnabled(new Set(defaultLayers));setReferences(false);setHideKnown(false);setHideDefeated(false);setGroups(['基础']);
   }
   function reveal(p:WorldPin){
@@ -56,12 +70,15 @@ export function useAtlasLayers(){
       !(hideDefeated&&p.kind==='boss'&&p.confirmed);
   }
   return {enabled,active,change,reset,reveal,available,groups,setGroups,references,setReferences,
+    onlyStars,setOnlyStars,placing,setPlacing,
     hideKnown,setHideKnown,hideDefeated,setHideDefeated,regionalOpen,setRegionalOpen,worldOpen,setWorldOpen};
 }
 export type AtlasLayers=ReturnType<typeof useAtlasLayers>;
 
 type GuideSource={db:MapIndex;guide:typeof import('./atlasGuide')};
-export function useAtlasGuides(catalog:JournalCatalog|null,journal:JournalProgress,hasSave:boolean){
+export function useAtlasGuides(catalog:JournalCatalog|null,payload:SaveAnalysisPayload){
+  const {journal,regions}=payload,hasSave=!!payload.currentCharacter;
+  const {records}=useStars();
   const [data,setData]=useState<GuideSource|null>(null);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -73,5 +90,8 @@ export function useAtlasGuides(catalog:JournalCatalog|null,journal:JournalProgre
     return ()=>{active=false;};
   },[failed]);
   const pins=useMemo(()=>data&&catalog?data.guide.guidePins(data.db,catalog,journal,hasSave):[],[data,catalog,journal,hasSave]);
-  return {data,pins,failed,retry:()=>setFailed(false)};
+  const all=useMemo(()=>data&&catalog?linkAtlas([...worldPins(data.db,regions,catalog,journal,hasSave),...pins],data.db,catalog):[],
+    [data,catalog,regions,journal,hasSave,pins]);
+  const stars=useMemo(()=>buildStars(records,payload,catalog,data?.db,all),[records,payload,catalog,data,all]);
+  return {data,pins,all,stars,failed,retry:()=>setFailed(false)};
 }

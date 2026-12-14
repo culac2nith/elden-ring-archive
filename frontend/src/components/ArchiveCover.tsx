@@ -5,7 +5,7 @@ import {journeyLabel} from '../../../shared/endings';
 import {hosted} from '../runtime';
 
 interface CoverProps {
-  kind:'collection'|'achievements'|'atlas'|'overview';
+  kind:'collection'|'achievements'|'atlas'|'stars'|'overview';
   title:ReactNode; english:string; description:ReactNode; actions:ReactNode;
 }
 export function ArchiveCover({title,english,description,actions,kind}:CoverProps){

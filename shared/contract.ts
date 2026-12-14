@@ -225,7 +225,7 @@ export interface SaveAnalysisPayload {
 }
 
 export interface AdvisorFocusContext {
-  activeView: 'overview' | 'achievements' | 'atlas' | 'collection';
+  activeView: 'overview' | 'achievements' | 'atlas' | 'collection' | 'stars';
   regionId?: string | null;
   bossId?: string | null;
   achievementId?: string | null;

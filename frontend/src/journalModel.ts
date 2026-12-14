@@ -28,6 +28,13 @@ export function canonicalMark(id:string){
   for(const [ending,def] of Object.entries(endings))if(id==='as-'+ending+'-'+def.finalStep)return 'a-'+ending;
   return id;
 }
+export function markStorage(payload:SaveAnalysisPayload){
+  return payload.journal?.profileKey?'er.journal.v1.'+payload.source.fileType+'.'+payload.journal.profileKey:null;
+}
+export function readMarks(key:string|null):Set<string>{
+  if(!key)return new Set();
+  try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string').map(canonicalMark):[]);}catch{return new Set();}
+}
 export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisPayload, marks:ReadonlySet<string>) {
   const byId=new Map(catalog.entries.map(e=>[e.id,e]));
   const regionNames=new Map(catalog.regions.map(r=>[r.id,r.name+' '+r.enName]));

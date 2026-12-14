@@ -5,7 +5,7 @@ import {siteAsset} from '../runtime';
 type Point = {x:number; y:number};
 type Size = {width:number; height:number};
 interface Props {
-  pins:BuildingLayout;
+  pins:BuildingLayout;marked:ReadonlyMap<string,unknown>;choose:(ids:string[])=>void;
   plane:Size;
   stage:{w:number;h:number};
   pan:Point;
@@ -15,7 +15,7 @@ export function buildingIcon(icon:string) {
   return siteAsset('assets/journal-map/buildings/'+icon+'.png');
 }
 
-export function BuildingPins({pins,plane,stage,pan}:Props) {
+export function BuildingPins({pins,plane,stage,pan,marked,choose}:Props) {
   const [active,setActive]=useState<string | null>(null);
   const current=pins.find(p=>p.site.id===active);
   const viewportLeft=(plane.width-stage.w)/2-pan.x;
@@ -30,7 +30,8 @@ export function BuildingPins({pins,plane,stage,pan}:Props) {
         style={{left:x,top:y,width:size,height:size}}
         onPointerEnter={e=>{if(e.pointerType==='mouse')show();}}
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}
-        onFocus={show} onBlur={hide} onClick={show}
+        data-starred={marked.has('building/'+site.id)||undefined}
+        onFocus={show} onBlur={hide} onClick={()=>{show();choose(['building/'+site.id]);}}
         onKeyDown={e=>{if(e.key==='Escape')hide();}}>
         {(dx!==0 || dy!==0) && <i aria-hidden="true"
           style={{width:Math.hypot(dx,dy),transform:'rotate('+Math.atan2(dy,dx)+'rad)'}}/>}

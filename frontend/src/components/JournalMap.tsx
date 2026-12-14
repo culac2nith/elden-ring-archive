@@ -5,6 +5,7 @@ import {bounds, loadMap, TerrainFrame, useTerrainMap} from './TerrainFrame';
 import { Check, MapPin, X } from 'lucide-react';
 import type { Edition } from '@shared/journal';
 import { done } from '../journalModel';
+import {StarButton,useStars} from './Stars';
 import { defaultLayer, layers, mapStatus, regionBox, spatialResults, type Box, type Layer, type MapIndex, type MapTarget, type Pin } from '../journalMapModel';
 import {GraceIcon,graceSprite} from './GraceIcon';
 
@@ -21,6 +22,7 @@ function graceMarker(count:number,unlit:boolean,verified:boolean,reference:boole
   return wrapper;
 }
 function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:Box;viewKey:string;onPick:(p:Pin[])=>void}){
+  const {byId:stars}=useStars();
   const terrain=useTerrainMap(layer),{instance,density}=terrain;
   const singleZoom=Math.min(5.5,Math.max(4,6-Math.log2(Math.max(1,density))));
   const pick=useRef(onPick);
@@ -59,7 +61,7 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
         const unlit=grace&&g.pins.every(p=>p.target.kind==='grace'&&!p.ref&&p.target.status==='open');
         const html=grace?graceMarker(n,unlit,allDone,first.ref):cluster?String(n):allDone?'✓':first.ref?'◇':'●';
         const size=cluster?32:grace?28:24;
-        const classes=['jm-symbol',cluster?'jm-cluster':first.ref?'jm-ref':'jm-pin',grace?'jm-grace':'',allDone?'jm-done':''].join(' ');
+        const classes=['jm-symbol',g.pins.some(p=>stars.has(p.target.starId??p.target.owner))?'has-star':'',cluster?'jm-cluster':first.ref?'jm-ref':'jm-pin',grace?'jm-grace':'',allDone?'jm-done':''].join(' ');
         const icon=L.divIcon({className:classes,html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
         const label=cluster?n+' 条位置记录':first.target.name+' · '+(first.ref?(grace?'参考赐福':'参考地标'):(grace?'赐福位置':'记录位置'));
         const marker=L.marker([-g.y/n,g.x/n],{icon,title:label,keyboard:true,autoPanOnFocus:false,riseOnHover:true}).addTo(overlay);
@@ -76,7 +78,7 @@ function MapCanvas({layer,pins,box,viewKey,onPick}:{layer:Layer;pins:Pin[];box:B
     }
     redraw();instance.on('moveend',redraw);
     return ()=>{instance.off('moveend',redraw);overlay.remove();};
-  },[instance,pins]);
+  },[instance,pins,stars]);
   return <TerrainFrame terrain={terrain} reset={()=>reset.current()}/>;
 }
 
@@ -114,6 +116,7 @@ function DataMap({targets,region,edition,viewKey,names,individual,conditions,onR
       <div className="jm-legend">{inLayer.some(p=>p.grace)&&<span><GraceIcon unlocked size={18}/>赐福</span>}<span><i className="jm-dot"/>记录位置</span><span><i className="jm-diamond"/>参考地标</span>{targets.some(t=>t.status!=='static')&&<span><Check size={13}/>已完成或持有</span>}<small>点击标记查看详情</small></div>
       {!!active.length&&<div className="jm-picked"><div className="jm-picked-head"><strong>选中位置 · {active.length} 条记录</strong><button type="button" onClick={()=>setPicked(null)} aria-label="清除地图选中位置"><X size={15}/></button></div>
         <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?(p.grace?'参考赐福 · ':'参考地标 · ')+p.label:p.target.group==='强化材料'?p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
+          <StarButton id={p.target.starId??p.target.owner} name={p.target.name} preferred={p.key}/>
           {onReveal&&<button type="button" className="jm-text-btn" onClick={()=>onReveal(p.target.owner)}>查看条目</button>}</li>)}</ul>
         {active.length>limit&&<button className="jm-text-btn" type="button" onClick={()=>setLimit(v=>v+24)}>显示更多位置</button>}</div>}
     </>}

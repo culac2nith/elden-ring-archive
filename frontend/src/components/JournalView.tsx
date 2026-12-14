@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Compass, Map as MapIcon, MapPin, MoonStar, Search, Sprout, Trophy, X } from 'lucide-react';
 import type { AchievementEntry, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalCatalog, JournalEntry } from '@shared/journal';
-import { achievementNames, canonicalMark, createJournalModel, done, kindNames, manualKey, normalize, searchText, stateLabels, type Status } from '../journalModel';
+import { achievementNames, markStorage, readMarks, createJournalModel, done, kindNames, manualKey, normalize, searchText, stateLabels, type Status } from '../journalModel';
 import {journeyLabel} from '../../../shared/endings';
 import {entryTarget, questTarget, trophyTarget, materialRouteTarget, type MapTarget} from '../journalMapModel';
 import { editionEntry, entriesForEdition, materialOrder, materialGrade, materialSearch, materialAliases } from '../materialModel';
@@ -12,6 +12,8 @@ import { ArchiveCover } from './ArchiveCover';
 import { AchievementSource, type SourceActions } from './AchievementSource';
 import { CatalogGlyph } from './CatalogGlyph';
 import { WikiLink } from './WikiLink';
+import {StarButton,useStars} from './Stars';
+import {trophyStar,stepStar,type JournalJump} from '../starModel';
 import '../styles/journal.css';
 const JournalMap=lazy(()=>import('./JournalMap').then(m=>({default:m.JournalMap})));
 const MapDialog=lazy(()=>import('./JournalMap').then(m=>({default:m.MapDialog})));
@@ -23,7 +25,7 @@ interface Props extends SourceActions {
   changeEdition:(e:Edition)=>void; loading:boolean; saveControls:ReactNode;
   onCollection:()=>void; onMap:(id:string,boss?:string|null)=>void; onAsk:(prompt:string,id:string)=>void;
   initial?:'all'|'explored'|'incomplete'|'missable';
-  initialMaterials?:boolean;
+  initialMaterials?:boolean;jump?:JournalJump|null;onJumped:()=>void;
 }
 const orderedKinds=['quest','dungeon','material','boss','grace','weapon','shield','armor','talisman','ash','spirit','sorcery','incantation','tear','cookbook','key'] as const;
 const PAGE=30;
@@ -37,13 +39,11 @@ function EntryName({name,english,context}:{name:string;english:string;context:st
 function Evidence({s,label}:{s:Status;label?:string}){
   return <span className={'jr-state '+(done(s)?'yes':s)}>{done(s)?<Check size={13}/>:['unknown','untracked','conflict'].includes(s)?<CircleHelp size={13}/>:<i/>}{label??stateLabels[s]}</span>;
 }
-function readMarks(key:string|null):Set<string>{
-  if(!key)return new Set();
-  try{const a=JSON.parse(localStorage.getItem(key)??'[]');return new Set(Array.isArray(a)?a.filter((s:unknown)=>typeof s==='string').map(canonicalMark):[]);}catch{return new Set();}
-}
 interface MaterialSelection { active:boolean; family:string; grade:string }
-function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveControls,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen,selection,setSelection,steamAvailable,onSteamMode,onSteamFile,onRefresh}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void;selection:MaterialSelection;setSelection:(v:MaterialSelection)=>void}){
+function JournalBody({mode,catalog,payload,jump,onJumped,edition,changeEdition,loading,saveControls,onCollection,onMap,onAsk,initial,mapOpen,setMapOpen,selection,setSelection,steamAvailable,onSteamMode,onSteamFile,onRefresh}:Props&{mapOpen:boolean;setMapOpen:(v:boolean)=>void;selection:MaterialSelection;setSelection:(v:MaterialSelection)=>void}){
   const achievements=mode==='achievements';
+  const {byId:stars}=useStars();
+  const [onlyStars,setOnlyStars]=useState(false);
   const steam=achievements?payload.steam:undefined;
   const [kind,setKind]=useState(!achievements&&selection.active?'material':'all'),[reg,setReg]=useState('all'),[query,setQuery]=useState('');
   const [filter,setFilter]=useState<Filter>(initial==='incomplete'?'missing':initial??'all');
@@ -59,7 +59,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
     }
     document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
   },[]);
-  const storage=payload.journal?.profileKey?'er.journal.v1.'+payload.source.fileType+'.'+payload.journal.profileKey:null;
+  const storage=markStorage(payload);
   const [markState,setMarkState]=useState(()=>({profile:storage,values:readMarks(storage)}));
   const marks=useMemo(()=>markState.profile===storage ? markState.values : readMarks(storage),[markState,storage]);
   const [storageError,setStorageError]=useState(false);
@@ -95,6 +95,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
   const results=useMemo(()=>{
     if(achievements||!entries.length)return [];
     return entries.filter(e=>{
+      if(onlyStars&&!stars.has(e.id))return false;
       if(kind!=='all'&&kind!==e.kind||!accepts(model.entry(e)))return false;
       if(kind==='material'&&(family!=='all'&&e.material?.family!==family||grade!=='all'&&materialGrade(e)!==grade))return false;
       const locs=reg==='all'?e.locations:e.locations.filter(l=>l.region===reg);
@@ -107,7 +108,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
       const q=normalize(query),rank=(e:JournalEntry)=>!q?0:[e.name,e.enName].some(t=>normalize(t)===q)?0:normalize(e.name+' '+e.enName+' '+materialAliases(e)).includes(q)?1:2;
       return rank(a)-rank(b)||orderedKinds.indexOf(a.kind)-orderedKinds.indexOf(b.kind)||materialOrder(a,b)||a.name.localeCompare(b.name,'zh-CN');
     });
-  },[achievements,entries,kind,reg,query,filter,model,family,grade]);
+  },[achievements,entries,kind,reg,query,filter,model,family,grade,stars,onlyStars]);
   function stepMatches(a:AchievementEntry,s:AchievementEntry['allSteps'][number]){
     const i=s.collectionId?model.byId.get(s.collectionId):undefined;
     return searchText([s.name,s.id.replaceAll('_',' '),i?.name,i?.enName,s.route,model.regionText(model.locations(a,s))].join(' '),query);
@@ -118,21 +119,23 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
       const s=model.achStates.get(a.id)!;
       const filterSteps=!steam&&a.category.startsWith('legendary_')&&['done','missing','unknown'].includes(filter);
       if(kind!=='all'&&kind!==a.category||!filterSteps&&!accepts(s)||filter==='explored'&&(!a.inExploredRegion||done(s))||filter==='missable'&&(!a.missable||done(s)))return [];
-      const local=a.allSteps.filter(t=>reg==='all'||model.locations(a,t).some(l=>l.region===reg));
+      const stepsOnly=onlyStars&&!stars.has(trophyStar(a));
+      const local=a.allSteps.filter(t=>(!stepsOnly||stars.has(stepStar(a,t)))&&(reg==='all'||model.locations(a,t).some(l=>l.region===reg)));
+      if(stepsOnly&&!local.length)return [];
       if(reg!=='all'&&!local.length)return [];
       const titleHit=searchText(a.name+' '+a.enName+' '+achievementNames[a.category]+' '+a.description,query);
       const matched=local.filter(t=>(titleHit||stepMatches(a,t))&&(!filterSteps||accepts(model.step(a,t))));
       if((!titleHit||filterSteps)&&!matched.length)return [];
       return [{a,s,matched}];
     });
-  },[payload.achievements,achievements,edition,kind,reg,query,filter,model,steam]);
+  },[payload.achievements,achievements,edition,kind,reg,query,filter,model,steam,stars,onlyStars]);
   function reset(){setPage(0);setExpanded(null);setFullSet(false);}
   function pickKind(k:string){setKind(k);if(!achievements)setSelection({active:k==='material',family:'all',grade:'all'});if(k==='material')setReg('all');reset();}
   function toggle(id:string){setExpanded(expanded===id?null:id);setFullSet(false);}
   const size=achievements?trophyRows.length:results.length;
   const pages=Math.max(1,Math.ceil(size/PAGE)),p=Math.min(page,pages-1);
   function trophyLocations(a:AchievementEntry,steps:AchievementEntry['allSteps']):MapTarget[]{
-    if(steps.length)return steps.map(s=>trophyTarget(a,s,model,payload));
+    if(steps.length)return steps.map(s=>({...trophyTarget(a,s,model,payload),starId:stepStar(a,s)}));
     return [{id:a.id,owner:a.id,name:a.name,group:'成就',status:model.achStates.get(a.id)??'static',keys:[],locations:[]}];
   }
   const mapTargets=useMemo(()=>!mapOpen?[]:achievements?trophyRows.flatMap(({a,matched})=>trophyLocations(a,matched)):results.map(e=>entryTarget(e,model)),[mapOpen,achievements,trophyRows,results,model,payload]);
@@ -162,6 +165,11 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
     setPage(Math.floor(i/PAGE));setExpanded(id);setFullSet(false);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{const row=document.getElementById('jr-row-'+id);row?.scrollIntoView({block:'center'});row?.querySelector<HTMLButtonElement>('.jr-row-head')?.focus({preventScroll:true});}));
   }
+  useEffect(()=>{
+    if(jump?.mode!==mode)return;
+    if(jump.id)reveal(jump.id);
+    onJumped();
+  },[jump,mode]);
   function mapLink(label:string,focus:Focus,quick=false){
     return <button type="button" className={quick?'jr-quick-map':'jr-link jr-open-map'} aria-label={'显示「'+label+'」的地图'} title={'显示「'+label+'」的地图'} onClick={()=>setFocusMap(focus)}><MapPin size={quick?16:13} aria-hidden="true"/><span>{quick?'地图':'显示地图'}</span></button>;
   }
@@ -171,16 +179,18 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
     return <div className="jr-row-actions">
       <WikiLink subject={subject} variant="quick" context={wikiContext} onMap={()=>setFocusMap(focus)}/>
       {mapLink(subject.name,focus,true)}
+      <StarButton id={'category' in subject?trophyStar(subject):subject.id} name={subject.name}/>
     </div>;
   }
   function itemWiki(id:string){
     const item=model.byId.get(id);
-    return item&&<WikiLink subject={item} context={wikiContext} onMap={()=>setFocusMap({kind:'entry',id})}/>;
+    return item&&<><WikiLink subject={item} context={wikiContext} onMap={()=>setFocusMap({kind:'entry',id})}/>
+      {!achievements&&<StarButton id={id} name={item.name}/>}</>;
   }
   function turn(n:number){setPage(n);setExpanded(null);listTop.current?.scrollIntoView({block:'start'});}
   const options=achievements?Object.entries(achievementNames):orderedKinds.map(k=>[k,kindNames[k]]);
   const sectionNames=new Map(options.map(([id,n])=>[id,n]));
-  const resetFilters=()=>{setQuery('');setReg('all');pickKind('all');setFilter('all');};
+  const resetFilters=()=>{setOnlyStars(false);setQuery('');setReg('all');pickKind('all');setFilter('all');};
   function indexButton(id:string,label:string,n:number){return <button type="button" key={id} aria-pressed={kind===id} onClick={()=>pickKind(id)}><CatalogGlyph kind={id}/><span>{label}</span><small>{n}</small></button>;}
   function details(e:JournalEntry){
     const st=model.entry(e),terminals=e.steps?.filter(t=>t.terminal)??[];
@@ -226,7 +236,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
   }
   function renderTrophy({a,s,matched}:typeof trophyRows[number]){
     const isOpen=expanded===a.id;
-    const localList=reg!=='all'||!!query.trim()||(!steam&&a.category.startsWith('legendary_')&&['done','missing','unknown'].includes(filter));
+    const localList=(onlyStars&&!stars.has(trophyStar(a)))||reg!=='all'||!!query.trim()||(!steam&&a.category.startsWith('legendary_')&&['done','missing','unknown'].includes(filter));
     const unlockTime=steam?.unlocked[a.id];
     const showSteps=fullSet||!localList?a.allSteps:matched;
     const autoPreview=!isOpen&&localList&&a.category.startsWith('legendary_');
@@ -237,7 +247,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
         <EntryName name={a.name} english={a.enName} context={achievementNames[a.category]}/>
         <span className="jr-side-status">{s==='static'?<small>{a.category.startsWith('legendary_')?'全套 '+a.allSteps.length+' 件':a.allSteps.length?a.allSteps.length+' 项条件':'成就条件'}</small>:<><Evidence s={s}/>{a.category.startsWith('legendary_')&&<small>{steam?'角色 ':'全套 '}{a.allSteps.filter(t=>done(model.step(a,t))).length} / {a.allSteps.length}</small>}</>}</span><ChevronDown size={16} className="jr-caret"/>
       </button>{rowActions(a)}</div>
-      {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}</span>)}</div>}
+      {autoPreview&&<div className="jr-match">{matched.map(t=><span key={t.id}>{done(model.step(a,t))?'✓ ':''}{t.name}<StarButton id={stepStar(a,t)} name={t.name}/></span>)}</div>}
       {isOpen&&<div className="jr-details"><p className="jr-note">{a.description}</p>
         {s==='steam'&&<p className="jr-note jr-steam-proof">Steam 账号已解锁{unlockTime?' · '+new Date(unlockTime*1000).toLocaleString('zh-CN',{hour12:false}):''}。{!a.unlocked&&'当前角色的存档还不能确认全部条件。'}</p>}
         {s==='locked'&&a.unlocked&&<p className="jr-note">当前角色已满足条件，Steam 本机记录尚未显示解锁。</p>}
@@ -245,7 +255,7 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
         {a.missableWarning&&!done(s)&&<p className="jr-warning">{a.missableWarning}</p>}
         {localList&&matched.length<a.allSteps.length&&<button className="jr-link" type="button" onClick={()=>setFullSet(!fullSet)}>{fullSet?'仅看当前匹配':'查看完整清单（'+a.allSteps.length+'）'}</button>}
         <ol className="jr-steps">{showSteps.map(t=>{const linked=t.collectionId?model.byId.get(t.collectionId):null;return <li key={t.id}><div><strong>{t.name}</strong><small>{[...new Set(model.locations(a,t).map(l=>names.get(l.region)??l.place))].join(' / ')}</small>{linked&&<small lang="en">{linked.enName}</small>}<p>{t.route}</p>
-          {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{linked&&itemWiki(linked.id)}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
+          {t.missableWarning&&<em>{t.missableWarning}</em>}{mapLink(t.name,{kind:'achievement',id:a.id,step:t.id})}{linked&&itemWiki(linked.id)}{stepStar(a,t)!==trophyStar(a)&&<StarButton label id={stepStar(a,t)} name={linked?.name??t.name}/>}{t.bossId&&<button type="button" className="jr-link" onClick={()=>onMap(t.regionId,t.bossId)}>查看首领舆图</button>}</div>
           {controls(model.stepId(a,t),model.step(a,t))}
         </li>;})}</ol>
         {(!steam&&!a.category.startsWith('legendary_')&&a.category!=='boss'&&a.id!=='elden_ring')&&<div className="jr-fact"><span>整项成就</span>{controls('a-'+a.id,s)}</div>}
@@ -273,9 +283,10 @@ function JournalBody({mode,catalog,payload,edition,changeEdition,loading,saveCon
           onSteamMode={enabled=>{onSteamMode(enabled);reset();}} onRefresh={onRefresh} onSteamFile={onSteamFile} loading={loading}/>}
         {!achievements&&kind==='material'&&<MaterialFilters entries={entries} family={family} grade={grade} onFamily={f=>{setSelection({active:true,family:f,grade:'all'});setReg('all');reset();}} onGrade={g=>{setSelection({active:true,family,grade:g});reset();}}/>}
         {storageError&&<p role="alert" className="jr-warning">浏览器无法保存补记，本次打开页面期间仍可使用。</p>}
-        <div className="jr-results"><div className="jr-result-title"><h2>{kind==='all'?(achievements?'成就清单':'收集清单'):sectionNames.get(kind)}</h2><span aria-live="polite">{size} 项</span>{reg!=='all'&&<small>{names.get(reg)}</small>}</div><div className="jr-result-actions">{(query||reg!=='all'||filter!=='all'||grade!=='all'||family!=='all')&&<button className="jr-reset" onClick={resetFilters} type="button">重置筛选</button>}<button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
-        {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,family,grade,reg,filter,query.trim(),payload.journal?.profileKey])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
-        {!size?<div className="jr-blank"><Compass size={27}/><h3>没有匹配的条目</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={()=>{setQuery('');setReg('all');pickKind('all');setFilter('all');}}>清除筛选</button></div>:
+        <div className="jr-results"><div className="jr-result-title"><h2>{kind==='all'?(achievements?'成就清单':'收集清单'):sectionNames.get(kind)}</h2><span aria-live="polite">{size} 项</span>{reg!=='all'&&<small>{names.get(reg)}</small>}</div><div className="jr-result-actions"><button className="jr-stars-toggle" type="button" aria-pressed={onlyStars}
+            onClick={()=>{setOnlyStars(!onlyStars);reset();}}>只看星标</button>{(query||reg!=='all'||filter!=='all'||grade!=='all'||family!=='all')&&<button className="jr-reset" onClick={resetFilters} type="button">重置筛选</button>}<button className="jr-toggle-map" type="button" aria-expanded={mapOpen} aria-controls="jr-filter-map" onClick={()=>setMapOpen(!mapOpen)}><MapIcon size={16}/>{mapOpen?'收起地图':'显示地图'}</button></div></div>
+        {mapOpen&&<div id="jr-filter-map"><Suspense fallback={<p className="jr-caption">正在载入地图…</p>}><JournalMap targets={mapTargets} region={reg} edition={edition} viewKey={JSON.stringify([mode,edition,kind,family,grade,reg,filter,query.trim(),payload.journal?.profileKey,onlyStars])} names={names} onReveal={reveal} conditions={achievements}/></Suspense></div>}
+        {!size?<div className="jr-blank"><Compass size={27}/><h3>{onlyStars?'当前筛选下没有星标':'没有匹配的条目'}</h3><p>可以换个名称，或清除地区、类别和进度筛选。</p><button className="jr-link" onClick={resetFilters}>清除筛选</button></div>:
         <div className="jr-list">{achievements?trophyRows.slice(p*PAGE,(p+1)*PAGE).map(renderTrophy):results.slice(p*PAGE,(p+1)*PAGE).map(renderEntry)}</div>}
         {size>PAGE&&<div className="jr-pagination"><button disabled={p===0} onClick={()=>turn(p-1)}><ArrowLeft size={14}/>上一页</button><span>{p+1} / {pages}</span><button disabled={p>=pages-1} onClick={()=>turn(p+1)}>下一页<ArrowRight size={14}/></button></div>}
       </div></div>}</div>

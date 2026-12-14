@@ -13,7 +13,7 @@ export type LayerCounts=Record<Kind,number>;
 export type Visibility=Record<Kind,boolean>;
 export type WorldPin={
   key:string; kind:Kind|'guide'; category:string; name:string; area:string; place:string;
-  regionId?:string; marker?:string; note?:string; status?:string;
+  regionId?:string; marker?:string; note?:string; status?:string; starId?:string; starred?:boolean;
   layer:Layer; x:number; y:number; icon?:string; english?:string;
   reference?:string; confirmed?:boolean; boss?:BossEntry; entry?:JournalEntry;
 };
