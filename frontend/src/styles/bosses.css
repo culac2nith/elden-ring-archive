@@ -1,0 +1,62 @@
+.boss-filters {
+  container: bosses / inline-size;
+  margin: 16px 0 0;
+}
+.boss-branches {
+  display: grid;
+  grid-template-columns: repeat(var(--groups),minmax(0,1fr));
+  gap: 7px;
+}
+.boss-branches button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 5px;
+  min-height: 44px;
+  border: 1px solid var(--border-medium);
+  border-radius: 4px;
+  background: var(--surface-panel-strong);
+  color: var(--text-primary);
+  font: 650 .94rem/1.45 var(--font-name);
+  white-space: nowrap;
+}
+.boss-branches svg { color:var(--accent-primary); flex-shrink:0; }
+.boss-branches small {
+  font: 500 .83rem/1.45 var(--font-sans);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.boss-branches button:hover { border-color:var(--accent-primary); background:var(--surface-hover); }
+.boss-branches button[aria-pressed=true] {
+  color: var(--accent-bright);
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  box-shadow: inset 0 -2px var(--accent-primary);
+}
+.boss-branches button[aria-pressed=true] small { color:inherit; }
+.boss-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 12px;
+  margin-top: 8px;
+  font-size: .82rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.boss-caption span+span { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.boss-caption b { color:var(--text-name); font-size:1rem; }
+@container bosses (max-width: 850px) {
+  .boss-branches:has(button:nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container bosses (max-width: 560px) {
+  .boss-branches,.boss-branches:has(button:nth-child(6)) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  .boss-branches button { justify-content:flex-start; gap:6px; padding:8px 11px; }
+  .boss-branches small { margin-left:auto; }
+  .boss-caption { flex-wrap:wrap; }
+}
+@container bosses (max-width: 300px) {
+  .boss-branches button { gap:4px; padding:7px 5px; font-size:.87rem; }
+  .boss-branches svg { width:14px; }
+}

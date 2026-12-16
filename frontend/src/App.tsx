@@ -33,8 +33,8 @@ export function App() {
   });
 
   const requestedView=new URLSearchParams(window.location.search).get('view');
-  const materialsLink=requestedView==='materials';
-  const [activeView, setActiveView] = useState<AdvisorFocusContext['activeView']>(requestedView==='stars'||requestedView==='atlas'||requestedView==='overview'||requestedView==='achievements'||requestedView==='collection'?requestedView:hosted||materialsLink?'collection':'overview');
+  const collectionLink=requestedView==='materials'?'material':requestedView==='bosses'?'boss':undefined;
+  const [activeView, setActiveView] = useState<AdvisorFocusContext['activeView']>(requestedView==='stars'||requestedView==='atlas'||requestedView==='overview'||requestedView==='achievements'||requestedView==='collection'?requestedView:hosted||collectionLink?'collection':'overview');
   const [journalJump,setJournalJump]=useState<JournalJump|null>(null);
   const [atlasJump,setAtlasJump]=useState<AtlasJump|null>(null);
   const [sceneMotion,setSceneMotion]=useState(()=>{try{return localStorage.getItem(MOTION_KEY)!=='off';}catch{return true;}});
@@ -43,7 +43,7 @@ export function App() {
     try{localStorage.setItem(MOTION_KEY,next?'on':'off');}catch{/* Keep the choice for this session. */}
   }
   const [achInitialFilter, setAchInitialFilter] = useState<'explored' | 'incomplete' | 'missable' | 'all'>('all');
-  const [edition,setEdition]=useState<Edition>(materialsLink&&new URLSearchParams(window.location.search).get('edition')==='dlc'?'dlc':'base');
+  const [edition,setEdition]=useState<Edition>(collectionLink&&new URLSearchParams(window.location.search).get('edition')==='dlc'?'dlc':'base');
   const [catalog,setCatalog]=useState<JournalCatalog|null>(null);
   const [catalogError,setCatalogError]=useState('');
   const requestId=useRef(0);
@@ -296,7 +296,7 @@ export function App() {
               }}
               onMap={jump=>{setAtlasJump(jump);setWorld(true);setActiveView('atlas');}}/>
           ) : activeView === 'achievements' || activeView==='collection' ? (
-            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialMaterials={materialsLink&&!journalJump} jump={journalJump} onJumped={()=>setJournalJump(null)}
+            catalog ? <JournalView mode={activeView} payload={payload} catalog={catalog} edition={edition} changeEdition={setEdition} initialSection={journalJump?undefined:collectionLink} jump={journalJump} onJumped={()=>setJournalJump(null)}
               initial={activeView==='achievements'?achInitialFilter:'all'} loading={loading} saveControls={saveControls}
               steamAvailable={!!record?.steam} onSteamMode={setUseSteam} onSteamFile={handleSteamFile}
               onRefresh={()=>loadAutoSave({force:true,slotIndex:payload.selectedSlotIndex,sessionId:payload.source.sessionId})}

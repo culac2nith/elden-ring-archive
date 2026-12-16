@@ -1,5 +1,6 @@
 # family | goods | map marker(s) | journal region | landmark | directions | quantity (defaults to one)
 flask|10010|A520|limgrave_north|风暴山丘道路|从关卡前方沿大路穿过风暴关卡，上坡后在前往破屋途中的小黄金树下拾取。
+flask|10010|@A831|limgrave_north|肯尼斯·海德（可选）|肯尼斯死亡时掉落一颗。提前击杀会影响他的支线，其他种子足够把圣杯瓶升满。|1
 flask|10010|@A29|limgrave_north|风暴山丘的破屋|罗德莉卡移居圆桌厅堂后回到破屋，检查她原先坐着的位置。如果已从她手中领过这颗种子，此处不会再出现。
 flask|10010|A807|limgrave_north|海德要塞|从要塞西方赐福沿路上山，到要塞正门前的小黄金树下拾取。
 flask|10010|A960|limgrave_north|史东薇尔城庭院|穿过城内大庭院，往东北方的升降机方向走，在小黄金树下拾取。

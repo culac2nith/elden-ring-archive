@@ -1,6 +1,7 @@
 import type { AchievementEntry, AchievementStepItem, SaveAnalysisPayload } from '@shared/contract';
 import type { Edition, JournalEntry, JournalLocation, QuestStep, MaterialRoute } from '@shared/journal';
 import { kindNames, type JournalModel, type Status } from './journalModel.ts';
+import { currentRoutes } from './materialModel.ts';
 export { stateLabels as mapStatus } from './journalModel.ts';
 
 export const layers={overworld:'交界地地表',underground:'地下世界',ashen:'灰城罗德尔',dlc:'幽影之地'} as const;
@@ -17,7 +18,7 @@ export interface MapTarget {
 }
 export interface Pin { key:string;layer:Layer;x:number;y:number;grace:boolean;ref:boolean;label:string;region:string;target:MapTarget }
 export function entryTarget(e:JournalEntry,model:JournalModel):MapTarget{
-  return {id:e.id,owner:e.id,name:e.name,group:kindNames[e.kind],kind:e.kind,status:model.entry(e),keys:e.material?e.material.routes.map(r=>({id:r.id,status:model.state(r.id)})):[{id:e.id}],locations:e.locations};
+  return {id:e.id,owner:e.id,name:e.name,group:kindNames[e.kind],kind:e.kind,status:model.entry(e),keys:e.material?currentRoutes(e.material.routes).map(r=>({id:r.id,status:model.state(r.id)})):[{id:e.id}],locations:e.locations};
 }
 export function materialRouteTarget(e:JournalEntry,r:MaterialRoute,model:JournalModel):MapTarget{
   return {id:r.id,owner:e.id,name:r.place,group:e.name,status:model.state(r.id),keys:[{id:r.id}],locations:[{region:r.region,place:r.place,method:r.directions}]};

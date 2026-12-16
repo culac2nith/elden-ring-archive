@@ -23,6 +23,12 @@ export function npcGroups(points:NpcLocation[],plane:Size,compact:boolean) {
   return groups;
 }
 
+export function placeNpcs(locations:NpcLocation[],buildings:BuildingLayout,occupied:Point[],plane:Size,compact:boolean){
+  const obstacles=[...occupied,...buildings.map(p=>({x:p.x,y:p.y,radius:p.size/2}))];
+  return placeMapPins(npcGroups(locations,plane,compact),obstacles,plane,compact,compact?22:24);
+}
+export type NpcLayout=ReturnType<typeof placeNpcs>;
+
 // Try the surveyed position first. If another pin covers it, find the nearest
 // clear space for the artwork and keep a line back to the exact map position.
 export function placeMapPins<T extends Point>(sites:T[], occupied:Obstacle[], plane:Size, compact:boolean, size:number) {

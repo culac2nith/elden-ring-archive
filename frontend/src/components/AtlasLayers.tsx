@@ -1,8 +1,11 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Amphora,Anvil,ArrowLeftRight,Axe,Backpack,BookOpen,Box,Castle,Check,ChevronDown,Church,Coins,Compass,Crosshair,
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Amphora,Anvil,ArrowLeft,ArrowLeftRight,ChevronRight,MapPin,Axe,Backpack,BookOpen,Box,Castle,Check,ChevronDown,Church,Coins,Compass,Crosshair,
   Crown,Diamond,Droplet,Feather,Flame,Flower2,Footprints,Frame,Gem,Ghost,Hand,Hammer,Heart,
   Hourglass,KeyRound,Landmark,Layers3,Map as MapIcon,Mountain,Moon,Pickaxe,ScrollText,Search,Shield,Shirt,
   Skull,Sparkles,Sprout,Star,Store,Sword,Swords,Tent,TreePine,UserRound,WandSparkles,Wind,X,type LucideIcon} from 'lucide-react';
+import {CompletionMark,pinStatus} from './CompletionMark';
+import {pinInfo} from '../atlasNames';
+import {searchWorld,type WorldPin} from '../worldAtlasModel';
 import {categoryGroups} from '../atlasCategories';
 import type {AtlasLayers} from '../useAtlasLayers';
 import {GraceIcon} from './GraceIcon';
@@ -66,25 +69,70 @@ function PanelShell({children,close,world}:{children:ReactNode;close:()=>void;wo
   return <aside aria-label="分类图层" className="atlas-filters" onKeyDown={e=>{if(e.key==='Escape')close();}}>{children}</aside>;
 }
 
-export function LayerPanel({categories,settings,world=false,hasSave,close}:{
-  categories:string[];settings:AtlasLayers;world?:boolean;hasSave:boolean;close:()=>void;
+const order=new Intl.Collator('zh-CN',{numeric:true});
+const pageSize=50;
+
+export function LayerPanel({pins,onLocate,selectedKey,settings,world=false,hasSave,close}:{
+  pins:WorldPin[];onLocate:(pin:WorldPin)=>void;selectedKey?:string;
+  settings:AtlasLayers;world?:boolean;hasSave:boolean;close:()=>void;
 }){
   const {groups,setGroups,enabled,change}=settings;
   const [query,search]=useState('');
   const [section,setSection]=useState('');
+  const [category,setCategory]=useState('');
+  const [item,setItem]=useState('');
+  const [limit,setLimit]=useState(pageSize);
   const list=useRef<HTMLDivElement>(null);
+  const previous=useRef({scroll:0,query:''});
+  const directory=useMemo(()=>{
+    const groups=new Map<string,WorldPin[]>();
+    for(const pin of pins){
+      const group=groups.get(pin.category);
+      if(group)group.push(pin);
+      else groups.set(pin.category,[pin]);
+    }
+    return groups;
+  },[pins]);
   const filter=query.normalize('NFKC').trim().toLowerCase().replace(/\s/g,'');
-  const counts=new Map<string,number>();
-  for(const c of categories)counts.set(c,(counts.get(c)??0)+1);
-  const selected=categories.filter(c=>enabled.has(c)).length;
-  const choices=Object.keys(categoryGroups).filter(name=>categoryGroups[name].some(k=>counts.has(k)));
+  const selected=pins.filter(p=>enabled.has(p.category)).length;
+  const choices=Object.keys(categoryGroups).filter(name=>categoryGroups[name].some(k=>directory.has(k)));
   const current=choices.includes(section)?section:'';
   const sections=(current?[current]:choices).map(name=>({
-    name,keys:categoryGroups[name].filter(k=>counts.has(k)&&(!filter||
+    name,keys:categoryGroups[name].filter(k=>directory.has(k)&&(!filter||
       (name+k).normalize('NFKC').toLowerCase().replace(/\s/g,'').includes(filter))),
   })).filter(s=>s.keys.length);
+  const names=useMemo(()=>{
+    const group=directory.get(category);
+    if(!group||group.length<12)return [];
+    const entries=[...new Set(group.map(p=>p.name))];
+    if(entries.length===1||entries.length>group.length/2)return [];
+    return entries.sort(order.compare);
+  },[directory,category]);
+  const currentItem=names.includes(item)?item:'';
+  const results=useMemo(()=>{
+    if(!category&&!filter)return [];
+    const group=category?directory.get(category)??[]:pins;
+    const candidates=currentItem?group.filter(p=>p.name===currentItem):group;
+    if(filter)return searchWorld(candidates,filter);
+    return [...candidates].sort((a,b)=>order.compare(a.name,b.name)||order.compare(a.area,b.area)||
+      order.compare(a.place,b.place)||order.compare(a.site??'',b.site??''));
+  },[category,currentItem,filter,pins,directory]);
+  function start(){
+    setLimit(pageSize);list.current?.scrollTo(0,0);
+  }
+  function drill(key:string){
+    previous.current={scroll:list.current?.scrollTop??0,query};
+    setCategory(key);setItem('');search('');start();
+  }
+  function back(){
+    setCategory('');search(previous.current.query);setLimit(pageSize);
+    requestAnimationFrame(()=>{
+      list.current?.scrollTo(0,previous.current.scroll);
+      list.current?.querySelector<HTMLButtonElement>('[data-locations="'+category+'"]')?.focus({preventScroll:true});
+    });
+  }
   function jump(name:string){
-    setSection(name);search('');
+    setSection(name);search('');setCategory('');setLimit(pageSize);
     if(name&&!groups.includes(name))setGroups([...groups,name]);
     list.current?.scrollTo(0,0);
   }
@@ -96,15 +144,27 @@ export function LayerPanel({categories,settings,world=false,hasSave,close}:{
       <button type="button" aria-label="关闭分类图层" onClick={close}><X size={17}/></button>
     </header>
     <div className="filters-query">
-      <Search size={15}/><input type="search" placeholder="查找分类" aria-label="查找分类"
-        value={query} onChange={e=>{search(e.target.value);setSection('');list.current?.scrollTo(0,0);}}/>
-      <select value={current} aria-label="选择大类" onChange={e=>jump(e.target.value)}>
+      <Search size={15}/><input type="search" placeholder={category?'在本类中搜名称或地点':'搜分类、物品或地点'} aria-label="查找分类"
+        value={query} onChange={e=>{search(e.target.value);if(!category)setSection('');start();}}/>
+      {!category&&<select value={current} aria-label="选择大类" onChange={e=>jump(e.target.value)}>
         <option value="">全部分类</option>
         {choices.map(name=><option key={name}>{name}</option>)}
-      </select>
+      </select>}
     </div>
+    {category?<div className="locations-header">
+      <button type="button" aria-label="返回分类" onClick={back}><ArrowLeft size={17}/>返回</button>
+      <strong>{category}</strong><small>{results.length} 处</small>
+      <button type="button" aria-pressed={enabled.has(category)} onClick={()=>change([category],!enabled.has(category))}>
+        {enabled.has(category)?'隐藏本类':'显示本类'}
+      </button>
+    </div>:!filter&&<p className="locations-hint">点分类开关图层，点数量查看每处名称</p>}
+    {category&&names.length>0&&<select className="locations-variants" aria-label="按名称筛选点位"
+      value={currentItem} onChange={e=>{setItem(e.target.value);start();}}>
+      <option value="">全部名称（{names.length} 种）</option>
+      {names.map(name=><option key={name}>{name}</option>)}
+    </select>}
     <div className="filters-scroll" ref={list}>
-      {sections.map(({name,keys})=>{
+      {!category&&sections.map(({name,keys})=>{
         const expanded=!!filter||groups.includes(name);
         const checked=keys.filter(k=>enabled.has(k)).length;
         const all=checked===keys.length;
@@ -119,16 +179,39 @@ export function LayerPanel({categories,settings,world=false,hasSave,close}:{
               onClick={()=>change(keys,!all)}>{all?'取消全选':'全选'}</button>
           </div>
           {expanded&&<div className="filter-pairs">{keys.map(k=>
-            <button type="button" key={k} title={k+' · '+counts.get(k)+' 处'} aria-pressed={enabled.has(k)}
-              onClick={()=>change([k],!enabled.has(k))}>
-              <span className="filter-art"><LayerIcon name={k}/></span>
-              <span>{k}</span><small>{counts.get(k)}</small>
-            </button>)}</div>}
+            <div className="filter-cell" key={k}>
+              <button type="button" title={k+' · '+directory.get(k)!.length+' 处'} aria-pressed={enabled.has(k)}
+                onClick={()=>change([k],!enabled.has(k))}>
+                <span className="filter-art"><LayerIcon name={k}/></span><span>{k}</span>
+              </button>
+              <button type="button" className="locations-button" data-locations={k}
+                aria-label={'查看'+k+'点位名称'} title={'查看'+k+'点位名称'} onClick={()=>drill(k)}>
+                <small>{directory.get(k)!.length}</small><ChevronRight size={13}/>
+              </button>
+            </div>)}</div>}
         </section>;
       })}
-      {!sections.length&&<p role="status">当前地图没有匹配的分类。</p>}
+      {!category&&filter&&!!results.length&&<h4 className="locations-count">匹配点位 · {results.length} 处</h4>}
+      {(category||filter)&&<div className="locations-list">
+        {results.slice(0,limit).map(p=>{
+          const state=pinStatus(p);
+          return <button type="button" key={p.key} className="location-row" aria-current={selectedKey===p.key||undefined}
+            onClick={e=>{const modal=!!e.currentTarget.closest('dialog');onLocate(p);if(modal)close();}}>
+            <MapPin size={15}/><span>
+              <strong>{p.name}</strong>
+              <small>{[!category&&p.category!==p.name?p.category:'',p.reference?'参考位置':'',pinInfo(p)].filter(Boolean).join(' · ')}</small>
+              {state&&<CompletionMark label={state}/>}
+            </span><ChevronRight size={15}/>
+          </button>;
+        })}
+        {results.length>limit&&<button type="button" className="more-locations" onClick={()=>setLimit(n=>n+pageSize)}>
+          加载更多 · 已显示 {limit} / {results.length}
+        </button>}
+      </div>}
+      {(!sections.length||category)&&!results.length&&<p role="status">当前地图没有匹配的点位。</p>}
     </div>
     <footer className="filters-foot">
+      <label><input type="checkbox" checked={settings.showNames} onChange={e=>settings.setShowNames(e.target.checked)}/>显示名称</label>
       <label><input type="checkbox" checked={settings.references} onChange={e=>settings.setReferences(e.target.checked)}/>含参考点</label>
       {hasSave&&<label><input type="checkbox" checked={settings.hideKnown} onChange={e=>settings.setHideKnown(e.target.checked)}/>隐藏已收集</label>}
       <output aria-live="polite">{selected} 处</output>

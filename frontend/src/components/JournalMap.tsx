@@ -7,6 +7,7 @@ import type { Edition } from '@shared/journal';
 import { done } from '../journalModel';
 import {StarButton,useStars} from './Stars';
 import { defaultLayer, layers, mapStatus, regionBox, spatialResults, type Box, type Layer, type MapIndex, type MapTarget, type Pin } from '../journalMapModel';
+import {CompletionMark} from './CompletionMark';
 import {GraceIcon,graceSprite} from './GraceIcon';
 
 function graceMarker(count:number,unlit:boolean,verified:boolean,reference:boolean):HTMLElement{
@@ -115,7 +116,8 @@ function DataMap({targets,region,edition,viewKey,names,individual,conditions,onR
       <MapCanvas layer={layer} pins={inLayer} box={fallback??db.bounds[layer]} viewKey={viewKey} onPick={select}/>
       <div className="jm-legend">{inLayer.some(p=>p.grace)&&<span><GraceIcon unlocked size={18}/>赐福</span>}<span><i className="jm-dot"/>记录位置</span><span><i className="jm-diamond"/>参考地标</span>{targets.some(t=>t.status!=='static')&&<span><Check size={13}/>已完成或持有</span>}<small>点击标记查看详情</small></div>
       {!!active.length&&<div className="jm-picked"><div className="jm-picked-head"><strong>选中位置 · {active.length} 条记录</strong><button type="button" onClick={()=>setPicked(null)} aria-label="清除地图选中位置"><X size={15}/></button></div>
-        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?(p.grace?'参考赐福 · ':'参考地标 · ')+p.label:p.target.group==='强化材料'?p.label:p.target.group,mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small></div>
+        <ul>{active.slice(0,limit).map(p=><li key={p.key}><div><b>{p.target.name}</b><small>{[names.get(p.region),p.ref?(p.grace?'参考赐福 · ':'参考地标 · ')+p.label:p.target.group==='强化材料'?p.label:p.target.group,!done(p.target.status)&&mapStatus[p.target.status]].filter(Boolean).join(' · ')}</small>
+          {done(p.target.status)&&<CompletionMark label={mapStatus[p.target.status]}/>}</div>
           <StarButton id={p.target.starId??p.target.owner} name={p.target.name} preferred={p.key}/>
           {onReveal&&<button type="button" className="jm-text-btn" onClick={()=>onReveal(p.target.owner)}>查看条目</button>}</li>)}</ul>
         {active.length>limit&&<button className="jm-text-btn" type="button" onClick={()=>setLimit(v=>v+24)}>显示更多位置</button>}</div>}

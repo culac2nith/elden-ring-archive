@@ -5,6 +5,7 @@ import {regionFrame, type NpcLocation} from './mapTerrain.ts';
 import buildings from '../../data/atlasBuildings.json' with {type:'json'};
 import characters from '../../data/atlasNpcs.json' with {type:'json'};
 import extra from '../../data/worldAtlas.json' with {type:'json'};
+import {distinguishSites} from './atlasNames.ts';
 import {bossCategory,buildingCategory,npcCategory} from './atlasCategories.ts';
 
 export const kinds={boss:'首领',grace:'赐福',building:'建筑',npc:'NPC'};
@@ -13,7 +14,7 @@ export type LayerCounts=Record<Kind,number>;
 export type Visibility=Record<Kind,boolean>;
 export type WorldPin={
   key:string; kind:Kind|'guide'; category:string; name:string; area:string; place:string;
-  regionId?:string; marker?:string; note?:string; status?:string; starId?:string; starred?:boolean;
+  regionId?:string; marker?:string; site?:string; note?:string; status?:string; starId?:string; starred?:boolean;
   layer:Layer; x:number; y:number; icon?:string; english?:string;
   reference?:string; confirmed?:boolean; boss?:BossEntry; entry?:JournalEntry;
 };
@@ -105,7 +106,7 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
   for(const pin of pins){
     if(pin.area===names.get('leyndell'))pin.area=pin.layer==='ashen'?'灰城罗德尔':'王城罗德尔';
   }
-  return pins;
+  return distinguishSites(pins);
 }
 
 export function searchWorld(pins:WorldPin[],text:string){
@@ -113,7 +114,7 @@ export function searchWorld(pins:WorldPin[],text:string){
   const q=normalize(text);
   if(!q)return [];
   const score=(p:WorldPin)=>normalize(p.name)===q?0:normalize(p.name).includes(q)?1:2;
-  return pins.filter(p=>normalize([p.name,p.english,p.area,p.place,p.category,p.kind==='guide'?'':kinds[p.kind]].join(' ')).includes(q))
+  return pins.filter(p=>normalize([p.name,p.english,p.area,p.place,p.site,p.category,p.kind==='guide'?'':kinds[p.kind]].join(' ')).includes(q))
     .sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name,'zh-CN'));
 }
 

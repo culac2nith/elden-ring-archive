@@ -1,0 +1,24 @@
+:root {--check-fill:#8deace;--check-ink:#103d35;}
+:root[data-appearance=light] {--check-fill:#0b6756;--check-ink:#f7fffd;}
+:root .completion-mark,:root .pin-check {
+  color:var(--check-ink);background:var(--check-fill);border:0;border-radius:0;
+  clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);
+}
+:root span.completion-mark {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;vertical-align:middle;
+  padding:6px 14px;font:700 1rem/1.4 var(--font-sans);white-space:nowrap;
+}
+.completion-mark svg {width:20px;height:20px;flex:none;color:inherit;}
+:root .pin-check {
+  position:absolute;top:-6px;left:-7px;display:grid;place-items:center;
+  width:16px;height:16px;pointer-events:none;
+  clip-path:polygon(0 4px,4px 0,100% 0,100% 12px,12px 100%,0 100%);
+}
+:root :is(.atlas-filters,.guide-card,.star-name,.jm-picked,.world-info,.metric-head,.tome-sidebar) .completion-mark {
+  font-size:.79rem;gap:3px;padding:3px 8px;margin-block:2px;
+}
+:root :is(.atlas-filters,.guide-card,.star-name,.jm-picked,.world-info,.metric-head,.tome-sidebar) .completion-mark svg {width:15px;height:15px;}
+@media(max-width:680px) {
+  :root span.completion-mark {font-size:.79rem;gap:3px;padding:4px 7px;}
+  .completion-mark svg {width:15px;height:15px;}
+}

@@ -198,9 +198,8 @@
 }
 
 .marker-boss.defeated {
-  opacity: 0.42;
-  border-color: rgba(168, 174, 184, 0.42);
-  color: rgba(190, 196, 206, 0.72);
+  border-color: #8deace;
+  color: #e0fcf5;
   box-shadow: none;
 }
 

@@ -35,6 +35,12 @@
 
 强化材料使用上述游戏物品编号、拾取事件和地图标记。[铃珠清单](https://roundtablehold.net/checklists/bell_bearings.html)和[幽影之地庇佑收集表](https://github.com/RoundtableHold/roundtablehold.github.io/blob/94e3d6db37b51db0b68665dda45b8f3d88d6c52b/data/checklists/scadutree_fragment_revered_spirit_ash.yaml)用于交叉核对获取方式和数量。庇佑逐级用量分别核对[幽影树碎片](https://eldenring.fandom.com/wiki/Scadutree_Fragment)和[灵灰](https://eldenring.fandom.com/wiki/Revered_Spirit_Ash)的强化表。路线、地点标记与存档事件的对应关系列在 `scripts/catalog/upgrade_routes.txt`、`flask_blessing_routes.txt` 和 `material_pickup_flags.txt`。同一材料的拾取、库存和地点补记分别记录。
 
+现行四类分级材料共 1,401 条来源，覆盖本体 872 条、DLC 529 条。固定拾取、任务和击败奖励对照 [SoulsRandomizers 物品位置](https://github.com/thefifthmatt/SoulsRandomizers/blob/f59da2306fe78564e2a0dd479d781bd02b5efb80/diste/Base/itemslots.txt) 与 [Elden Ring Compass 的物品和敌人位置](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/data/src/generated)，其中 608 条可按独立拾取事件核对。同一事件可发放不同材料。商人库存、持有记录与可刷点均不当作固定拾取事件。
+
+敌人出没点用敌人位置关联 [Paramdex 的掉落表](https://github.com/soulsmods/Paramdex/blob/master/ER/Names/ItemLotParam_enemy.txt) 和 [敌人名称](https://github.com/soulsmods/Paramdex/blob/master/ER/Names/NpcParam.txt)，按材料、地区、附近赐福和敌人分组。可刷来源另参考 [矿工](https://eldenring.wiki.gg/wiki/Glintstone_Miner)、[指头虫](https://eldenring.wiki.gg/wiki/Fingercreeper) 和 [罗德尔士兵](https://eldenring.wiki.gg/wiki/Leyndell_Soldier)。矿道数量参考 [锻造石【1】](https://eldenring.wiki.gg/wiki/Smithing_Stone_1)、[雷亚卢卡利亚结晶坑道](https://www.steamcozy.com/eldenring/site/raya_lucaria_crystal_tunnel.html) 和 [耶罗·亚尼斯坑道](https://www.steamcozy.com/eldenring/site/yelough_anix_tunnel.html)。地图上的敌人标记表示可能的掉落来源。地牢、矿脉与花丛缺少逐个坐标时，以区域参考点及路线表示。
+
+[1.17 材料变更记录](https://tarnishedtraveler.com/what-patch-1-17-really-changed-in-the-realm-of-shadow/)中的 111 条改动按奖励表编号、物品与数量交叉核对。99 条更换了材料的旧记录只用于版本对照。现行清单的地区、方向和高差由游戏位置对照相邻赐福与地图锚点估算，多层地形请同时查看路线。补充坐标列在 `scripts/catalog/material_points.json`，每条依次为原始物品编号、地图层代号、横坐标和纵坐标。
+
 在安装了 Python 3 与 PyYAML 的环境中运行 `python scripts/catalog/build.py`。脚本按固定的 Git 提交下载参考文件并缓存到 `.catalog-cache`。它还会更新满级失色武器的编号表。人工核对的地点和支线分别位于 `scripts/catalog/supplements.py`、`scripts/catalog/questlines.txt`。测试会检查中英名称、地区、唯一编号、可寻址的事件标记和跨条目引用。
 
 浏览器核验使用了[公开的多角色 PC 测试存档](https://github.com/EthanShoeDev/elden-ring-compass/tree/43ea2265e0fc4afdbba4443eb3c21d2eec8c0556/packages/save-parser/test/fixtures)和本项目生成的多槽位 CO2 测试文件。发布包不包含游戏存档。
@@ -49,6 +55,6 @@
 
 `worldAtlas.json` 补全大地图中同名或漏配的记录，保留上述 er-guide 原始点位编号和坐标。C 为灰城，D 为幽影之地。新增 39 处 DLC 人物、入侵和剧情位置，以及 4 处灰城建筑与 47 处 DLC 建筑。建筑使用现有同类地标图标。中文名按游戏 PlaceName、NpcName 及收集目录核对。大地图沿用清单地图坐标和分区首领坐标校准框。灰城神授桥、马卡尔战后赐福使用参考位置。王城与灰城共用的四处地下赐福各有两套坐标，读取同一个存档标记。圆桌厅堂没有世界地图坐标。
 
-`atlasExploration.json` 由 `python scripts/catalog/atlas_exploration.py` 从上述固定版本的 er-guide 地图缓存、收集目录和地图索引生成。1,320 条补充记录沿用原始图层与点位编号，包括传送门、漫步灵庙、灵魂气流、召唤阵、绘画、强化材料和部分装备。已有路线或唯一获取地区优先，其余以同层邻近赐福辅助归区，边界和上下层附近可能有偏差。分区只显示校准范围内的点位。
+`atlasExploration.json` 由 `python scripts/catalog/atlas_exploration.py` 从上述固定版本的 er-guide 地图缓存、收集目录和地图索引生成。其中 360 处补充点位的中文位置说明来自 `scripts/catalog/atlas_titles.json`，按原标记编号匹配。优先沿用收集目录中的中文名称，缺少专名时以原始地点描述或同层附近地标和方位标识。它们是定位说明，不代表游戏另有同名词条。1,320 条补充记录沿用原始图层与点位编号，包括传送门、漫步灵庙、灵魂气流、召唤阵、绘画、强化材料和部分装备。已有路线或唯一获取地区优先，其余以同层邻近赐福辅助归区，边界和上下层附近可能有偏差。分区只显示校准范围内的点位。
 
-舆图按条目与点位编号去重，已有建筑图标的地牢保留单个标记。四张底图合计有 3,531 条常规标记和 982 条可选的收集参考记录。常规标记包含原有的剧情参考地标和灰城参考赐福。图层数量按标记记录统计，同一地点的多个物品分别计数。收集目录中仅有文字描述且无可用位置的条目不会生成坐标。
+舆图按条目与点位编号去重，已有建筑图标的地牢保留单个标记。四张底图合计有 8,017 条常规标记和 1,082 条可选的收集参考记录。常规标记包含原有的剧情参考地标和灰城参考赐福。分级材料以清单的现行路线替换原始补充点位。图层数量按标记记录统计，同一地点的多个物品分别计数，地图上成群的敌人按出没点分别计数。收集目录中仅有文字描述且无可用位置的条目不会生成坐标。

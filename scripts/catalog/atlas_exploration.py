@@ -20,6 +20,9 @@ for entry in catalog:
             layer, x, y, *_ = index['points'][ref['p']]
             graces[layer].append((x, y, ref['r'], entry['id']))
 
+# Localized marker titles, keyed by the source ID rather than a category or array
+# position. For unnamed locations these describe an adjacent landmark and bearing.
+titles = json.loads(Path(__file__).with_name('atlas_titles.json').read_bytes())
 waygates = {
     'A8804':'亚坛高原断桥', 'A1356':'四钟楼 · 候王礼拜堂', 'A1976':'四钟楼 · 法姆·亚兹拉',
     'A9827':'神授桥', 'A1131':'史东薇尔城 · 神授桥', 'A2948':'盖尔要塞',
@@ -118,6 +121,8 @@ for file in sorted(CACHE.glob('markers*.json')):
         x, y = round(float(marker['y']),4), round(-float(marker['x']),4)
         assert 0<x<256 and 0<y<256 and code not in result, code
         category = label[0]
+        if category not in by_id and len(label) == 1:
+            label.append(titles[code])
         chosen = route_regions.get((category,code)) or region_overrides.get(code)
         if category in by_id:
             entry = by_id[category]
@@ -130,6 +135,7 @@ for file in sorted(CACHE.glob('markers*.json')):
         distance, region, grace = min(eligible,default=(math.inf,chosen,''))
         assert region
         result[code] = [x,y,region,grace if distance<4 else '',*label]
+assert not titles.keys()-result.keys()
 assert len(result)>1000 and not waygates.keys()-result.keys()
 rows = [json.dumps(k)+': '+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in result.items()]
 (ROOT/'data/atlasExploration.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n',encoding='utf-8')

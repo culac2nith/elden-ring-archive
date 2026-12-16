@@ -69,8 +69,14 @@ def add_materials(items, regions, fm, additem, slots):
             used.add(route['id'])
             if ref.startswith(('~','@')):route['landmark']=True
             if ref.startswith('@'):route['namedReference']=True
-            if qty:route['quantity']=int(qty[0])
+            if qty and qty[0]:route['quantity']=int(qty[0])
+            if file=='upgrade_routes.txt':
+                assert len(qty)==2 and qty[1] in {'pickup','gather','quest','drop','farm','shop','legacy'},line
+                route['source']=qty[1]
+                assert not (route['source']=='legacy' and not route.get('landmark')),line
+            if 'quantity' in route:assert route['quantity']>0,line
             if flags:=pickup_flags.pop(markers[0],None):route['flags']=flags
+            if route.get('source') in {'shop','farm','legacy'}:assert 'flags' not in route,line
             routes[f,int(grade)].append(route)
     def attach(e,f,key,title,description,**properties):
         rs=routes.pop((f,key))

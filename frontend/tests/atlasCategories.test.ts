@@ -6,6 +6,7 @@ import {analyzeSave,loadKnowledgeBase} from '../../backend/src/analyzer.ts';
 import {layers,type MapIndex} from '../src/journalMapModel.ts';
 import {worldPins,searchWorld} from '../src/worldAtlasModel.ts';
 
+import {labelSlots,pinCaption,pinInfo} from '../src/atlasNames.ts';
 import {guidePins,regionalGuides} from '../src/atlasGuide.ts';
 import {categoryGroups,categoryNames,entryCategory} from '../src/atlasCategories.ts';
 import {atlasSheet} from '../src/mapTerrain.ts';
@@ -26,8 +27,8 @@ test('the atlas has one filter per category and one key per marker record',()=>{
   assert.equal(categoryNames.length,132);
   assert.equal(categoryNames.length,new Set(categoryNames).size);
   assert.deepEqual(new Set(standard.map(p=>p.category)),new Set(categoryNames));
-  assert.equal(standard.length,3531);
-  assert.equal(all.length,4513);
+  assert.equal(standard.length,8017);
+  assert.equal(all.length,9099);
   assert.equal(new Set(all.map(p=>p.key)).size,all.length);
   for(const p of all){
     assert.ok(p.name&&p.area&&p.layer in layers&&categoryNames.includes(p.category),p.key);
@@ -39,6 +40,31 @@ test('the atlas has one filter per category and one key per marker record',()=>{
   }
   const structures=new Set(pins.filter(p=>p.kind==='building').map(p=>p.marker));
   assert.ok(!guides.some(p=>p.entry?.kind==='dungeon'&&structures.has(p.marker)));
+});
+
+test('every directory row identifies an individual site, including same-name drops',()=>{
+  const labels=new Set<string>();
+  for(const p of all){
+    const label=[p.layer,p.category,p.name,pinInfo(p)].join('|');
+    assert.ok(!labels.has(label),label);
+    labels.add(label);
+    assert.notEqual(pinCaption(p),p.category,p.key);
+    if(p.kind==='guide'&&!p.entry)assert.ok(p.name.includes(' · '),p.key);
+    if(p.name===p.category)assert.ok(p.place&&p.place!==p.area,p.key);
+  }
+  assert.equal(searchWorld(all,'诺克史黛拉之月')[0].place.includes('雷亚卢卡利亚'),false);
+  assert.equal(searchWorld(all,'刀')[0].name.includes('刀'),true);
+  assert.equal(searchWorld(all,'Moonveil')[0].name,'名刀月隐');
+  assert.equal(guides.find(p=>p.marker==='D659211')?.name,'追忆复制石棺 · 利亚指头遗迹');
+});
+
+test('captions respect neighbouring pins and give the selected name priority',()=>{
+  const [a,b,c]=guides;
+  const slots=labelSlots([{x:100,y:100,pin:a},{x:100,y:100,pin:b},{x:100,y:100,pin:c}],c.key);
+  assert.equal(slots.get(c.key),'below');
+  assert.equal(slots.get(a.key),'above');
+  assert.equal(slots.has(b.key),false);
+  assert.equal(labelSlots([{x:40,y:80,pin:a},{x:40,y:116}]).get(a.key),'above');
 });
 
 test('categories respect equipment types, namesakes, levels and map layers',()=>{

@@ -2,7 +2,8 @@ import {useMemo,useState,type ReactNode} from 'react';
 import {ArrowUpRight,Compass,MapPin,Search,Star,X} from 'lucide-react';
 import type {SaveAnalysisPayload} from '@shared/contract';
 import type {Edition,JournalCatalog} from '@shared/journal';
-import {createJournalModel,markStorage,readMarks,kindNames,searchText,stateLabels} from '../journalModel';
+import {createJournalModel,done,markStorage,readMarks,kindNames,searchText,stateLabels} from '../journalModel';
+import {CompletionMark} from './CompletionMark';
 import {layers} from '../journalMapModel';
 import type {AtlasJump,JournalJump,StarRow} from '../starModel';
 import {useAtlasGuides} from '../useAtlasLayers';
@@ -70,7 +71,8 @@ export function StarsView({payload,catalog,saveControls,onMap,onJournal,catalogE
               <span className="star-glyph"><CatalogGlyph kind={item?.kind??'location'} size={22}/></span>}
             <div className="star-name"><h2>{title}</h2>
               <p>{[type,pin?.area,pin?.reference?'参考位置':null,locations.length>1?locations.length+' 处':null,
-                status&&status!=='static'?stateLabels[status]:null].filter(Boolean).join(' · ')}</p>
+                status&&status!=='static'&&!done(status)?stateLabels[status]:null].filter(Boolean).join(' · ')}
+                {status&&done(status)&&<> <CompletionMark label={stateLabels[status]}/></>}</p>
               {r.point?.note&&<p className="mark-note">{r.point.note}</p>}
             </div>
             <div className="star-links">

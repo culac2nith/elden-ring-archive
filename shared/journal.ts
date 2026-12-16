@@ -3,7 +3,9 @@ export type EntryKind = 'weapon' | 'shield' | 'armor' | 'talisman' | 'ash' | 'sp
 export interface JournalRegion { id: string; name: string; enName: string; part: Edition }
 export interface JournalLocation { region: string; place: string; method?: string }
 export type MaterialFamily = 'smith'|'somber'|'grave'|'ghost'|'flask'|'blessing';
+export type MaterialSource = 'pickup'|'gather'|'drop'|'quest'|'shop'|'farm'|'legacy';
 export interface MaterialRoute extends JournalLocation {
+  source?:MaterialSource;
   id:string; part:Edition; directions:string; markers:string[]; quantity?:number; landmark?:boolean; flags?:number[];
 }
 export interface UpgradeMaterial {

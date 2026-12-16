@@ -52,7 +52,7 @@ export function createJournalModel(catalog:JournalCatalog, payload:SaveAnalysisP
   }
   function entry(e:JournalEntry):Status {
     const own=state(e.id); if(done(own)||own==='static')return own;
-    if(e.material?.costs && byId.get(e.id)?.material?.routes.some(r=>done(state(r.id))))return 'manual';
+    if(e.material && byId.get(e.id)?.material?.routes.some(r=>done(state(r.id))))return 'manual';
     if(e.kind==='dungeon'){
       const bosses=e.finalBosses?.length?e.finalBosses:e.bosses;
       if(bosses?.length){const s=bosses.map(state);return s.every(done)?'complete':s.includes('open')?'open':'unknown';}

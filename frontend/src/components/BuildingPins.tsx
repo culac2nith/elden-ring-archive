@@ -5,6 +5,7 @@ import {siteAsset} from '../runtime';
 type Point = {x:number; y:number};
 type Size = {width:number; height:number};
 interface Props {
+  focus?:string;
   pins:BuildingLayout;marked:ReadonlyMap<string,unknown>;choose:(ids:string[])=>void;
   plane:Size;
   stage:{w:number;h:number};
@@ -15,7 +16,7 @@ export function buildingIcon(icon:string) {
   return siteAsset('assets/journal-map/buildings/'+icon+'.png');
 }
 
-export function BuildingPins({pins,plane,stage,pan,marked,choose}:Props) {
+export function BuildingPins({focus,pins,plane,stage,pan,marked,choose}:Props) {
   const [active,setActive]=useState<string | null>(null);
   const current=pins.find(p=>p.site.id===active);
   const viewportLeft=(plane.width-stage.w)/2-pan.x;
@@ -26,7 +27,7 @@ export function BuildingPins({pins,plane,stage,pan,marked,choose}:Props) {
       const show=()=>setActive(site.id);
       const hide=()=>setActive(id=>id===site.id ? null : id);
       return <button type="button" key={site.id} className="marker-building"
-        aria-label={site.name+' · 建筑'} data-building={site.id}
+        aria-label={site.name+' · 建筑'} data-building={site.id} data-located={focus==='building/'+site.id||undefined}
         style={{left:x,top:y,width:size,height:size}}
         onPointerEnter={e=>{if(e.pointerType==='mouse')show();}}
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}

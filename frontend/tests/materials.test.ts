@@ -7,7 +7,7 @@ import {parseSave} from '../../backend/src/saveParser.ts';
 import {buildSyntheticSave} from '../../backend/tests/fixtures.ts';
 import {eventFlagPosition} from '../../backend/src/eventFlagIndex.ts';
 import {createJournalModel,manualKey,searchText} from '../src/journalModel.ts';
-import {entriesForEdition,editionEntry,materialSearch,materialOrder,materialGrade} from '../src/materialModel.ts';
+import {entriesForEdition,editionEntry,materialSearch,materialOrder,materialGrade,trackableRoute,currentRoutes} from '../src/materialModel.ts';
 import {entryTarget,spatialResults,type MapIndex} from '../src/journalMapModel.ts';
 import type {SaveSourceInfo} from '../../shared/contract.ts';
 const root=join(import.meta.dirname,'../..');
@@ -53,6 +53,49 @@ test('43 canonical goods preserve the four existing IDs and each edition offers 
   assert.equal(editionEntry(mat(10010),'dlc'),undefined);
   assert.equal(editionEntry(mat(2010000),'base'),undefined);
   for(const query of ['锻造石4','Smithing Stone 4','【4】','盖尔坑道'])assert.ok(searchText(mat(10103).name+' '+mat(10103).material!.routes.map(r=>r.place).join(' ')+' '+materialSearch(mat(10103),'all'),query),query);
+});
+test('graded sources cover fixed rewards, mines, shops and enemy groups with separate current and older maps',()=>{
+  const all=materials.flatMap(e=>e.material!.rank?e.material!.routes:[]);
+  const active=all.filter(r=>r.source!=='legacy'),legacy=all.filter(r=>r.source==='legacy');
+  assert.equal(active.length,1401);
+  assert.equal(legacy.length,99);
+  assert.equal(active.flatMap(r=>r.markers).length,5281);
+  assert.equal(active.filter(r=>r.source==='farm').length,591);
+  assert.ok(legacy.every(r=>r.directions.includes('现版本改为')));
+  assert.equal(active.filter(r=>r.flags?.length).length,608);
+  assert.equal(new Set(all.flatMap(r=>r.markers)).size,all.flatMap(r=>r.markers).length);
+  assert.ok(legacy.every(r=>r.landmark&&r.part==='dlc'&&!trackableRoute(r)&&!r.flags));
+  assert.ok(all.every(r=>r.source&&(!r.flags||trackableRoute(r))));
+  for(const [goods,base,dlc] of [[10140,13,9],[10168,8,7],[10909,5,7],[10919,4,4]]){
+    const routes=mat(goods).material!.routes;
+    assert.deepEqual(['base','dlc'].map(p=>routes.filter(r=>r.part===p).length),[base,dlc]);
+  }
+  const smith=editionEntry(mat(10100),'base')!.material!.routes;
+  assert.ok(smith.length>=76);
+  const mine=smith.filter(r=>r.place.startsWith('宁姆格福坑道'));
+  assert.deepEqual(mine.map(r=>r.source),['gather','pickup','farm']);
+  assert.deepEqual(mine.map(r=>r.quantity),[8,1,undefined]);
+  assert.ok(mine[2].markers.length>1&&!trackableRoute(mine[2]));
+  const shops=mat(10160).material!.routes.filter(r=>r.source==='shop');
+  assert.ok(shops.some(r=>r.place.includes('伊吉')&&!trackableRoute(r)));
+  const shadow=editionEntry(mat(10100),'dlc')!;
+  assert.ok(shadow.material!.routes.some(r=>r.source==='legacy'));
+  assert.deepEqual(entryTarget(shadow,staticModel).keys.map(k=>k.id),currentRoutes(shadow.material!.routes).map(r=>r.id));
+});
+test('a single statue confirms both of its items, other sources stay independent of inventory and manual marks',()=>{
+  const first=editionEntry(mat(10100),'base')!,second=editionEntry(mat(10101),'base')!;
+  const statue=(e:typeof first)=>e.material!.routes.find(r=>r.place==='风暴山丘 · 发光雕像')!;
+  const game=parseSave(buildSyntheticSave([{slotIndex:0,name:'拾取测试',stats,playtimeSeconds:10,flags:[1042387600]}]));
+  const report=analyzeSave(kb,source,game,0);
+  for(const e of [first,second]){
+    assert.equal(report.journal.states[statue(e).id],'flag');
+    assert.equal(e.material!.routes.filter(r=>report.journal.states[r.id]==='flag').length,1);
+  }
+  assert.deepEqual(db.points[statue(first).markers[0]],db.points[statue(second).markers[0]]);
+  const route=first.material!.routes.find(r=>r.source==='gather')!;
+  const marked=createJournalModel(kb.journal!,report,new Set([manualKey(route.id,report.currentCharacter?.ngPlus??report.currentCharacter?.journeySnapshot??'unverified')]));
+  assert.equal(marked.state(route.id),'manual');
+  assert.ok(first.material!.routes.filter(r=>r.source==='farm').every(r=>marked.state(r.id)!=='manual'));
 });
 test('flask and blessing costs and the quantities at finite stops agree with their caps',()=>{
   const cost=(n:number)=>mat(n).material!.costs!.map(v=>v.amount);

@@ -1,13 +1,12 @@
-import {useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {UserRound} from 'lucide-react';
-import {npcGroups, placeMapPins, type BuildingLayout} from '../mapPinLayout';
+import type {NpcLayout} from '../mapPinLayout';
 import type {NpcLocation} from '../mapTerrain';
 
 type Point={x:number;y:number};
 interface Props {
-  locations:NpcLocation[];marked:ReadonlyMap<string,unknown>;choose:(ids:string[])=>void;
-  buildings:BuildingLayout;
-  occupied:Point[];
+  focus?:string;
+  pins:NpcLayout;marked:ReadonlyMap<string,unknown>;choose:(ids:string[])=>void;
   compact:boolean;
   plane:{width:number;height:number};
   stage:{w:number;h:number};
@@ -17,13 +16,9 @@ const labels:Record<NpcLocation['kind'],string>={
   npc:'人物',merchant:'商人',invasion:'入侵',hostile:'敌对',sign:'召唤记号',reference:'支线参考',
 };
 
-export function NpcPins({locations,buildings,occupied,compact,plane,stage,pan,marked,choose}:Props) {
+export function NpcPins({focus,pins,compact,plane,stage,pan,marked,choose}:Props) {
   const [active,setActive]=useState<string|null>(null);
   const tip=useRef<HTMLDivElement>(null);
-  const pins=useMemo(()=>{
-    const obstacles=[...occupied,...buildings.map(p=>({x:p.x,y:p.y,radius:p.size/2}))];
-    return placeMapPins(npcGroups(locations,plane,compact),obstacles,plane,compact,compact?22:24);
-  },[locations,buildings,occupied,plane,compact]);
   const current=pins.find(p=>p.site.members.some(m=>m.id===active));
 
   // Account for multi-character tooltips and pins near the edge of a panned sheet.
@@ -50,6 +45,7 @@ export function NpcPins({locations,buildings,occupied,compact,plane,stage,pan,ma
         style={{left:x,top:y,width:size,height:size}}
         onPointerEnter={e=>{if(e.pointerType==='mouse')show();}}
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}
+        data-located={members.some(m=>focus==='npc/'+m.id)||undefined}
         data-starred={members.some(m=>marked.has('npc/'+m.id))||undefined}
         onFocus={show} onBlur={hide} onClick={()=>{show();choose(members.map(m=>'npc/'+m.id));}}
         onKeyDown={e=>{if(e.key==='Escape')hide();}}>

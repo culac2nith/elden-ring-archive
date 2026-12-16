@@ -116,6 +116,9 @@ def main():
     named={m['id']:words(m['name']) for m in markers.values() if m['cat'] in ('locations','site of grace','npc') and len(norm(m['name']))>=6}
     peers=defaultdict(list)
     for e in es:peers[(e['kind'],norm(basic(e['enName'])))].append(e)
+    # Supplemental material locations use the same four map sheets as the atlas.
+    material_points=json.loads((Path(__file__).parent/'material_points.json').read_bytes())
+    layers_by_code={code:layer for layer,code in LAYERS.items()}
     entry_refs={};known_places={};used=set()
     def remember(r,pl):
         key=r+'|'+pl
@@ -143,6 +146,11 @@ def main():
             for route in e['material']['routes']:
                 rows=[]
                 for ident in route['markers']:
+                    if ident in material_points:
+                        goods,code,x,y=material_points.pop(ident)
+                        assert e['item']==0x40000000+goods and ident not in markers and code==ident[0],ident
+                        assert 0<x<256 and 0<y<256,ident
+                        markers[ident]=dict(id=ident,layer=layers_by_code[code],x=x,y=y,name=e['enName'],cat='material')
                     m=markers[ident]
                     assert allowed(route['region'],m['layer']), (e['name'],ident)
                     marker_name=norm(m['name'])
@@ -201,6 +209,7 @@ def main():
             assert k=='grace' and m['cat']=='site of grace' and allowed(reg,m['layer'])
             results=[{'p':m['id'],'r':reg,'k':'pin','n':e['name']}]
         if results:entry_refs[e['id']]=compact(results)
+    assert not material_points, list(material_points)[:5]
     # These static achievement locations appear in journalModel in addition to the collection index.
     for r,pl in [('limgrave_north','宁姆格福神授塔'),('caelid','盖利德神授塔'),('altus_plateau','西亚坛神授塔'),('leyndell','东亚坛神授塔'),('haligtree','孤立神授塔'),('liurnia','通往城寨的道路')]:remember(r,pl)
     known_places={k:v for k,v in known_places.items() if v}

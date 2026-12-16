@@ -5,13 +5,15 @@ import type {JournalCatalog} from '@shared/journal';
 import type {SaveAnalysisPayload} from '@shared/contract';
 import {bossStar,type AtlasJump} from '../starModel';
 import {MarkHint,MapStarTools,StarButton,useStars} from './Stars';
-import type {LayerCounts} from '../worldAtlasModel';
+import {PinCheck,CompletionMark} from './CompletionMark';
+import type {LayerCounts,WorldPin} from '../worldAtlasModel';
 import type { BossEntry, GracePoint, RegionProgress } from '@shared/contract';
 import { GraceIcon } from './GraceIcon';
 import {AtlasTerrain} from './AtlasTerrain';
 import {BuildingPins,buildingIcon} from './BuildingPins';
 import {NpcPins} from './NpcPins';
-import {placeBuildings} from '../mapPinLayout';
+import type {LabelPoint} from '../atlasNames';
+import {placeBuildings,placeNpcs} from '../mapPinLayout';
 import {atlasSheet,nearbyGraces} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
@@ -208,13 +210,14 @@ export function AtlasView({
   }, [visibleBosses, planeDims]);
 
   const occupied=useMemo(()=>{
-    const pins:{x:number;y:number}[]=[];
-    const add=(point:{x:number;y:number},dx=0,dy=0)=>pins.push({
+    const pins:LabelPoint[]=[];
+    const add=(point:GracePoint|BossEntry,dx=0,dy=0,single=true)=>pins.push({
+      pin:single?{key:point.id,name:point.name}:undefined,
       x:sheet.left*sheetDims.width+point.x*planeDims.width/100+dx,
       y:sheet.top*sheetDims.height+point.y*planeDims.height/100+dy,
     });
     if (showGraces) for (const group of graceGroups) {
-      add(group.find(g=>g.id===selectedBoss?.activeRoute?.originGraceId)??group[0]);
+      add(group.find(g=>g.id===selectedBoss?.activeRoute?.originGraceId)??group[0],0,0,group.length===1);
     }
     if (showBosses) for (const boss of visibleBosses) {
       const offset=bossPinOffsets.get(boss.id);
@@ -228,19 +231,53 @@ export function AtlasView({
   const regionalGuides=useMemo(()=>world?[]:guides.data?.guide.regionalGuides(guides.pins,region?.id??'',sheet.frame)??[],
     [guides.data,guides.pins,region,sheet,world]);
   const availableGuides=useMemo(()=>regionalGuides.filter(settings.available),[regionalGuides,settings.hideKnown,settings.references]);
+  const directory=useMemo(()=>{
+    if(!region||!regionalOpen||world)return [];
+    const sites=new Map(guides.all.map(p=>[p.key,p]));
+    const graces=new Map<string,WorldPin>();
+    for(const p of guides.all){
+      if(p.kind==='grace'&&p.entry&&(!graces.has(p.entry.id)||p.layer===sheet.frame?.layer))graces.set(p.entry.id,p);
+    }
+    const points=[...availableGuides];
+    function include(pin:WorldPin|undefined,pos:{x:number;y:number},inset=false){
+      if(!pin)return;
+      points.push({...pin,x:inset?100*sheet.left+pos.x*sheet.width:pos.x,
+        y:inset?100*sheet.top+pos.y*sheet.height:pos.y});
+    }
+    for(const boss of roster)include(sites.get(boss.id),boss,true);
+    for(const grace of region.graces)include(graces.get('g-'+grace.eventFlagId),grace,true);
+    for(const b of sheet.buildings)include(sites.get('building/'+b.id),b);
+    for(const n of sheet.npcs)include(sites.get('npc/'+n.id),n);
+    return points;
+  },[region,regionalOpen,world,guides.all,availableGuides,sheet,roster]);
+
+  function locatePoint(p:WorldPin){
+    setPlacing(false);settings.reveal(p);
+    if(p.kind==='npc')setNpcId('');
+    const targetZoom=Math.max(zoom,2.1);
+    setView({zoom:targetZoom,x:(.5-p.x/100)*sheetDims.width*targetZoom/zoom,
+      y:(.5-p.y/100)*sheetDims.height*targetZoom/zoom});
+    if(p.boss){
+      choose([]);setRegionalOpen(false);onSelectBoss(p.boss.id);
+    }else choose([p.key]);
+  }
   const localStars=useMemo(()=>world?[]:guides.data?.guide.regionalGuides(guides.stars.points,region?.id??'',sheet.frame)??[],
     [world,guides.data,guides.stars,region,sheet]);
   const visibleGuides=useMemo(()=>{
     const shown=onlyStars?localStars:[...availableGuides.filter(p=>enabled.has(p.category)),...localStars.filter(p=>p.key.startsWith('custom:'))];
     return shown.map(p=>guides.stars.marked.has(p.key)?{...p,starred:true}:p);
   },[availableGuides,localStars,enabled,onlyStars,guides.stars]);
-  const reserved=useMemo(()=>[...occupied,...buildingPins.map(({x,y})=>({x,y})),
-    ...(showNpcs?visibleNpcs.map(n=>({x:n.x*sheetDims.width/100,y:n.y*sheetDims.height/100})):[])],
-    [occupied,buildingPins,visibleNpcs,showNpcs,sheetDims]);
+  const npcPins=useMemo(()=>showNpcs?placeNpcs(visibleNpcs,buildingPins,occupied,sheetDims,compactPins):[],
+    [showNpcs,visibleNpcs,buildingPins,occupied,sheetDims,compactPins]);
+  const reserved=useMemo<LabelPoint[]>(()=>[...occupied,
+    ...buildingPins.map(({x,y,size,site})=>({x,y,radius:size/2+2,pin:{key:'building/'+site.id,name:site.name}})),
+    ...npcPins.map(({x,y,site:{members}})=>({x,y,pin:members.length===1?{key:'npc/'+members[0].id,name:members[0].name}:undefined}))],
+    [occupied,buildingPins,npcPins]);
   const picked=visibleGuides.filter(p=>chosen.includes(p.key));
   if(chosen.length&&!onlyStars)for(const p of guides.all){
     if(p.kind!=='guide'&&chosen.includes(p.key)&&enabled.has(p.category))picked.push(p);
   }
+  const focus=picked.length===1?picked[0]:undefined;
   useEffect(()=>{if(chosen.length&&!picked.length)choose([]);},[chosen.length,picked.length]);
 
   // Real-time Guidance of Grace curved particle trail + Boss pulse on map FX canvas
@@ -617,12 +654,12 @@ export function AtlasView({
             <canvas ref={fxCanvasRef} className="map-fx-canvas" style={sheet.inset} />
 
             <div className={'map-markers-layer'+(compactPins?' compact-pins':'')}>
-              {showBuildings && <BuildingPins key={region.id} pins={buildingPins} marked={guides.stars.marked} choose={choose}
+              {showBuildings && <BuildingPins focus={focus?.key} key={region.id} pins={buildingPins} marked={guides.stars.marked} choose={choose}
                 plane={sheetDims} stage={stageSize} pan={view}/>}
-              {showNpcs && <NpcPins key={region.id+':'+npcId} locations={visibleNpcs} marked={guides.stars.marked} choose={choose}
-                buildings={buildingPins} occupied={occupied} compact={compactPins}
+              {showNpcs && <NpcPins focus={focus?.key} key={region.id+':'+npcId} pins={npcPins} marked={guides.stars.marked} choose={choose}
+                compact={compactPins}
                 plane={sheetDims} stage={stageSize} pan={view}/>}
-              {!!visibleGuides.length&&<GuidePins pins={visibleGuides} occupied={reserved} plane={sheetDims} choose={choose}/>}
+              {(settings.showNames||!!visibleGuides.length)&&<GuidePins showNames={settings.showNames} focus={focus?.key} pins={visibleGuides} occupied={reserved} plane={sheetDims} choose={choose}/>}
               <div className="map-original-markers" style={sheet.inset}>
               {showGraces &&
                 graceGroups.map((group) => {
@@ -636,6 +673,7 @@ export function AtlasView({
                       className={`marker-grace${isOrigin ? ' route-origin' : ''}`}
                       style={{ left: `${grace.x}%`, top: `${grace.y}%` }}
                       onFocus={()=>setHoveredGrace(grace)} onBlur={()=>setHoveredGrace(null)}
+                      data-located={group.some(g=>focus?.entry?.id==='g-'+g.eventFlagId)||undefined}
                       data-starred={group.some(g=>byId.has('g-'+g.eventFlagId))||undefined}
                       onClick={()=>{
                         setHoveredGrace(grace);
@@ -651,6 +689,7 @@ export function AtlasView({
                       title={label}
                     >
                       <GraceIcon unlocked={!graceFlagsReadable||(isOrigin?grace.unlocked:group.some(g=>g.unlocked))} size={isOrigin ? 28 : 24} highlight={isOrigin} />
+                      {graceFlagsReadable&&group.length===1&&grace.unlocked&&<PinCheck/>}
                       {group.length>1&&<small className="grace-count" aria-hidden="true">{group.length}</small>}
                       {hoveredGrace?.id === grace.id && (
                         <span className="marker-tooltip">
@@ -692,6 +731,7 @@ export function AtlasView({
                       }}
                     >
                       <span>{boss.displayNumber}</span>
+                      {boss.defeated&&<PinCheck/>}
                       {(isHovered || isSelected) && (
                         <span
                           className="marker-tooltip"
@@ -787,9 +827,8 @@ export function AtlasView({
           </div>
 
         </section>
-        {regionalOpen&&<LayerPanel settings={settings} hasSave={playerLevel!==null}
-          categories={[...region.graces.map(()=>'赐福'),...roster.map(bossCategory),...sheet.buildings.map(buildingCategory),
-            ...sheet.npcs.map(n=>npcCategory(n.kind)),...availableGuides.map(p=>p.category)]}
+        {regionalOpen&&<LayerPanel key={region.id} settings={settings} hasSave={playerLevel!==null}
+          pins={directory} selectedKey={focus?.key} onLocate={locatePoint}
           close={()=>setRegionalOpen(false)}/>}
         <aside className="tome-sidebar" aria-label="区域首领名录与战术详情">
           {!selectedBoss ? (
@@ -822,7 +861,7 @@ export function AtlasView({
                       </div>
                     </div>
                     {boss.defeated ? (
-                      <span className="roster-pill slain">已击杀</span>
+                      <CompletionMark label="已击杀"/>
                     ) : boss.isNightOnly ? (
                       <span className="roster-pill night">夜间</span>
                     ) : null}
@@ -839,9 +878,8 @@ export function AtlasView({
                   <ArrowLeft size={14} />
                   <span>返回{region.name}目录</span>
                 </button>
-                <span className={`roster-pill ${selectedBoss.defeated ? 'slain' : 'night'}`}>
-                  {selectedBoss.defeated ? '存档已击杀' : selectedBoss.isNightOnly ? '夜间限定' : playerLevel===null?'首领档案':'待讨伐'}
-                </span>
+                {selectedBoss.defeated?<CompletionMark label="存档已击杀"/>:
+                  <span className="roster-pill night">{selectedBoss.isNightOnly?'夜间限定':playerLevel===null?'首领档案':'待讨伐'}</span>}
               </div>
 
               <div>
