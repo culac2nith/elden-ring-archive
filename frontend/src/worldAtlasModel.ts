@@ -92,6 +92,11 @@ export function worldPins(db:MapIndex,regions:RegionProgress[],catalog:JournalCa
   }
   function addSite(site:Point & {name:string;id:string;icon?:string;place?:string;kind?:string},region?:string){
     const layer=planes[site.id[0]];
+    // The northern regional sheet also includes the disconnected Haligtree.
+    // Do not send a visitor to Castle Sol to reach a Haligtree NPC.
+    const tree=db.regions.haligtree?.[layer];
+    if(region==='mountaintops'&&tree&&site.x>=tree[0]&&site.y>=tree[1]&&site.x<=tree[2]&&site.y<=tree[3])
+      region='haligtree';
     const area=names.get(region??'')??names.get(nearestArea(db,layer,site))??'';
     const kind=site.icon?'building':'npc';
     const prefix=site.kind?npcLabels[site.kind as NpcLocation['kind']]:'';

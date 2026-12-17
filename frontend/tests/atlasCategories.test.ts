@@ -8,6 +8,7 @@ import {worldPins,searchWorld} from '../src/worldAtlasModel.ts';
 
 import {pinCaption,pinInfo} from '../src/atlasNames.ts';
 import {createAtlasRoutes} from '../src/atlasRoute.ts';
+import {decodePassages,indoors,planTrail,type PassageGrid} from '../src/terrainPath.ts';
 import {guidePins,regionalGuides} from '../src/atlasGuide.ts';
 import {categoryGroups,categoryNames,entryCategory} from '../src/atlasCategories.ts';
 import {atlasSheet} from '../src/mapTerrain.ts';
@@ -72,6 +73,8 @@ test('routes use the same map layer, real graces and recorded boss paths',()=>{
     else if(p.regionId!=='underground')assert.equal(r.start.regionId,p.regionId,p.key);
   }
   assert.equal(resolve('npc/A4')?.start.name,'艾雷教堂');
+  assert.equal(resolve('npc/A8847')?.start.regionId,'haligtree');
+  assert.equal(resolve('npc/A3361')?.start.name,'排水通道');
   const sword=resolve('i-9060000/A2909')!;
   assert.equal(sword.start.name,'盖尔坑道');
   assert.equal(sword.direction,'西南侧');
@@ -97,6 +100,37 @@ test('a projected regional point resolves by key, with optional lit origin and p
   assert.equal(lit.alternative,r.start);
   assert.equal(resolve(personal.key)?.start,r.start);
   assert.equal(resolve(moonveil.key,false,{...frame,box:[0,0,1,1]}),undefined);
+});
+
+test('all four terrain grids produce finite guidance without crossing marked barriers',async t=>{
+  const resolve=createAtlasRoutes(all,atlas.regions);
+  const counts:Record<string,number>={};
+  const grids=new Map<string,PassageGrid>();
+  for(const layer of Object.keys(layers)){
+    const grid=decodePassages(await readFile(join(root,'frontend/src/art/routes',layer+'.bin')));
+    grids.set(layer,grid);
+  }
+  for(const p of all){
+    const {start,end}=resolve(p.key)!;
+    const grid=grids.get(end.layer)!;
+    const path=planTrail(grid,start,end,indoors(end.kind==='building'?'':end.place,start.name),undefined,end.boss?.id);
+    counts[path.kind]=(counts[path.kind]??0)+1;
+    assert.ok(path.points.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)),p.key);
+    if(path.kind!=='direct'&&path.kind!=='detour')continue;
+    const {left,top,width,scale,cells}=grid;
+    const index=(x:number,y:number)=>Math.floor((y-top)*scale)*width+Math.floor((x-left)*scale);
+    const a=index(start.x,start.y),b=index(end.x,end.y);
+    for(let i=1;i<path.points.length;i++){
+      const u=path.points[i-1],v=path.points[i];
+      const n=Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)*scale*5);
+      for(let j=0;j<n;j++){
+        const k=index(u.x+(v.x-u.x)*j/n,u.y+(v.y-u.y)*j/n);
+        assert.ok(cells[k]<14||((k===a||k===b)&&cells[k]===14),p.key);
+      }
+    }
+  }
+  t.diagnostic(JSON.stringify(counts));
+  assert.ok(counts.detour>0&&counts.direct>0&&counts.blocked>0);
 });
 
 test('categories respect equipment types, namesakes, levels and map layers',()=>{

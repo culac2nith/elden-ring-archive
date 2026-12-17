@@ -11,7 +11,10 @@ import {areaClusters,clusters,fullBounds,kinds,searchWorld,type LayerCounts,type
 import {bounds,TerrainFrame,useTerrainMap} from './TerrainFrame';
 import {pinCaption,pinInfo} from '../atlasNames';
 import type {PointRoute} from '../atlasRoute';
-import {Guidance,RouteCard,RouteContext,usePointRoute} from './AtlasRoute';
+import {RouteCard,RouteContext,usePointRoute} from './AtlasRoute';
+import {Guidance} from './Guidance';
+import {useTrail,pointLeg} from '../useTrail';
+import type {Trail,Waypoint} from '../terrainPath';
 import {useMapHint} from './MapHint';
 import {buildingIcon} from './BuildingPins';
 import {GraceIcon} from './GraceIcon';
@@ -56,7 +59,7 @@ function regionMarkers(map:L.Map,pins:WorldPin[],box:Box){
 
 // Leaflet moves this entire pane while dragging. Only rebuild projected positions
 // when the camera comes to rest, rather than rendering hundreds of nodes per frame.
-function Markers({map,pins,box,focus,onPick,route}:{map:L.Map;route?:PointRoute;pins:WorldPin[];box:Box;focus?:string;onPick:(items:WorldPin[])=>void}){
+function Markers({map,pins,box,focus,onPick,route,trail}:{map:L.Map;route?:PointRoute;trail?:Trail;pins:WorldPin[];box:Box;focus?:string;onPick:(items:WorldPin[])=>void}){
   const {events,tip}=useMapHint();
   const [revision,update]=useState(0);
   const dragged=useRef(false);
@@ -91,9 +94,11 @@ function Markers({map,pins,box,focus,onPick,route}:{map:L.Map;route?:PointRoute;
       }}>
       {g.pins.length}
     </button>)}</>,pane);
-  const project=(p:WorldPin)=>map.latLngToLayerPoint([-p.y,p.x]);
+  // Keep subpixel positions for the animated line even at overview zoom.
+  const origin=map.getPixelOrigin();
+  const project=(p:Waypoint)=>map.project([-p.y,p.x]).subtract(origin);
   return createPortal(<>{tip}
-    {route&&<Guidance route={route} start={project(route.start)} end={project(route.end)}/>}
+    {route&&trail&&<Guidance path={{kind:trail.kind,points:trail.points.map(project)}} unlocked={route.start.confirmed!==false}/>}
     {groups.markers.map(g=>{
     const first=g.pins[0],n=g.pins.length,cluster=n>1;
     const label=cluster?n+' 处标记 · '+g.pins.slice(0,3).map(p=>p.name).join('、')+(n>3?'…':''):
@@ -177,6 +182,7 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
   },[selected.length,picked.length]);
   const routes=useContext(RouteContext);
   const {route,toggle}=usePointRoute(routes,placing?undefined:pin?.key);
+  const trail=useTrail(layer,route&&pointLeg(route));
   const extents=useMemo(()=>fullBounds(db.bounds[layer],[...plane,...starred]),[db,plane,starred,layer]);
   const fit=useRef(extents);fit.current=extents;
   const fullButton=useRef<HTMLButtonElement>(null);
@@ -211,21 +217,21 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
   },[map,target]);
 
   function fitRoute(){
-    if(!map||!route)return;
+    if(!map||!route||!trail)return;
     const {start,end}=route;
     const {x:w,y:h}=map.getSize();
     const narrow=w<720;
-    map.fitBounds([[-start.y,start.x],[-end.y,end.x]],{
+    map.fitBounds(trail.points.map(p=>[-p.y,p.x] as [number,number]),{
       paddingTopLeft:[narrow?40:395,55],paddingBottomRight:[75,narrow?h*.44+40:55],
       maxZoom:Math.hypot(start.x-end.x,start.y-end.y)<1.25?7:Math.max(6,map.getZoom()),animate:false,
     });
   }
   useEffect(()=>{
-    if(!map||!route)return;
+    if(!map||!route||!trail)return;
     fitRoute();
     map.on('resize',fitRoute);
     return ()=>{map.off('resize',fitRoute);};
-  },[map,route]);
+  },[map,route,trail]);
 
   useEffect(()=>{
     if(!map)return;
@@ -291,7 +297,7 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
     }>
       <MarkHint placing={placing} empty={onlyStars&&!pins.length}/>
       {!placing&&!onlyStars&&!pins.length&&<p className="map-no-pins">当前没有可见标记，可在「分类图层」中选择。</p>}
-      {map&&<Markers map={map} pins={pins} route={route} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
+      {map&&<Markers map={map} pins={pins} route={route} trail={trail} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
       {!placing&&!!picked.length&&<aside key={selected.join(',')} className="world-info" aria-label="位置详情"
         onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();select([]);}}}>
         <button type="button" aria-label="关闭位置详情" className="world-close" onClick={()=>select([])}><X size={17}/></button>
@@ -299,7 +305,7 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
           {pin.confirmed!==undefined&&(pin.kind==='grace'?(pin.confirmed?' · 已点亮':' · 未点亮'):(pin.confirmed?' · 已击杀':' · 未击杀'))}
           {pin.status?' · '+pin.status:''}</small>
           <h3>{pin.name}</h3>
-          {route&&<RouteCard route={route} toggle={toggle} fit={fitRoute}/>}
+          {route&&trail&&<RouteCard route={route} trail={trail} toggle={toggle} fit={fitRoute}/>}
           <p>{pinInfo(pin)}</p>
           {pin.note&&<p>{pin.note}</p>}
           {pin.reference&&<p>参照{pin.reference}定位。{pin.kind==='guide'?'此处为附近地标。':''}</p>}

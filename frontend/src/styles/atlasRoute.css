@@ -11,22 +11,15 @@
   position:absolute;z-index:2;width:0;height:0;pointer-events:none;
 }
 .atlas-guidance * {pointer-events:none;}
-.atlas-guidance svg {
-  position:absolute;top:0;left:0;overflow:visible;stroke-linecap:round;
-  filter:drop-shadow(0 0 3px #faca60aa);
-}
-.atlas-guidance .route-start {
+.atlas-guidance canvas {position:absolute;max-width:none;}
+.atlas-guidance .route-start,.atlas-guidance .route-end {
   position:absolute;top:0;left:0;transform:translate(-50%,-50%);
-  display:grid;place-items:center;width:34px;height:34px;
-  border-radius:50%;border:2px solid #fff1b8;
-  box-shadow:0 0 0 1px #664014,0 0 12px 3px #ffd974aa;
-  background:#36251580;
+  display:grid;place-items:center;width:0;height:0;
 }
-.atlas-guidance .grace-icon {width:26px;height:26px;max-width:none;}
-@media(prefers-reduced-motion:no-preference) {
-  .atlas-guidance .route-trail {animation:guide-flow .9s linear infinite;}
-}
-@keyframes guide-flow {to{stroke-dashoffset:-30;}}
+.atlas-guidance .route-start {width:28px;height:28px;}
+.atlas-guidance .grace-icon {width:28px;height:28px;max-width:none;}
+.atlas-route p span {color:var(--accent-bright);}
+.atlas-path-note {font-size:.82rem;line-height:1.5;color:var(--text-secondary);}
 
 .atlas-route {
   margin:7px 0 9px;padding:8px 0;border-block:1px solid var(--border-medium);

@@ -103,7 +103,7 @@ def check(browser, base, width, touch=False, sample=False):
             page.wait_for_function("""() => {
               const root=document.querySelector('.world-atlas');
               const a=root.querySelector('.atlas-guidance .route-start').getBoundingClientRect();
-              const b=root.querySelector('.atlas-guidance circle').getBoundingClientRect();
+              const b=root.querySelector('.atlas-guidance .route-end').getBoundingClientRect();
               const from=root.querySelector('.world-grace[aria-label^="盖尔坑道 ·"]').getBoundingClientRect();
               const to=root.querySelector('.world-guide.selected').getBoundingClientRect();
               const delta=(x,y)=>Math.hypot(x.left+x.width/2-y.left-y.width/2,x.top+x.height/2-y.top-y.height/2);

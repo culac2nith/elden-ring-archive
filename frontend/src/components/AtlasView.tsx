@@ -13,9 +13,11 @@ import {BuildingPins,buildingIcon} from './BuildingPins';
 import {NpcPins} from './NpcPins';
 import {createAtlasRoutes} from '../atlasRoute';
 import {useMapHint} from './MapHint';
-import {Guidance,RouteCard,RouteContext,usePointRoute} from './AtlasRoute';
+import {RouteCard,RouteContext,usePointRoute} from './AtlasRoute';
+import {Guidance} from './Guidance';
+import {pointLeg,trailLabel,useTrail} from '../useTrail';
 import {placeBuildings,placeNpcs} from '../mapPinLayout';
-import {atlasSheet,nearbyGraces} from '../mapTerrain';
+import {atlasSheet,nearbyGraces,regionFrame} from '../mapTerrain';
 import {useDisplayDensity} from '../useDisplayDensity';
 import {ArchiveCover} from './ArchiveCover';
 import {WikiLink} from './WikiLink';
@@ -300,32 +302,42 @@ export function AtlasView({
   useEffect(()=>{if(chosen.length&&!picked.length)choose([]);},[chosen.length,picked.length]);
 
   const {route,toggle}=usePointRoute(routes,placing||world?undefined:focus?.key);
-  function routePoint(p:WorldPin){
-    // Original graces use the same calibrated inset as the boss route canvas.
-    if(p.kind==='grace'&&p.layer===sheet.frame?.layer&&!onlyStars){
-      const g=region?.graces.find(g=>'g-'+g.eventFlagId===p.entry?.id);
-      if(g)return {x:sheet.left*sheetDims.width+g.x*planeDims.width/100,
-        y:sheet.top*sheetDims.height+g.y*planeDims.height/100};
-    }
+  // Use the original inset to recover the regional boss coordinates. Some
+  // boss icons deliberately differ from the corresponding world marker.
+  const original=regionFrame(region?.id??'');
+  const activeBoss=routeVisible&&selectedBoss&&original?selectedBoss:undefined;
+  const bossPin=activeBoss&&guides.all.find(p=>p.key===activeBoss.id);
+  function fromInset(x:number,y:number){
+    const [l,t,r,b]=original!.box;
+    return {x:l+(r-l)*x/100,y:t+(b-t)*y/100};
+  }
+  const bossRoute=activeBoss?.activeRoute;
+  const leg=route?pointLeg(route):activeBoss&&bossRoute?{
+    start:fromInset(bossRoute.originGraceX,bossRoute.originGraceY),
+    end:fromInset(activeBoss.x,activeBoss.y),bossId:activeBoss.id,place:activeBoss.subRegion,origin:bossRoute.originGraceName,
+  }:undefined;
+  const trail=useTrail(world?undefined:route?.end.layer??bossPin?.layer??sheet.frame?.layer,leg,sheet.frame?.box);
+  const path=trail&&sheet.frame?{kind:trail.kind,points:trail.points.map(p=>{
     const [l,t,r,b]=sheet.frame!.box;
     return {x:(p.x-l)*sheetDims.width/(r-l),y:(p.y-t)*sheetDims.height/(b-t)};
-  }
-  const path=route&&sheet.frame?{start:routePoint(route.start),end:routePoint(route.end)}:undefined;
+  })}:undefined;
   function fitRoute(){
     if(!path)return;
-    const {start,end}=path,{w,h}=stageSize;
+    const {w,h}=stageSize;
+    const xs=path.points.map(p=>p.x),ys=path.points.map(p=>p.y);
+    const start={x:Math.min(...xs),y:Math.min(...ys)},end={x:Math.max(...xs),y:Math.max(...ys)};
     const left=w>=720?354:0,bottom=w>=720?0:h*.44+12;
     const targetZoom=Math.max(minZoom,Math.min(maxZoom,
-      (w-left-88)*zoom/Math.max(1,Math.abs(end.x-start.x)),
-      (h-bottom-84)*zoom/Math.max(1,Math.abs(end.y-start.y))));
+      (w-left-88)*zoom/Math.max(1,end.x-start.x),
+      (h-bottom-84)*zoom/Math.max(1,end.y-start.y)));
     setView({zoom:targetZoom,
       x:(sheetDims.width-start.x-end.x)*.5*targetZoom/zoom+left/2,
       y:(sheetDims.height-start.y-end.y)*.5*targetZoom/zoom-bottom/2});
   }
   // Changing the panel width can hide an endpoint. Keep wheel zoom and pan independent.
-  useLayoutEffect(fitRoute,[route,stageSize.w,stageSize.h]);
+  useLayoutEffect(()=>{if(route)fitRoute();},[route,trail,stageSize.w,stageSize.h]);
 
-  // Real-time Guidance of Grace curved particle trail + Boss pulse on map FX canvas
+  // The static map can stay cached while Guidance animates its small overlay.
   useEffect(() => {
     const canvas = fxCanvasRef.current;
     if (!canvas || !region) return;
@@ -337,135 +349,47 @@ export function AtlasView({
     canvas.height = Math.floor(planeDims.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    let rafId = 0;
-    let t = 0;
+    ctx.clearRect(0,0,planeDims.width,planeDims.height);
 
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const render = () => {
-      t += 0.025;
-      ctx.clearRect(0, 0, planeDims.width, planeDims.height);
-
-      // Subtle breathing halo under unlocked graces
-      if (showGraces) {
-        for (const g of region.graces) {
-          if (!g.unlocked) continue;
-          const gx = (g.x / 100) * planeDims.width;
-          const gy = (g.y / 100) * planeDims.height;
-          const pulse = 8 + Math.sin(t * 1.4 + gx * 0.05) * 2.5;
-          const grad = ctx.createRadialGradient(gx, gy, 1, gx, gy, pulse);
-          grad.addColorStop(0, 'rgba(244, 211, 132, 0.36)');
-          grad.addColorStop(1, 'rgba(244, 211, 132, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(gx, gy, pulse, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Draw crisp anchor pins & leader hairlines for decluttered boss badges
-      if (showBosses && bossPinOffsets.size > 0) {
-        ctx.save();
-        for (const b of visibleBosses) {
-          const off = bossPinOffsets.get(b.id);
-          if (!off) continue;
-          const ax = (b.x / 100) * planeDims.width;
-          const ay = (b.y / 100) * planeDims.height;
-          ctx.strokeStyle = 'rgba(232, 206, 148, 0.58)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(ax + off.dx, ay + off.dy);
-          ctx.stroke();
-          ctx.fillStyle = 'rgba(244, 214, 146, 0.9)';
-          ctx.beginPath();
-          ctx.arc(ax, ay, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // Active Boss rune pulse + Guidance of Grace golden stream from origin grace
-      if (selectedBoss&&routeVisible) {
-        const bx = (selectedBoss.x / 100) * planeDims.width;
-        const by = (selectedBoss.y / 100) * planeDims.height;
-
-        const r1 = 14 + ((t * 14) % 20);
-        const a1 = Math.max(0, 0.65 - (r1 - 14) / 22);
-        ctx.strokeStyle = `rgba(238, 206, 136, ${a1})`;
-        ctx.lineWidth = 1.4;
+    // Soft halos under unlocked graces
+    if (showGraces) {
+      for (const g of region.graces) {
+        if (!g.unlocked) continue;
+        const gx = (g.x / 100) * planeDims.width;
+        const gy = (g.y / 100) * planeDims.height;
+        const pulse = 8 + Math.sin(gx * 0.05) * 2.5;
+        const grad = ctx.createRadialGradient(gx, gy, 1, gx, gy, pulse);
+        grad.addColorStop(0, 'rgba(244, 211, 132, 0.36)');
+        grad.addColorStop(1, 'rgba(244, 211, 132, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(bx, by, r1, 0, Math.PI * 2);
-        ctx.stroke();
-
-        const route = selectedBoss.activeRoute;
-        if (route) {
-          const sx = (route.originGraceX / 100) * planeDims.width;
-          const sy = (route.originGraceY / 100) * planeDims.height;
-          const dx = bx - sx;
-          const dy = by - sy;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 6) {
-            const mx = (sx + bx) / 2 - dy * 0.16;
-            const my = (sy + by) / 2 + dx * 0.16;
-
-            // Highlight route origin grace halo even when general graces layer is off
-            const origPulse = 9 + Math.sin(t * 2.2) * 2.5;
-            const origGrad = ctx.createRadialGradient(sx, sy, 1, sx, sy, origPulse);
-            origGrad.addColorStop(0, 'rgba(255, 240, 186, 0.85)');
-            origGrad.addColorStop(1, 'rgba(244, 211, 132, 0)');
-            ctx.fillStyle = origGrad;
-            ctx.beginPath();
-            ctx.arc(sx, sy, origPulse, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Soft golden guidance glow stroke
-            ctx.save();
-            ctx.strokeStyle = 'rgba(244, 211, 132, 0.24)';
-            ctx.lineWidth = 5;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.quadraticCurveTo(mx, my, bx, by);
-            ctx.stroke();
-
-            // Core dashed golden beam
-            ctx.strokeStyle = 'rgba(248, 224, 158, 0.88)';
-            ctx.lineWidth = 1.8;
-            ctx.setLineDash([6, 6]);
-            ctx.lineDashOffset = -t * 18;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.quadraticCurveTo(mx, my, bx, by);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Flowing light sparks along Bezier guidance trajectory
-            for (let i = 0; i < 4; i++) {
-              const u = (t * 0.22 + i * 0.25) % 1;
-              const inv = 1 - u;
-              const px = inv * inv * sx + 2 * inv * u * mx + u * u * bx;
-              const py = inv * inv * sy + 2 * inv * u * my + u * u * by;
-              const sparkGrad = ctx.createRadialGradient(px, py, 0.5, px, py, 7);
-              sparkGrad.addColorStop(0, 'rgba(255, 246, 212, 0.96)');
-              sparkGrad.addColorStop(1, 'rgba(244, 211, 132, 0)');
-              ctx.fillStyle = sparkGrad;
-              ctx.beginPath();
-              ctx.arc(px, py, 7, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.restore();
-          }
-        }
+        ctx.arc(gx, gy, pulse, 0, Math.PI * 2);
+        ctx.fill();
       }
+    }
 
-      if(routeVisible && !motion.matches && !document.hidden) rafId = requestAnimationFrame(render);
-    };
-    const redraw=()=>{ cancelAnimationFrame(rafId); render(); };
-    redraw();
-    motion.addEventListener('change',redraw);
-    document.addEventListener('visibilitychange',redraw);
-    return ()=>{cancelAnimationFrame(rafId);motion.removeEventListener('change',redraw);document.removeEventListener('visibilitychange',redraw);};
-  }, [region, selectedBoss, routeVisible, showGraces, showBosses, visibleBosses, bossPinOffsets, planeDims, density, world]);
+    // Draw crisp anchor pins & leader hairlines for decluttered boss badges
+    if (showBosses && bossPinOffsets.size > 0) {
+      ctx.save();
+      for (const b of visibleBosses) {
+        const off = bossPinOffsets.get(b.id);
+        if (!off) continue;
+        const ax = (b.x / 100) * planeDims.width;
+        const ay = (b.y / 100) * planeDims.height;
+        ctx.strokeStyle = 'rgba(232, 206, 148, 0.58)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax + off.dx, ay + off.dy);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(244, 214, 146, 0.9)';
+        ctx.beginPath();
+        ctx.arc(ax, ay, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }, [region,showGraces,showBosses,visibleBosses,bossPinOffsets,planeDims,density,world]);
 
   useEffect(()=>{
     const node=stageRef.current;
@@ -701,7 +625,7 @@ export function AtlasView({
 
             <div className={'map-markers-layer'+(compactPins?' compact-pins':'')}>
               {tip}
-              {route&&path&&<Guidance route={route} {...path}/>}
+              {path&&<Guidance path={path} unlocked={route?route.start.confirmed!==false:!graceFlagsReadable||!!bossRoute?.originUnlocked}/>}
               {showBuildings && <BuildingPins focus={focus?.key} key={region.id} pins={buildingPins} marked={guides.stars.marked} choose={choose}
                 plane={sheetDims} stage={stageSize} pan={view}/>}
               {showNpcs && <NpcPins focus={focus?.key} key={region.id+':'+npcId} pins={npcPins} marked={guides.stars.marked} choose={choose}
@@ -779,13 +703,14 @@ export function AtlasView({
 
           <MarkHint placing={placing} empty={onlyStars&&!localStars.length}/>
           {catalog&&!placing&&!!picked.length&&<GuideCard key={chosen.join(',')} pins={picked} choose={choose} catalog={catalog} regions={regions}
-            route={route&&<RouteCard route={route} toggle={toggle} fit={fitRoute}/>}/>}
+            route={route&&trail&&<RouteCard route={route} trail={trail} toggle={toggle} fit={fitRoute}/>}/>}
           {routeVisible && selectedBoss?.activeRoute && (
             <div className="route-pill-hud">
               <GraceIcon unlocked={!graceFlagsReadable||selectedBoss.activeRoute.originUnlocked} size={14} />
               <span>
                 {selectedBoss.activeRoute.originUnlocked ? '最近已开赐福' : '推荐起点赐福'}{' '}
                 <strong>{selectedBoss.activeRoute.originGraceName}</strong> → {selectedBoss.name}
+                {trail&&' · '+trailLabel[trail.kind]}
               </span>
               <button type="button" onClick={()=>{
                 setRegionalOpen(false);
@@ -1032,6 +957,7 @@ export function AtlasView({
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {trail&&<p className="atlas-path-note">{trailLabel[trail.kind]} · 高低差和通行条件请结合下方攻略判断。</p>}
                   {selectedBoss.activeRoute.steps.map((step, i) => (
                     <div key={i} className="route-step-item">
                       <span className="route-step-idx">{i + 1}</span>
