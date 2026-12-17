@@ -4,7 +4,6 @@ import type {SaveAnalysisPayload} from '@shared/contract';
 import {journeyLabel} from '../../../shared/endings';
 import {hosted} from '../runtime';
 import {RecordNumber,useRecordNumbers} from './RecordNumber';
-import {CompletionMark} from './CompletionMark';
 import {ArchiveCover} from './ArchiveCover';
 
 interface OverviewViewProps {
@@ -59,7 +58,7 @@ export function OverviewView({payload,loading,motion,onToggleMotion,onRefresh,sa
         <section className="progress-section"><div className="section-title"><h2>{c?'探索进度':'本体图鉴'}</h2><span>{c?'当前角色':'收录范围'}</span></div>
           <div className="metrics-deck" style={{'--total-width':Math.max(...metrics.map(v=>String(v.total).length))+'ch'} as CSSProperties}>{metrics.map(v=><button className="metric-card" type="button" key={v.label} onClick={v.go}>
             <span className="metric-icon"><v.Icon size={20} strokeWidth={1.6} aria-hidden="true"/></span>
-            <span className="metric-head"><strong className="metric-label">{v.label}</strong>{c&&v.total>0&&v.have===v.total?<CompletionMark label="已完成"/>:<small>{v.note}</small>}</span>
+            <span className="metric-head"><strong className="metric-label">{v.label}</strong><small>{v.note}</small></span>
             <span className="metric-val-row"><b><RecordNumber value={c?v.have:v.total}/></b>{c&&<small><span>/</span><span className="metric-total">{v.total}</span></small>}</span><ChevronRight className="metric-arrow" aria-hidden="true" size={16}/>
             {c&&<RecordTrack metric value={v.have} total={v.total}/>}
           </button>)}</div>

@@ -38,7 +38,16 @@ def check(browser, base, width, touch):
 
     def find(name, expected):
         field.fill(name)
-        click(page.locator('.world-results button').filter(has_text=expected).first)
+        row=page.locator('.world-results .location-row').filter(has_text=expected).first
+        before=world.locator('h2').first.inner_text()
+        click(row)
+        expect(row).to_have_attribute('aria-expanded','true')
+        expect(page.locator('.world-results .location-details')).to_be_visible()
+        assert world.locator('h2').first.inner_text()==before
+        click(row)
+        expect(row).to_have_attribute('aria-expanded','false')
+        click(row)
+        click(page.locator('.world-results .locate-point'))
         expect(info.locator('h3')).to_contain_text(name)
         expect(world.locator('.world-pin.selected')).to_have_count(1)
 
@@ -50,7 +59,11 @@ def check(browser, base, width, touch):
         click(world.locator('.world-cluster').first)
     else:
         expect(world.locator('.world-region')).to_have_count(10)
-        click(world.locator('.world-region span').filter(has_text='宁姆格福'))
+        group=world.locator('.world-region[aria-label*="宁姆格福"]')
+        expect(group).to_have_text(re.compile(r'^\d+$'))
+        group.hover()
+        expect(world.get_by_role('tooltip')).to_contain_text('宁姆格福')
+        click(group)
     page.wait_for_function("w=>document.querySelector('.world-atlas .leaflet-image-layer').width>w", arg=initial)
     expect(world.locator('.world-region')).to_have_count(0)
     if not touch:
@@ -95,6 +108,7 @@ def check(browser, base, width, touch):
     expect(info).to_contain_text('参考位置')
     verify_plane('灰城罗德尔','ashen')
     find('角人老妪','贝瑞特')
+    expect(info.locator('.route-source strong')).to_have_text('民宅小祭坛')
     verify_plane('幽影之地','dlc')
     find('艾雷教堂','建筑')
     verify_plane('交界地地表','overworld')
@@ -105,6 +119,9 @@ def check(browser, base, width, touch):
     page.get_by_label('快速前往地区').select_option('dlc/gravesite')
     verify_plane('幽影之地','dlc')
     find('葛瑞克','首领')
+    expect(info.locator('.atlas-route')).to_contain_text('首领推荐赐福')
+    click(info.locator('.atlas-route summary'))
+    expect(info.locator('.atlas-route li').first).to_be_visible()
     expect(info).not_to_contain_text('未击杀')
     click(info.get_by_role('button', name='查看分区路线'))
     expect(page.locator('.tactic-title')).to_contain_text('葛瑞克')

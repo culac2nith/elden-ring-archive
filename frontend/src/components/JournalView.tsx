@@ -40,7 +40,7 @@ function EntryName({name,english,context}:{name:string;english:string;context:st
   </span>;
 }
 function Evidence({s,label}:{s:Status;label?:string}){
-  if(done(s))return <CompletionMark journal label={label??stateLabels[s]}/>;
+  if(done(s))return <CompletionMark label={label??stateLabels[s]}/>;
   return <span className={'jr-state '+s}>{['unknown','untracked','conflict'].includes(s)?<CircleHelp size={13}/>:<i/>}{label??stateLabels[s]}</span>;
 }
 interface CollectionSelection { section:'all'|'material'|'boss'; family:string; grade:string }

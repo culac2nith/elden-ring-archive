@@ -29,7 +29,7 @@
 .map-star-tools button {gap:5px;padding:4px 9px;min-height:32px;font-size:.81rem;}
 .map-star-tools small {font:600 .88rem/1 var(--font-display);}
 .map-star-tools button:hover,.jr-stars-toggle:hover {border-color:var(--accent-primary);}
-.placing-pin .map-markers-layer button,.placing-pin .world-pin,.placing-pin .world-region span {pointer-events:none!important;}
+.placing-pin .map-markers-layer button,.placing-pin .world-pin {pointer-events:none!important;}
 .placing-pin .jm-canvas,.placing-pin.map-stage {cursor:crosshair;}
 .placing-pin .world-info {display:none;}
 .mark-hint {max-width:calc(100% - 72px);overflow-wrap:anywhere;}

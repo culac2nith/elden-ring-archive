@@ -1,0 +1,58 @@
+.atlas-hint {
+  position:absolute;z-index:800;pointer-events:none;
+  padding:6px 11px;max-width:min(280px,calc(100% - 12px));width:max-content;
+  overflow-wrap:anywhere;white-space:normal;text-align:left;
+  font:700 .9rem/1.45 var(--font-name);color:#f0f6fc;
+  background:rgb(14 24 35 / .96);border:1px solid #bcdaf080;
+  border-radius:4px;box-shadow:0 4px 14px #0007;
+}
+
+.atlas-guidance {
+  position:absolute;z-index:2;width:0;height:0;pointer-events:none;
+}
+.atlas-guidance * {pointer-events:none;}
+.atlas-guidance svg {
+  position:absolute;top:0;left:0;overflow:visible;stroke-linecap:round;
+  filter:drop-shadow(0 0 3px #faca60aa);
+}
+.atlas-guidance .route-start {
+  position:absolute;top:0;left:0;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;border:2px solid #fff1b8;
+  box-shadow:0 0 0 1px #664014,0 0 12px 3px #ffd974aa;
+  background:#36251580;
+}
+.atlas-guidance .grace-icon {width:26px;height:26px;max-width:none;}
+@media(prefers-reduced-motion:no-preference) {
+  .atlas-guidance .route-trail {animation:guide-flow .9s linear infinite;}
+}
+@keyframes guide-flow {to{stroke-dashoffset:-30;}}
+
+.atlas-route {
+  margin:7px 0 9px;padding:8px 0;border-block:1px solid var(--border-medium);
+  color:var(--text-secondary);font:.81rem/1.55 var(--font-sans);
+}
+.route-source {display:flex;align-items:center;gap:8px;}
+.route-source>span {flex:1;min-width:0;font-size:.76rem;}
+.route-source strong {
+  display:block;font:700 1rem/1.4 var(--font-name);color:var(--text-name);
+}
+.atlas-route button,.atlas-route summary {
+  color:var(--accent-bright);cursor:pointer;font-weight:650;
+}
+.atlas-route button {
+  border:1px solid var(--border-medium);background:transparent;border-radius:4px;
+  padding:6px;display:inline-flex;align-items:center;gap:4px;font-size:.78rem;
+}
+.atlas-route .route-alternate {margin-top:6px;text-align:left;}
+.atlas-route button:hover {border-color:currentColor;background:var(--surface-elevated);}
+.atlas-route p {margin-top:4px;font:.79rem/1.5 var(--font-sans);}
+.atlas-route details {margin-top:4px;}
+.atlas-route ol {padding-left:1.2em;margin:4px 0;}
+.atlas-route li+li {margin-top:4px;}
+.map-stage.route-narrow .guide-card {max-height:44%;}
+.map-stage.route-narrow .guide-card ~ .map-zoom-controls {flex-direction:column;}
+.world-body .jm-frame {container-type:inline-size;}
+@container(max-width:719px) {
+  .jm-frame .world-info {max-height:41%;}
+}

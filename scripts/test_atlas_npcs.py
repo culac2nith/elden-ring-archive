@@ -35,8 +35,9 @@ def check(browser, base, width, touch):
     def activate(pin):
         if touch:
             pin.tap()
-        else:
-            pin.hover()
+            return stage.locator('.guide-card')
+        pin.hover()
+        return tip
 
     choose('宁姆格福北')
     expect(toggle).to_have_attribute('aria-pressed','false')
@@ -59,22 +60,37 @@ def check(browser, base, width, touch):
         assert toggle.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     choose('宁姆格福北')
     merchant = stage.locator('[data-npc~="A4"]')
-    activate(merchant)
-    expect(tip).to_contain_text('咖列')
-    expect(tip).to_contain_text('艾雷教堂')
-    merchant.press('Escape')
-    expect(tip).to_have_count(0)
+    if not touch:
+        merchant.hover()
+        expect(tip).to_contain_text('咖列')
+        expect(tip).to_contain_text('艾雷教堂')
+        merchant.press('Escape')
+        expect(tip).to_have_count(0)
+    merchant.tap() if touch else merchant.click()
+    card=stage.locator('.guide-card')
+    if card.locator('.location-row').count():
+        card.locator('.location-row').filter(has_text='咖列').click()
+        card.locator('.locate-point').click()
+    expect(card.locator('h3')).to_contain_text('咖列')
+    expect(card.locator('.route-source strong')).to_have_text('艾雷教堂')
+    expect(stage.locator('.atlas-guidance')).to_have_count(1)
+    card.locator('.guide-close').click()
+    expect(stage.locator('.atlas-guidance')).to_have_count(0)
+    stage.get_by_role('button',name='复位视角',exact=True).click()
     select.select_option('A403')
     expect(pins).to_have_count(1)
     expect(pins.first).to_have_attribute('data-npc','A403')
     expect(plane).to_have_attribute('data-zoom','1.75')
-    activate(pins.first)
-    expect(tip).to_contain_text('梅琳娜')
-    expect(tip).to_contain_text('支线参考')
-    assert tip.evaluate('''e=>{
+    active=activate(pins.first)
+    expect(active).to_contain_text('梅琳娜')
+    expect(active).to_contain_text('支线参考')
+    assert active.evaluate('''e=>{
         const a=e.getBoundingClientRect(), b=e.closest('.map-stage').getBoundingClientRect()
         return a.left>=b.left && a.right<=b.right && a.top>=b.top && a.bottom<=b.bottom
     }''')
+    if touch:
+        expect(stage.locator('.atlas-route')).to_contain_text('附近')
+        expect(stage.locator('.atlas-guidance .route-trail')).to_have_count(0)
     select.select_option('')
     expect(plane).to_have_attribute('data-zoom','1')
     if not touch:

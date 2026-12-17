@@ -6,7 +6,8 @@ import {analyzeSave,loadKnowledgeBase} from '../../backend/src/analyzer.ts';
 import {layers,type MapIndex} from '../src/journalMapModel.ts';
 import {worldPins,searchWorld} from '../src/worldAtlasModel.ts';
 
-import {labelSlots,pinCaption,pinInfo} from '../src/atlasNames.ts';
+import {pinCaption,pinInfo} from '../src/atlasNames.ts';
+import {createAtlasRoutes} from '../src/atlasRoute.ts';
 import {guidePins,regionalGuides} from '../src/atlasGuide.ts';
 import {categoryGroups,categoryNames,entryCategory} from '../src/atlasCategories.ts';
 import {atlasSheet} from '../src/mapTerrain.ts';
@@ -58,13 +59,44 @@ test('every directory row identifies an individual site, including same-name dro
   assert.equal(guides.find(p=>p.marker==='D659211')?.name,'追忆复制石棺 · 利亚指头遗迹');
 });
 
-test('captions respect neighbouring pins and give the selected name priority',()=>{
-  const [a,b,c]=guides;
-  const slots=labelSlots([{x:100,y:100,pin:a},{x:100,y:100,pin:b},{x:100,y:100,pin:c}],c.key);
-  assert.equal(slots.get(c.key),'below');
-  assert.equal(slots.get(a.key),'above');
-  assert.equal(slots.has(b.key),false);
-  assert.equal(labelSlots([{x:40,y:80,pin:a},{x:40,y:116}]).get(a.key),'above');
+test('routes use the same map layer, real graces and recorded boss paths',()=>{
+  const resolve=createAtlasRoutes(all,atlas.regions);
+  for(const p of all){
+    const r=resolve(p.key);
+    assert.ok(r,p.key);
+    assert.equal(r.start.kind,'grace');
+    assert.equal(r.start.layer,p.layer,p.key);
+    assert.equal(r.start.reference,undefined);
+    assert.notEqual(r.start.key,p.key);
+    if(p.boss)assert.deepEqual(r.steps,p.boss.activeRoute.steps);
+    else if(p.regionId!=='underground')assert.equal(r.start.regionId,p.regionId,p.key);
+  }
+  assert.equal(resolve('npc/A4')?.start.name,'艾雷教堂');
+  const sword=resolve('i-9060000/A2909')!;
+  assert.equal(sword.start.name,'盖尔坑道');
+  assert.equal(sword.direction,'西南侧');
+  assert.equal(sword.nearbyBoss,'熔岩土龙');
+  assert.match(sword.steps!.join(''),/盖尔坑道/);
+  assert.equal(resolve('missing'),undefined);
+});
+
+test('a projected regional point resolves by key, with optional lit origin and personal markers',()=>{
+  const frame=atlasSheet('caelid').frame!;
+  const regional=regionalGuides(guides,'caelid',frame);
+  const moonveil=regional.find(p=>p.name==='名刀月隐')!;
+  const save=all.map(p=>p.kind==='grace'?{...p,confirmed:p.entry?.id==='g-73257'}:p);
+  const personal={...all.find(p=>p.key===moonveil.key)!,key:'custom:test',regionId:undefined};
+  const resolve=createAtlasRoutes(save,atlas.regions,[personal]);
+  const r=resolve(moonveil.key,false,frame)!;
+  assert.notEqual(r.end.x,moonveil.x);
+  assert.equal(r.start.name,'盖尔坑道');
+  assert.equal(r.alternative?.name,'盖尔坑道（侧门口）');
+  const lit=resolve(moonveil.key,true,frame)!;
+  assert.equal(lit.start,r.alternative);
+  assert.equal(lit.steps,undefined);
+  assert.equal(lit.alternative,r.start);
+  assert.equal(resolve(personal.key)?.start,r.start);
+  assert.equal(resolve(moonveil.key,false,{...frame,box:[0,0,1,1]}),undefined);
 });
 
 test('categories respect equipment types, namesakes, levels and map layers',()=>{

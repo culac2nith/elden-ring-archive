@@ -38,9 +38,10 @@ def check_steam(page):
     page.get_by_label('筛选进度').select_option('all')
     page.get_by_label('当前角色').select_option('2')
     expect(page.get_by_label('当前角色')).to_be_enabled()
-    expect(page.locator('#jr-row-age_of_the_stars .jr-state')).to_have_text('Steam 已解锁')
+    expect(page.locator('#jr-row-age_of_the_stars .jr-state.completion-mark')).to_have_text('Steam 已解锁')
     page.get_by_role('button',name='当前角色',exact=True).click()
     expect(page.locator('#jr-row-age_of_the_stars .jr-state')).to_have_text('待确认')
+    expect(page.locator('#jr-row-age_of_the_stars .completion-mark')).to_have_count(0)
     page.get_by_role('button',name='Steam 账号',exact=True).click()
 
 def check(url,src,expected,older=None):

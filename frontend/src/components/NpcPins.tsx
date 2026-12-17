@@ -47,7 +47,7 @@ export function NpcPins({focus,pins,compact,plane,stage,pan,marked,choose}:Props
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}
         data-located={members.some(m=>focus==='npc/'+m.id)||undefined}
         data-starred={members.some(m=>marked.has('npc/'+m.id))||undefined}
-        onFocus={show} onBlur={hide} onClick={()=>{show();choose(members.map(m=>'npc/'+m.id));}}
+        onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))show();}} onBlur={hide} onClick={()=>{hide();choose(members.map(m=>'npc/'+m.id));}}
         onKeyDown={e=>{if(e.key==='Escape')hide();}}>
         {(dx!==0||dy!==0)&&<i aria-hidden="true" style={{width:Math.hypot(dx,dy),
           transform:'rotate('+Math.atan2(dy,dx)+'rad)'}}/>}

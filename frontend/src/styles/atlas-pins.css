@@ -198,8 +198,9 @@
 }
 
 .marker-boss.defeated {
-  border-color: #8deace;
-  color: #e0fcf5;
+  opacity: 0.42;
+  border-color: rgba(168, 174, 184, 0.42);
+  color: rgba(190, 196, 206, 0.72);
   box-shadow: none;
 }
 
@@ -274,7 +275,6 @@
 .atlas-native-tiles img{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none;}
 .atlas-native-tiles img[hidden]{display:none;}
 .grace-count{position:absolute;right:-4px;bottom:-2px;background:#272119;color:#fff2ce;border:1px solid #c3a465;border-radius:8px;min-width:13px;height:13px;line-height:11px;text-align:center;font:700 10px/11px var(--font-sans);}
-.grace-tip-row{display:block;text-align:left;}
 .grace-icon{display:inline-block;object-fit:contain;flex:none;max-width:none;vertical-align:middle;pointer-events:none;user-select:none;}
 .grace-icon.is-unlit{filter:grayscale(.95) brightness(.77);}
 .grace-icon.is-origin{filter:drop-shadow(0 0 3px #ffe5a1);}

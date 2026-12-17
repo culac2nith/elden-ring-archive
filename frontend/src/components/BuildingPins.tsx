@@ -32,7 +32,7 @@ export function BuildingPins({focus,pins,plane,stage,pan,marked,choose}:Props) {
         onPointerEnter={e=>{if(e.pointerType==='mouse')show();}}
         onPointerLeave={e=>{if(e.pointerType==='mouse')hide();}}
         data-starred={marked.has('building/'+site.id)||undefined}
-        onFocus={show} onBlur={hide} onClick={()=>{show();choose(['building/'+site.id]);}}
+        onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))show();}} onBlur={hide} onClick={()=>{hide();choose(['building/'+site.id]);}}
         onKeyDown={e=>{if(e.key==='Escape')hide();}}>
         {(dx!==0 || dy!==0) && <i aria-hidden="true"
           style={{width:Math.hypot(dx,dy),transform:'rotate('+Math.atan2(dy,dx)+'rad)'}}/>}

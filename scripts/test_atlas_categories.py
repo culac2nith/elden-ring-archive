@@ -46,7 +46,11 @@ def check(browser, base, width, touch=False, sample=False):
 
     def find(name):
         field.fill(name)
-        click(world.locator('.world-results button').filter(has_text=name).first)
+        result=world.locator('.world-results .location-row').filter(has_text=name).first
+        click(result)
+        expect(result).to_have_attribute('aria-expanded','true')
+        expect(field).to_have_value(name)
+        click(world.locator('.world-results .locate-point'))
         expect(details.locator('h3')).to_have_text(name)
         expect(world.locator('.world-pin.selected')).to_have_count(1)
 
@@ -56,19 +60,65 @@ def check(browser, base, width, touch=False, sample=False):
     expect(row('赐福')).to_have_attribute('aria-pressed','true')
     expect(row('商人')).to_have_attribute('aria-pressed','false')
     # Look up an individual point with its layer turned off, then locate it.
-    query.fill('刀')
-    click(locations('刀'))
+    panel.get_by_label('选择大类').select_option(label='武器')
+    original_count=total.inner_text()
+    click(locations('刀').locator('span'))
     names = panel.locator('.location-row')
-    expect(names.filter(has_text='名刀月隐')).to_contain_text('盖尔坑道')
+    sword=names.filter(has_text='名刀月隐')
+    expect(sword).to_contain_text('盖尔坑道')
+    expect(locations('刀')).to_have_attribute('aria-expanded','true')
+    expect(locations('大剑')).to_have_count(1)
+    expect(row('刀')).to_have_attribute('aria-pressed','false')
+    click(sword)
+    expect(sword).to_have_attribute('aria-expanded','true')
+    expect(panel.locator('.location-details')).to_contain_text('Moonveil')
+    expect(panel.locator('.location-details')).to_contain_text('最近赐福「盖尔坑道」')
+    expect(panel).to_be_visible()
+    expect(total).to_have_text(original_count)
+    expect(details).to_have_count(0)
+    expect(world.locator('.world-pin.selected')).to_have_count(0)
+    click(sword)
+    expect(panel.locator('.location-details')).to_have_count(0)
+    click(count_for('刀'))
+    expect(locations('刀')).to_have_attribute('aria-expanded','false')
+    expect(panel.locator('.category-points')).to_have_count(0)
     query.fill('Moonveil')
     expect(names).to_have_count(1)
     click(names.first)
+    expect(names.first).to_have_attribute('aria-expanded','true')
+    expect(panel).to_be_visible()
+    expect(details).to_have_count(0)
+    click(panel.locator('.locate-point'))
     expect(details.locator('h3')).to_have_text('名刀月隐')
-    expect(world.locator('.world-pin.selected .map-name')).to_be_visible()
-    expect(world.locator('.world-pin.selected .map-name')).to_have_text('名刀月隐')
+    expect(world.locator('.map-name')).to_have_count(0)
+    expect(details.locator('.route-source strong')).to_have_text('盖尔坑道')
+    expect(details.locator('.atlas-route')).to_contain_text('同地首领路线 · 熔岩土龙')
+    expect(world.locator('.atlas-guidance .route-trail')).to_have_count(1)
+    if not touch:
+        world.locator('.world-pin.selected').hover()
+        expect(world.get_by_role('tooltip')).to_have_text('名刀月隐')
+        details.hover()
+        expect(world.get_by_role('tooltip')).to_have_count(0)
+        def aligned():
+            page.wait_for_function("""() => {
+              const root=document.querySelector('.world-atlas');
+              const a=root.querySelector('.atlas-guidance .route-start').getBoundingClientRect();
+              const b=root.querySelector('.atlas-guidance circle').getBoundingClientRect();
+              const from=root.querySelector('.world-grace[aria-label^="盖尔坑道 ·"]').getBoundingClientRect();
+              const to=root.querySelector('.world-guide.selected').getBoundingClientRect();
+              const delta=(x,y)=>Math.hypot(x.left+x.width/2-y.left-y.width/2,x.top+x.height/2-y.top-y.height/2);
+              return delta(a,from)<2&&delta(b,to)<2;
+            }""",timeout=4500)
+        aligned()
+        click(world.get_by_role('button',name='缩小地图'))
+        aligned()
+        click(details.get_by_role('button',name='查看全程'))
+        aligned()
+    click(details.get_by_role('button',name='关闭位置详情'))
+    expect(world.locator('.atlas-guidance')).to_have_count(0)
+    click(world.locator('.world-guide[aria-label*="名刀月隐"]'))
+    expect(details.locator('.route-source strong')).to_have_text('盖尔坑道')
     open_panel()
-    if panel.get_by_label('返回分类').count():
-        click(panel.get_by_label('返回分类'))
     query.fill('名刀月隐')
     expect(names.first).to_contain_text('盖尔坑道')
     query.fill('召唤阵')
@@ -76,9 +126,8 @@ def check(browser, base, width, touch=False, sample=False):
     assert names.count()==50 and all(t.startswith('召唤阵 · ') for t in names.locator('strong').all_text_contents())
     click(panel.locator('.more-locations'))
     expect(names).to_have_count(100)
-    click(panel.get_by_label('返回分类'))
-    click(panel.get_by_label('显示名称'))
-    expect(panel.get_by_label('显示名称')).not_to_be_checked()
+    click(panel.get_by_label('收起召唤阵点位'))
+    expect(panel.get_by_label('显示名称')).to_have_count(0)
     query.fill('')
     click(panel.get_by_role('button',name='清空',exact=True))
     expect(total).to_have_text('0 处')
@@ -96,7 +145,7 @@ def check(browser, base, width, touch=False, sample=False):
     click(locations('锻造石'))
     panel.get_by_label('按名称筛选点位').select_option(label='锻造石【３】')
     expect(names.first.locator('strong')).to_have_text('锻造石【３】')
-    click(panel.get_by_label('返回分类'))
+    click(panel.get_by_label('收起锻造石点位'))
     expect(total).to_have_text(str(count)+' 处')
     click(panel.get_by_label('含参考点'))
     assert int(count_for('锻造石').inner_text())>count
@@ -107,8 +156,7 @@ def check(browser, base, width, touch=False, sample=False):
     open_panel()
     query.fill('锻造石')
     expect(row('锻造石')).to_have_attribute('aria-pressed','true')
-    expect(panel.get_by_label('显示名称')).not_to_be_checked()
-    click(panel.get_by_label('显示名称'))
+    expect(panel.get_by_label('显示名称')).to_have_count(0)
     close_panel()
     click(page.get_by_role('button',name='分区地图',exact=True))
     click(page.locator('.region-rail button').first)
@@ -119,17 +167,34 @@ def check(browser, base, width, touch=False, sample=False):
     assert 0<int(count_for('锻造石').inner_text())<count
     click(locations('锻造石'))
     chosen_name=names.first.locator('strong').inner_text()
+    plane=page.locator('.map-plane')
+    transform=plane.evaluate("e=>e.style.transform")
     click(names.first)
+    expect(panel.locator('.location-details')).to_be_visible()
+    expect(page.locator('.guide-card')).to_have_count(0)
+    assert plane.evaluate("e=>e.style.transform")==transform
+    click(panel.locator('.locate-point'))
     expect(page.locator('.guide-card h3')).to_have_text(chosen_name)
-    expect(page.locator('.marker-guide.selected .map-name')).to_be_visible()
+    expect(page.locator('.map-stage .map-name')).to_have_count(0)
+    expect(page.locator('.guide-card .atlas-route')).to_contain_text('最近赐福')
+    expect(page.locator('.map-stage .atlas-guidance')).to_have_count(1)
+    expect(page.locator('.marker-grace')).to_have_count(0)
     if panel.count(): close_panel()
+    if not touch:
+        page.locator('.marker-guide.selected').hover()
+        expect(page.locator('.map-stage .atlas-hint')).to_contain_text(chosen_name)
+        page.locator('.guide-card').hover()
+        expect(page.locator('.map-stage .atlas-hint')).to_have_count(0)
     click(page.get_by_role('button',name='关闭分区位置详情'))
+    expect(page.locator('.map-stage .atlas-guidance')).to_have_count(0)
     click(page.get_by_role('button',name='复位视角',exact=True))
     click(page.locator('.marker-guide').first)
     card=page.locator('.guide-card')
     expect(card).to_be_visible()
-    if card.locator('.guide-near').count():
-        click(card.locator('.guide-near').first)
+    if card.locator('.location-row').count():
+        click(card.locator('.location-row').first)
+        expect(card.locator('.location-details')).to_be_visible()
+        click(card.locator('.locate-point'))
     expect(card.locator('h3')).to_contain_text('锻造石')
     expect(card.locator('.wiki-link')).to_be_visible()
     click(card.get_by_role('button',name='关闭分区位置详情'))
@@ -159,7 +224,7 @@ def check(browser, base, width, touch=False, sample=False):
         assert base.startswith('http://127.0.0.1:')
         js="""import {buildSyntheticSave} from './backend/tests/fixtures.ts';
 const save=buildSyntheticSave([{slotIndex:0,name:'Guide',ng:0,stats:Array(8).fill(20),
-    weapons:[9060000],playtimeSeconds:60}]); process.stdout.write(save);"""
+    weapons:[9060000],flags:[73257],playtimeSeconds:60}]); process.stdout.write(save);"""
         data=subprocess.check_output(['node','--input-type=module','-e',js],cwd=ROOT)
         page.locator('input[type=file]').set_input_files({'name':'test.co2','mimeType':'application/octet-stream','buffer':data})
         expect(page.get_by_label('当前角色')).to_be_visible(timeout=30000)
@@ -168,11 +233,18 @@ const save=buildSyntheticSave([{slotIndex:0,name:'Guide',ng:0,stats:Array(8).fil
             click(page.get_by_role('button',name='大地图',exact=True))
         find('名刀月隐')
         expect(details).to_contain_text('已持有')
-        expect(details.locator('.completion-mark')).to_have_text('已持有')
-        expect(world.locator('.world-pin.selected .pin-check')).to_have_count(1)
+        expect(page.locator('.atlas-view .completion-mark,.atlas-view .pin-check')).to_have_count(0)
+        expect(details.locator('.route-source strong')).to_have_text('盖尔坑道')
+        click(details.locator('.route-alternate'))
+        expect(details.locator('.route-source strong')).to_have_text('盖尔坑道（侧门口）')
+        expect(details.locator('.atlas-route details')).to_have_count(0)
+        click(details.locator('.route-alternate'))
+        expect(details.locator('.route-source strong')).to_have_text('盖尔坑道')
         open_panel()
         query.fill('名刀月隐')
-        expect(names.first.locator('.completion-mark')).to_have_text('已持有')
+        click(names.first)
+        expect(panel.locator('.location-details')).to_be_visible()
+        expect(panel.locator('.completion-mark,.pin-check')).to_have_count(0)
         click(panel.get_by_label('隐藏已收集'))
         expect(names).to_have_count(0)
         expect(details).to_have_count(0)
@@ -181,7 +253,7 @@ const save=buildSyntheticSave([{slotIndex:0,name:'Guide',ng:0,stats:Array(8).fil
         expect(details).to_contain_text('已持有')
     assert not errors,errors
     context.close()
-    print('Passed category counts, selection, layer search, region details, fullscreen and persistence',width,base)
+    print('Passed inline category and point disclosure, explicit location, layer search, region details, fullscreen and persistence',width,base)
 
 
 if __name__=='__main__':

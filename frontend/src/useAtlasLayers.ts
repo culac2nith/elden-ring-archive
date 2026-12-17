@@ -32,12 +32,6 @@ export function useAtlasLayers(startMarked=false){
     return ()=>document.removeEventListener('keydown',cancel,true);
   },[placing]);
   const [enabled,setEnabled]=useState(initial);
-  const [showNames,setShowNames]=useState(()=>{
-    try{return localStorage.getItem('elden_archive_atlas_names')!=='off';}catch{return true;}
-  });
-  useEffect(()=>{
-    try{localStorage.setItem('elden_archive_atlas_names',showNames?'on':'off');}catch{/* Optional. */}
-  },[showNames]);
   const [references,setReferences]=useState(false);
   const [hideKnown,setHideKnown]=useState(false);
   const [hideDefeated,setHideDefeated]=useState(false);
@@ -63,7 +57,7 @@ export function useAtlasLayers(startMarked=false){
   }
   function reset(){
     setOnlyStars(false);
-    setEnabled(new Set(defaultLayers));setShowNames(true);setReferences(false);setHideKnown(false);setHideDefeated(false);setGroups(['基础']);
+    setEnabled(new Set(defaultLayers));setReferences(false);setHideKnown(false);setHideDefeated(false);setGroups(['基础']);
   }
   function reveal(p:WorldPin){
     change([p.category],true);
@@ -75,7 +69,7 @@ export function useAtlasLayers(startMarked=false){
     return !(p.kind==='guide'&&p.reference&&!references)&&!(hideKnown&&p.status)&&
       !(hideDefeated&&p.kind==='boss'&&p.confirmed);
   }
-  return {showNames,setShowNames,enabled,active,change,reset,reveal,available,groups,setGroups,references,setReferences,
+  return {enabled,active,change,reset,reveal,available,groups,setGroups,references,setReferences,
     onlyStars,setOnlyStars,placing,setPlacing,
     hideKnown,setHideKnown,hideDefeated,setHideDefeated,regionalOpen,setRegionalOpen,worldOpen,setWorldOpen};
 }

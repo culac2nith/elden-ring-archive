@@ -38,26 +38,3 @@ export function pinCaption(pin:WorldPin){
   const site=pin.place.replace(/^附近赐福 · |^可刷掉落 · /,'');
   return pin.name+' · '+(site||pin.area);
 }
-
-type Caption=WorldPin|Pick<WorldPin,'key'|'name'>;
-export type LabelPoint={x:number;y:number;pin?:Caption;radius?:number};
-type Rect={left:number;right:number;top:number;bottom:number};
-
-// Measure in projected pixels. Check both sides and reserve the space taken by every
-// icon, including clusters. Suppressed captions still appear on hover or keyboard focus.
-export function labelSlots(points:LabelPoint[],focus?:string,bounds?:Rect){
-  const used:Rect[]=points.map(({x,y,radius:r=17})=>({left:x-r,right:x+r,top:y-r,bottom:y+r}));
-  const result=new Map<string,'above'|'below'>();
-  const targets=points.filter((p):p is LabelPoint & {pin:Caption}=>!!p.pin).sort((a,b)=>Number(b.pin.key===focus)-Number(a.pin.key===focus));
-  for(const {pin,x,y,radius=17} of targets){
-    const half=Math.min(110,Array.from('category' in pin?pinCaption(pin):pin.name).length*7+11);
-    for(const side of ['below','above'] as const){
-      const top=side==='below'?y+radius+4:y-radius-29;
-      const box={left:x-half,right:x+half,top,bottom:top+25};
-      if(bounds&&(box.left<bounds.left||box.right>bounds.right||box.top<bounds.top||box.bottom>bounds.bottom))continue;
-      if(used.some(r=>box.left<r.right&&box.right>r.left&&box.top<r.bottom&&box.bottom>r.top))continue;
-      used.push(box);result.set(pin.key,side);break;
-    }
-  }
-  return result;
-}

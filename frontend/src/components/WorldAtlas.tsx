@@ -1,6 +1,6 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {ArrowUpRight, ChevronRight, MapPinned, Maximize, Minimize, Search, Swords, UserRound, X} from 'lucide-react';
+import {ArrowUpRight, MapPinned, Maximize, Minimize, Search, Swords, UserRound, X} from 'lucide-react';
 import type L from 'leaflet';
 import type {BossEntry,RegionProgress} from '@shared/contract';
 import type {JournalCatalog} from '@shared/journal';
@@ -9,11 +9,14 @@ import {MarkHint,MapStarTools,PinStar,useStars} from './Stars';
 import {layers,type Layer,type MapIndex,type Box} from '../journalMapModel';
 import {areaClusters,clusters,fullBounds,kinds,searchWorld,type LayerCounts,type WorldPin} from '../worldAtlasModel';
 import {bounds,TerrainFrame,useTerrainMap} from './TerrainFrame';
-import {labelSlots,pinCaption,pinInfo} from '../atlasNames';
-import {CompletionMark,PinCheck,pinStatus} from './CompletionMark';
+import {pinCaption,pinInfo} from '../atlasNames';
+import type {PointRoute} from '../atlasRoute';
+import {Guidance,RouteCard,RouteContext,usePointRoute} from './AtlasRoute';
+import {useMapHint} from './MapHint';
 import {buildingIcon} from './BuildingPins';
 import {GraceIcon} from './GraceIcon';
 import {WikiLink} from './WikiLink';
+import {AtlasPointList} from './AtlasPointList';
 import {LayerIcon,LayerPanel,LayerSwitch} from './AtlasLayers';
 import {quickGroups} from '../atlasCategories';
 import type {AtlasLayers} from '../useAtlasLayers';
@@ -39,34 +42,22 @@ function WorldIcon({pin}:{pin:WorldPin}){
   return <Swords size={16}/>;
 }
 
-// On wide screens, use the margins of the whole map for labels. The small
-// anchor stays on its region while the label can move to avoid its neighbours.
-function regionLabels(map:L.Map,pins:WorldPin[],box:Box){
-  const size=map.getSize();
-  const layer=pins[0]?.layer;
-  if(!layer||layer==='ashen'||size.y<430||!map.getBounds().contains(bounds(box)))return;
-  const left=map.latLngToContainerPoint([-box[1],box[0]]).x;
-  const right=map.latLngToContainerPoint([-box[3],box[2]]).x;
-  if(left<163||size.x-right<170||size.x<865||pins.length<45||pins.every(p=>p.starred))return;
-  const split=layer==='overworld'?112:layer==='dlc'?120:125;
-  const groups=areaClusters(pins);
-  return [true,false].flatMap(west=>{
-    const side=groups.filter(g=>(g.x<split)===west).sort((a,b)=>a.y-b.y);
-    return side.map((g,i)=>{
-      const {x,y}=map.latLngToLayerPoint([-g.y,g.x]);
-      // Keep the capital's leader north of the offshore Farum Azula anchor.
-      const row=!west&&layer==='overworld'&&side.length===5?[.115,.25,.385,.59,.81][i]:(i+1)/(side.length+1);
-      const inset=Math.min((west?left:size.x-right)-15,size.x*.19);
-      const edge=map.containerPointToLayerPoint([west?inset:size.x-inset,size.y*row]);
-      const line={width:Math.hypot(edge.x-x,edge.y-y),transform:'rotate('+Math.atan2(edge.y-y,edge.x-x)+'rad)'};
-      return {g,x,y,line,edge,west};
-    });
+// At the widest zoom, keep one numbered button per region where they fit.
+function regionMarkers(map:L.Map,pins:WorldPin[],box:Box){
+  if(!pins.length||pins[0].layer==='ashen'||pins.length<45||pins.every(p=>p.starred)
+    ||!map.getBounds().contains(bounds(box)))return;
+  const groups=areaClusters(pins).map(g=>{
+    const {x,y}=map.latLngToLayerPoint([-g.y,g.x]);
+    return {g,x,y};
   });
+  if(groups.some((p,i)=>groups.slice(0,i).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<36)))return;
+  return groups;
 }
 
 // Leaflet moves this entire pane while dragging. Only rebuild projected positions
 // when the camera comes to rest, rather than rendering hundreds of nodes per frame.
-function Markers({map,pins,box,focus,onPick,showNames}:{map:L.Map;showNames:boolean;pins:WorldPin[];box:Box;focus?:string;onPick:(items:WorldPin[])=>void}){
+function Markers({map,pins,box,focus,onPick,route}:{map:L.Map;route?:PointRoute;pins:WorldPin[];box:Box;focus?:string;onPick:(items:WorldPin[])=>void}){
+  const {events,tip}=useMapHint();
   const [revision,update]=useState(0);
   const dragged=useRef(false);
   useLayoutEffect(()=>{
@@ -78,37 +69,37 @@ function Markers({map,pins,box,focus,onPick,showNames}:{map:L.Map;showNames:bool
   },[map]);
   const groups=useMemo(()=>{
     const zoom=map.getZoom(),view=map.getBounds().pad(.12);
-    const labels=!focus&&regionLabels(map,pins,box);
+    const labels=!focus&&regionMarkers(map,pins,box);
     if(labels)return {labels};
     const markers=clusters(pins.filter(p=>view.contains([-p.y,p.x])),zoom,zoom<2.5,focus).filter(g=>view.contains([-g.y,g.x])).map(g=>{
       const {x,y}=map.latLngToLayerPoint([-g.y,g.x]);
-      return {...g,pixel:{x,y},transform:'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'};
+      return {...g,transform:'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'};
     });
-    const origin=map.containerPointToLayerPoint([0,0]),size=map.getSize();
-    const slots=showNames?labelSlots(markers.map(g=>({...g.pixel,pin:g.pins.length===1?g.pins[0]:undefined})),focus,
-      {left:origin.x,top:origin.y,right:origin.x+size.x,bottom:origin.y+size.y}):null;
-    return {markers,slots};
-  },[map,pins,box,focus,revision,showNames]);
+    return {markers};
+  },[map,pins,box,focus,revision]);
   const pane=map.getPane('markerPane');
   if(!pane)return null;
-  if(groups.labels)return createPortal(groups.labels.map(({g,x,y,edge,line,west})=>
-    <button type="button" key={g.name} className={'world-pin world-region leaflet-interactive'+(west?' west':'')+(g.pins.some(p=>p.starred)?' has-star':'')}
+  if(groups.labels)return createPortal(<>{tip}{groups.labels.map(({g,x,y})=>
+    <button type="button" key={g.name} {...events}
+      data-hint={g.name+' · '+g.pins.length+' 处'} aria-label={g.name+' · '+g.pins.length+' 处'}
+      className={'world-pin world-region world-cluster leaflet-interactive'+(g.pins.some(p=>p.starred)?' has-star':'')}
       style={{left:x,top:y}} onPointerDown={()=>{dragged.current=false;}}
       onClick={e=>{
         if(dragged.current&&e.detail)return;
         onPick([]);
         map.fitBounds(bounds(fullBounds([g.x,g.y,g.x,g.y],g.pins)),{padding:[36,36],maxZoom:5.5,animate:false});
       }}>
-      <i style={line}/>
-      <span style={{left:edge.x-x+7,top:edge.y-y+7}}>{g.name}<small>{g.pins.length} 处</small></span>
-    </button>),pane);
-  return createPortal(groups.markers.map(g=>{
+      {g.pins.length}
+    </button>)}</>,pane);
+  const project=(p:WorldPin)=>map.latLngToLayerPoint([-p.y,p.x]);
+  return createPortal(<>{tip}
+    {route&&<Guidance route={route} start={project(route.start)} end={project(route.end)}/>}
+    {groups.markers.map(g=>{
     const first=g.pins[0],n=g.pins.length,cluster=n>1;
     const label=cluster?n+' 处标记 · '+g.pins.slice(0,3).map(p=>p.name).join('、')+(n>3?'…':''):
-      [first.name,first.category===first.name?'':kindLabel(first),pinInfo(first),pinStatus(first),first.reference?'参考位置':''].filter(Boolean).join(' · ');
+      [first.name,first.category===first.name?'':kindLabel(first),pinInfo(first),first.reference?'参考位置':''].filter(Boolean).join(' · ');
     const active=!cluster&&first.key===focus;
-    const verified=!cluster&&pinStatus(first);
-    return <button type="button" key={first.key} aria-label={label} title={label}
+    return <button type="button" key={first.key} aria-label={label} data-hint={cluster?label:pinCaption(first)} {...events}
       className={'leaflet-interactive world-pin world-'+(cluster?'cluster':first.kind)+(active?' selected':'')+(g.pins.some(p=>p.starred)?' has-star':'')}
       style={{transform:g.transform}} onPointerDown={()=>{dragged.current=false;}}
       onDoubleClick={e=>e.stopPropagation()}
@@ -117,21 +108,19 @@ function Markers({map,pins,box,focus,onPick,showNames}:{map:L.Map;showNames:bool
         if(cluster&&map.getZoom()<7&&g.pins.some(p=>Math.hypot(p.x-g.x,p.y-g.y)>.09)){
           onPick([]);map.setView([-g.y,g.x],Math.min(map.getZoom()+1.75,7),{animate:false});
         }else{
-          map.panTo([-g.y,g.x],{animate:false});onPick(g.pins);
+          onPick(g.pins);
         }
       }}>
       {cluster?n:<WorldIcon pin={first}/>}
       {!cluster&&first.reference&&<small>◇</small>}
-      {verified&&<PinCheck/>}
-      {!cluster&&<span className={'map-name '+(groups.slots?.get(first.key)??'')} aria-hidden="true">{pinCaption(first)}</span>}
     </button>;
-  }),pane);
+  })}</>,pane);
 }
 
 function Finder({pins,onChoose}:{pins:WorldPin[];onChoose:(p:WorldPin)=>void}){
   const [query,setQuery]=useState('');
   const [open,setOpen]=useState(false);
-  const [limit,setLimit]=useState(40);
+  const results=useRef<HTMLDivElement>(null);
   const matches=useMemo(()=>searchWorld(pins,query),[pins,query]);
   const field=useRef<HTMLInputElement>(null);
   function choose(p:WorldPin){setQuery('');setOpen(false);field.current?.blur();onChoose(p);}
@@ -139,15 +128,19 @@ function Finder({pins,onChoose}:{pins:WorldPin[];onChoose:(p:WorldPin)=>void}){
     onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);e.stopPropagation();}}}>
     <Search size={16}/>
     <input type="search" aria-label="搜索全部地图" placeholder="搜物品、地点或 NPC" ref={field}
-      value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);setLimit(40);}}
-      onKeyDown={e=>{if(e.key==='Enter'&&matches.length){e.preventDefault();choose(matches[0]);}}}/>
-    {open&&query.trim()&&<div className="world-results">
+      value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);results.current?.scrollTo(0,0);}}
+      onKeyDown={e=>{
+        if(e.key!=='Enter'||e.nativeEvent.isComposing||!matches.length)return;
+        e.preventDefault();
+        const row=results.current?.querySelector<HTMLButtonElement>('.location-row');
+        if(!row){setOpen(true);return;}
+        row.focus({preventScroll:true});
+        if(row.getAttribute('aria-expanded')!=='true')row.click();
+      }}/>
+    {open&&query.trim()&&<div className="world-results" ref={results} tabIndex={-1}>
       <p role="status">{matches.length?'找到 '+matches.length+' 处位置':'未找到位置，请换个关键词'}</p>
-      {matches.slice(0,limit).map(p=><button key={p.key} type="button" onClick={()=>choose(p)}>
-        <span><strong>{p.name}</strong>{p.category!==p.name&&' · '+kindLabel(p)}{p.reference?' · 参考位置':''}</span>
-        <small>{[concise[p.layer],pinInfo(p)].filter(Boolean).join(' · ')}</small>
-      </button>)}
-      {matches.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+40)}>查看更多结果</button>}
+      <AtlasPointList key={query} pins={matches} pageSize={40} onLocate={choose}
+        caption={p=>[p.category!==p.name?kindLabel(p):'',concise[p.layer]].filter(Boolean).join(' · ')}/>
     </div>}
   </div>;
 }
@@ -182,6 +175,8 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
   useEffect(()=>{
     if(selected.length&&!picked.length)select([]);
   },[selected.length,picked.length]);
+  const routes=useContext(RouteContext);
+  const {route,toggle}=usePointRoute(routes,placing?undefined:pin?.key);
   const extents=useMemo(()=>fullBounds(db.bounds[layer],[...plane,...starred]),[db,plane,starred,layer]);
   const fit=useRef(extents);fit.current=extents;
   const fullButton=useRef<HTMLButtonElement>(null);
@@ -214,6 +209,24 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
     map.on('moveend',moved).on('resize',resize);
     return ()=>{map.off('moveend',moved).off('resize',resize);};
   },[map,target]);
+
+  function fitRoute(){
+    if(!map||!route)return;
+    const {start,end}=route;
+    const {x:w,y:h}=map.getSize();
+    const narrow=w<720;
+    map.fitBounds([[-start.y,start.x],[-end.y,end.x]],{
+      paddingTopLeft:[narrow?40:395,55],paddingBottomRight:[75,narrow?h*.44+40:55],
+      maxZoom:Math.hypot(start.x-end.x,start.y-end.y)<1.25?7:Math.max(6,map.getZoom()),animate:false,
+    });
+  }
+  useEffect(()=>{
+    if(!map||!route)return;
+    fitRoute();
+    map.on('resize',fitRoute);
+    return ()=>{map.off('resize',fitRoute);};
+  },[map,route]);
+
   useEffect(()=>{
     if(!map)return;
     const clear=(event:L.LeafletMouseEvent)=>{
@@ -278,14 +291,16 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
     }>
       <MarkHint placing={placing} empty={onlyStars&&!pins.length}/>
       {!placing&&!onlyStars&&!pins.length&&<p className="map-no-pins">当前没有可见标记，可在「分类图层」中选择。</p>}
-      {map&&<Markers map={map} pins={pins} showNames={settings.showNames} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
-      {!!picked.length&&<aside className="world-info" aria-label="位置详情">
+      {map&&<Markers map={map} pins={pins} route={route} box={extents} focus={pin?.key} onPick={items=>select(items.map(p=>p.key))}/>}
+      {!placing&&!!picked.length&&<aside key={selected.join(',')} className="world-info" aria-label="位置详情"
+        onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();select([]);}}}>
         <button type="button" aria-label="关闭位置详情" className="world-close" onClick={()=>select([])}><X size={17}/></button>
         {pin?<><small>{kindLabel(pin)}{pin.reference?' · 参考位置':''}
-          {pin.confirmed===false&&(pin.kind==='grace'?' · 未点亮':' · 未击杀')}</small>
+          {pin.confirmed!==undefined&&(pin.kind==='grace'?(pin.confirmed?' · 已点亮':' · 未点亮'):(pin.confirmed?' · 已击杀':' · 未击杀'))}
+          {pin.status?' · '+pin.status:''}</small>
           <h3>{pin.name}</h3>
+          {route&&<RouteCard route={route} toggle={toggle} fit={fitRoute}/>}
           <p>{pinInfo(pin)}</p>
-          {pinStatus(pin)&&<CompletionMark label={pinStatus(pin)!}/>}
           {pin.note&&<p>{pin.note}</p>}
           {pin.reference&&<p>参照{pin.reference}定位。{pin.kind==='guide'?'此处为附近地标。':''}</p>}
           {pin.kind==='npc'&&<p>实际出现与否取决于当前剧情。</p>}
@@ -295,13 +310,13 @@ export default function WorldAtlas({regions,catalog,hasSave,settings,all,stars,j
             {(pin.boss||pin.entry)&&<WikiLink subject={(pin.boss??pin.entry)!} context={context}/>}
           </div>
         </>:<><h3>附近 {picked.length} 处标记</h3>
-          {picked.map(p=><button type="button" className="world-near" key={p.key} onClick={()=>select([p.key])}>
-            <span>{p.name}{p.category!==p.name&&' · '+kindLabel(p)}<span className="site-info">{pinInfo(p)}</span></span><ChevronRight size={15}/></button>)}</>}
+          <AtlasPointList pins={picked} caption={kindLabel} onLocate={reveal}/>
+        </>}
       </aside>}
     </TerrainFrame>
     </div>
     <footer className="map-legend">
-      <span>点击地区名或数字放大</span><span>滚轮或双指缩放，拖动平移</span>
+      <span>点击数字放大，悬停查看名称</span><span>点击标记查看赐福与路线</span><span>滚轮或双指缩放，拖动平移</span>
       {settings.active('npc')&&<span>NPC 按剧情阶段标注</span>}
       {pins.some(p=>p.reference)&&<span>◇ 参考位置</span>}
     </footer>
